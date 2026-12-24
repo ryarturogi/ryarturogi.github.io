@@ -1,0 +1,62 @@
+---
+import '@fontsource-variable/montserrat/wght.css';
+import '@fontsource-variable/montserrat/wght-italic.css';
+import '@fontsource-variable/unbounded/wght.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
+import '../styles/global.css';
+import bodyFont from '@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2?url';
+import displayFont from '@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2?url';
+import { DEFAULT_FROM, DEFAULT_TO, makePalette, paletteVars } from '../live/palette';
+import { links, ui, type Lang } from '../i18n/content';
+
+interface Props { lang: Lang; path?: string; title?: string; index?: boolean }
+const { lang, path = '/', title = ui.title[lang], index = true } = Astro.props;
+const site = Astro.site!;
+const paint = Object.entries(paletteVars(makePalette(DEFAULT_FROM, DEFAULT_TO))).map(([name, value]) => `${name}:${value}`).join(';');
+const urls = { en: new URL(path, site).href, es: new URL(`/es${path}`, site).href };
+const image = new URL('/og.png', site).href;
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Ricardo Guillen',
+  jobTitle: 'Product / AI Engineer',
+  worksFor: { '@type': 'Organization', name: 'CarbonWeb' },
+  address: { '@type': 'PostalAddress', addressLocality: 'Santo Domingo', addressCountry: 'DO' },
+  url: site.href,
+  email: `mailto:${links.email}`,
+  sameAs: [links.linkedin, links.github, links.x],
+  knowsLanguage: ['es', 'en'],
+};
+---
+<!doctype html>
+<html lang={lang} style={paint}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={ui.description[lang]} />
+    <meta name="theme-color" content={DEFAULT_FROM} />
+    <!-- Picks the layout before first paint, so nothing moves when the scene arrives. -->
+    <script is:inline>if (window.WebGL2RenderingContext) document.documentElement.classList.add('has-gl');</script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {[displayFont, bodyFont].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+    {index ? (
+      <Fragment>
+        <link rel="canonical" href={urls[lang]} />
+        <link rel="alternate" hreflang="en" href={urls.en} />
+        <link rel="alternate" hreflang="es" href={urls.es} />
+        <link rel="alternate" hreflang="x-default" href={urls.en} />
+        <meta property="og:type" content="profile" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={ui.description[lang]} />
+        <meta property="og:url" content={urls[lang]} />
+        <meta property="og:image" content={image} />
+        <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'es_DO'} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:creator" content="@ryarturogi" />
+        <script type="application/ld+json" is:inline set:html={JSON.stringify(person)} />
+      </Fragment>
+    ) : <meta name="robots" content="noindex" />}
+  </head>
+  <body><slot /></body>
+</html>

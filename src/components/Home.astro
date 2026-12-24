@@ -1,0 +1,154 @@
+---
+import { Image } from 'astro:assets';
+import avatar from '../assets/avatar.png';
+import Base from '../layouts/Base.astro';
+import Workbench from '../demos/Workbench';
+import Transfer from '../demos/Transfer';
+import Conversation from '../demos/Conversation';
+import Builder from '../demos/Builder';
+import { PARTS } from '../scene/parts';
+import { cardBase, cardCss, cardHtml, scoped } from '../live/source';
+import { cases, jobs, links, repos, ui, type Lang } from '../i18n/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const cvUrl = `/cv/ricardo-guillen-cv-${lang}.pdf`;
+const otherUrl = lang === 'en' ? '/es/' : '/';
+const otherLang = lang === 'en' ? 'es' : 'en';
+---
+<Base lang={lang}>
+  <a class="skip" href="#work">{ui.skip[lang]}</a>
+  <canvas data-scene aria-hidden="true"></canvas>
+
+  <header class="hero" data-section="hero" style="--ground:var(--ground-hero);--ink:var(--ink-hero)">
+    <div class="hero-bar">
+      <a class="brand" href={lang === 'en' ? '/' : '/es/'}>
+        <svg viewBox="0 0 377 512" aria-hidden="true">{PARTS.map((part) => <path d={part.path} />)}</svg>
+        Ricardo Guillen
+      </a>
+      <nav aria-label={ui.nav[lang]}>
+        <a href="#work">{ui.work[lang]}</a>
+        <a href="#open">{ui.open[lang]}</a>
+        <a href="#career">{ui.career[lang]}</a>
+        <a href={otherUrl} hreflang={otherLang} lang={otherLang}>{ui.other[lang]}</a>
+      </nav>
+      <a class="button" href="#contact">{ui.contact[lang]}</a>
+    </div>
+    <div class="hero-copy">
+      <h1>{ui.headline[lang]}</h1>
+      <p>{ui.intro[lang]}</p>
+    </div>
+    <section class="editor" data-editor data-solid aria-label={ui.editor[lang]}>
+      <div class="editor-bar">
+        <button type="button" data-file="html" aria-pressed="true" disabled>card.html</button>
+        <button type="button" data-file="css" aria-pressed="false" disabled>card.css</button>
+        <button type="button" class="editor-reset" data-reset>{ui.reset[lang]}</button>
+      </div>
+      <div class="editor-code" data-editor-mount><pre tabindex="0">{cardHtml(lang)}</pre></div>
+      <p class="editor-foot"><button type="button" data-paint>{ui.paint[lang]}</button><span>{ui.paintNote[lang]}</span></p>
+    </section>
+    <div class="card-side">
+      <div class="card-slot" data-card-slot>
+        <div class="card-face" data-card-face>
+          <div data-card>
+            <template shadowrootmode="open">
+              <style set:html={cardBase}></style>
+              <style data-user set:html={scoped(cardCss)}></style>
+              <div data-root set:html={cardHtml(lang)}></div>
+            </template>
+          </div>
+          <i class="sheen" aria-hidden="true"></i>
+        </div>
+      </div>
+      <button type="button" class="button quiet" data-flip>{ui.flip[lang]}</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="work">
+      {cases.map((item) => (
+        <section id={item.slug} class={`case case-${item.part}`} data-section={item.slug} style={`--ground:var(--ground-${item.slug});--ink:var(--ink-${item.slug})`} aria-labelledby={`${item.slug}-title`}>
+          <div class="case-copy">
+            <p class="case-name"><b>{item.number}</b> {item.company}</p>
+            <h2 id={`${item.slug}-title`}>{item.title[lang]}</h2>
+            <p>{item.body[lang]}</p>
+            <p class="case-role">{item.role[lang]}. {ui.builtWith[lang]} {item.tools}.</p>
+          </div>
+          <div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+          <figure class="plate" data-solid>
+            {item.part === 'bowl' && <Workbench client:visible lang={lang} />}
+            {item.part === 'cap' && <Transfer client:visible lang={lang} />}
+            {item.part === 'stem' && <Conversation client:visible lang={lang} />}
+            {item.part === 'leg' && <Builder client:visible lang={lang} />}
+            <figcaption>{ui.recreation[lang]}</figcaption>
+          </figure>
+        </section>
+      ))}
+    </div>
+
+    <section id="open" class="open" data-section="open" style="--ground:var(--ground-open);--ink:var(--ink-open)" aria-labelledby="open-title">
+      <h2 id="open-title">{ui.openTitle[lang]}</h2>
+      <ul>
+        {repos.map((repo) => (
+          <li><a href={repo.url}><strong>{repo.name}</strong><span>{repo.text[lang]}</span></a></li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="career" class="career" data-section="open" style="--ground:var(--ground-open);--ink:var(--ink-open)" aria-labelledby="career-title">
+      <div class="career-lead">
+        <Image src={avatar} alt={ui.portrait[lang]} width={220} height={220} densities={[1, 2]} class="portrait" />
+        <h2 id="career-title">{ui.careerTitle[lang]}</h2>
+        <p>{ui.careerIntro[lang]}</p>
+      </div>
+      <ol>
+        {jobs.map((job) => (
+          <li>
+            <span class="career-when">{job.when[lang]}</span>
+            <div><h3>{job.company}</h3><p>{job.role}. {job.text[lang]}</p></div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  </main>
+
+  <footer id="contact" class="finale" data-section="contact" style="--ground:var(--ground-contact);--ink:var(--ink-contact)">
+    <div class="finale-stage" data-stage="finale" aria-hidden="true"></div>
+    <div class="finale-copy">
+      <h2>{ui.finaleTitle[lang]}</h2>
+      <ul class="channels">
+        <li class="channel-main">
+          <a href={`mailto:${links.email}`}>{links.email}</a>
+          <button type="button" class="button small" data-copy={links.email} data-done={ui.copied[lang]}>{ui.copy[lang]}</button>
+        </li>
+        {links.call && <li><a href={links.call}>{ui.call[lang]}</a></li>}
+        <li><a href={links.linkedin}>LinkedIn</a></li>
+        <li><a href={cvUrl} download>{ui.cv[lang]}</a></li>
+        <li><a href={links.github}>GitHub</a></li>
+        <li><a href={links.x}>X</a></li>
+      </ul>
+    </div>
+    <p class="sign">© {new Date().getFullYear()} Ricardo Guillen, Santo Domingo</p>
+  </footer>
+  <span class="sr-only" role="status" data-copy-status></span>
+</Base>
+
+<script>
+  import '../scene/boot';
+
+  const status = document.querySelector<HTMLElement>('[data-copy-status]');
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    const label = button.textContent;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset['copy']!);
+        button.textContent = button.dataset['done']!;
+        if (status) status.textContent = button.dataset['done']!;
+        setTimeout(() => { button.textContent = label; }, 2000);
+      } catch {
+        // No clipboard permission: the address is a mailto link right beside this button.
+        location.href = `mailto:${button.dataset['copy']}`;
+      }
+    });
+  }
+</script>

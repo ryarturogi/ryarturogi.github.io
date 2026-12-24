@@ -1,43 +1,47 @@
-# Ricardo Guillen I. - Personal Website
+# ryarturogi.github.io
 
-This repository contains the source code for my personal portfolio website, showcasing my work as a Front-End Engineer with over 10 years of experience in web development.
+Personal site of Ricardo Guillen, Product / AI Engineer. The page opens on the source of his contact card in a live editor. The card beside it is real HTML on a 3D block, and the two colors in its CSS paint the whole site. Each piece of the R monogram marks a case study with a working demo, and the pieces go back together at the end.
 
-## Preview
+Live at [ryarturogi.github.io](https://ryarturogi.github.io), in English and [Spanish](https://ryarturogi.github.io/es/).
 
-You can visit the live website ([https://ryarturogi.github.io/](https://ryarturogi.github.io/)).
+## Run it
 
-![image](https://github.com/user-attachments/assets/e7f6dac4-2b81-4245-bee9-c70bbf7ba92e)
-*A screenshot of the portfolio page.*
+Needs Node 22.12 or newer.
 
-## Features
+```bash
+npm install
+npm run dev
+```
 
-- **Responsive Design:** Fully responsive and optimized for various screen sizes.
-- **Tech Stack Expertise:** Highlights my proficiency in TypeScript, React, TailwindCSS, Storybook, and design systems.
-- **Social Links:** Links to my LinkedIn, Twitter, and GitHub profiles for professional networking and contributions.
-- **Custom Avatar Section:** Displays my avatar with a custom header for an appealing and professional introduction.
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Type-checks and builds the static site into `dist/` |
+| `npm test` | Runs the browser tests against `dist/`, including accessibility and layout shift |
+| `npm run cv` | Prints `/cv/en` and `/cv/es` to the PDFs in `public/cv/`. Build first, then build again |
 
-## Sections
+## Where things are
 
-1. **Header:**  
-   Contains my name, title, and a brief description of my expertise.
-   
-2. **Social Links:**  
-   Quick links to my LinkedIn, Twitter, and GitHub accounts.
+| Path | Contents |
+| --- | --- |
+| `src/i18n/content.ts` | All copy, cases, jobs and links, in both languages |
+| `src/live/source.ts` | The card's HTML and CSS, as the editor opens them |
+| `src/live/` | The editor (CodeMirror), the card renderer and the page palette |
+| `src/demos/` | The four interactive demos (React) |
+| `src/scene/` | The 3D scene (Three.js) |
+| `src/components/Home.astro` | The page |
 
-3. **About Me:**  
-   A brief description of my career journey and skills.
+## How the editor works
 
-4. **Skills Section:**  
-   Lists my core competencies in web development and databases.
+`src/live/card.ts` sanitizes the HTML with DOMPurify and renders it into a shadow root, so a visitor's code can't run scripts or restyle the page. It then reads back `--from`, `--to`, `--thickness` and the corner radius. `src/live/palette.ts` turns the two colors into a ground and a text color for every section, always at 4.5:1 contrast or better.
 
-5. **Footer:**  
-   Displays a custom logo with a CTA to get in touch with me for potential opportunities.
+## How the scene works
 
-## Technologies Used
+One fixed canvas sits behind the page. The camera is set so that one world unit is one CSS pixel, so each piece follows an element in the document (`data-slot`, `data-stage`) and the CSS owns the layout. It draws only when something changes, and lowers its resolution before it drops frames.
 
-- **HTML5 & CSS3:** For basic structure and styling.
-- **React:** A JavaScript library for building user interfaces.
-- **TypeScript:** Strongly-typed JavaScript for ensuring robust code.
-- **TailwindCSS:** A utility-first CSS framework for efficient styling.
-- **Storybook:** Used for documenting reusable UI components.
-- **Vite:** Lightning-fast build tool for modern web projects.
+Without WebGL 2, or without JavaScript, the page keeps all its content in a plain layout. With reduced motion, the pieces stay still.
+
+## Deploy
+
+`.github/workflows/deploy.yml` builds, tests and publishes every push to `main`. It needs the repository's Pages source set to **GitHub Actions**.
+
+The demos are recreations made for this site with invented data. They are not the products or the code of the companies named.
