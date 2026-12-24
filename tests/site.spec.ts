@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { contrast, makePalette } from '../src/live/palette';
+import { contrast, DEFAULT_FROM, makePalette } from '../src/live/palette';
 
 /** Demos hydrate when they scroll into view; act only once React is attached. */
 async function demo(page: Page, slug: string) {
@@ -77,6 +77,7 @@ async function editor(page: Page) {
   await page.goto('/');
   await expect(page.locator('.cm-content')).toBeVisible();
 }
+const paint = (page: Page) => page.evaluate(() => document.documentElement.style.getPropertyValue('--from'));
 const ground = (page: Page) => page.evaluate(() => document.documentElement.style.getPropertyValue('--ground-hero'));
 
 test('editor: HTML updates the card as you type, and Reset restores it', async ({ page }) => {
@@ -92,14 +93,17 @@ test('editor: HTML updates the card as you type, and Reset restores it', async (
 test('editor: two colors repaint the page, and half-typed ones are ignored', async ({ page }) => {
   await editor(page);
   await page.getByRole('button', { name: 'Change the colors' }).click();
+  const before = await ground(page);
   await page.getByLabel('--from').fill('#ffb199');
-  expect(await ground(page)).toBe('#ffb199');
+  expect(await paint(page)).toBe('#ffb199');
+  expect(await ground(page)).not.toBe(before);
   await page.locator('.cm-line', { hasText: '--from:' }).click();
   await page.keyboard.press('End');
   for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace');
-  expect(await ground(page)).toMatch(/^#ffb1?9?9?/);
+  expect(await paint(page)).toMatch(/^#ffb1?9?9?/);
   await page.getByRole('button', { name: 'Reset' }).click();
-  expect(await ground(page)).toBe('#92ffc0');
+  expect(await paint(page)).toBe(DEFAULT_FROM.toLowerCase());
+  expect(await ground(page)).toBe(before);
 });
 
 test('editor: scripts and handlers never run', async ({ page }) => {

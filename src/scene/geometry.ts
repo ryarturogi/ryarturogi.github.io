@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { measureOutline, POLISH, type Outline } from './optics';
 import { DEPTH, type PartSpec } from './parts';
 
 export interface PartGeometry {
@@ -9,6 +10,8 @@ export interface PartGeometry {
   /** Centre of the piece in logo coordinates (y down). */
   center: THREE.Vector2;
   size: THREE.Vector2;
+  /** The same shape as distances, for the shader that traces it. */
+  distances: Outline;
 }
 
 function extrude(shape: THREE.Shape, depth: number, bevel: number) {
@@ -18,118 +21,73 @@ function extrude(shape: THREE.Shape, depth: number, bevel: number) {
     bevelThickness: bevel,
     bevelSize: bevel,
     bevelOffset: -bevel,
-    bevelSegments: 3,
+    bevelSegments: 6,
     curveSegments: 40,
   });
   return geometry;
 }
 
+/** Grinds sharp corners round: no polisher leaves a knife edge, and light catches on a round one. */
+function grind(points: THREE.Vector2[], reach: number): THREE.Vector2[] {
+  const n = points.length;
+  const at = (i: number) => points[((i % n) + n) % n]!;
+  const sharp = points.map((point, i) => {
+    const before = point.clone().sub(at(i - 1)).normalize();
+    const after = at(i + 1).clone().sub(point).normalize();
+    return before.dot(after) < 0.8;
+  });
+  /** The point `reach` away from a corner, measured along the outline, and how many points that skips. */
+  const walk = (from: number, step: 1 | -1) => {
+    let left = reach;
+    for (let i = from; ; i += step) {
+      const length = at(i).distanceTo(at(i + step));
+      if (length >= left) return { spot: at(i).clone().lerp(at(i + step), left / length), skipped: Math.abs(i - from) };
+      left -= length;
+    }
+  };
+  const keep = points.map(() => true);
+  const arcs = new Map<number, THREE.Vector2[]>();
+  sharp.forEach((isSharp, i) => {
+    if (!isSharp) return;
+    const back = walk(i, -1);
+    const ahead = walk(i, 1);
+    for (let k = -back.skipped; k <= ahead.skipped; k++) keep[(((i + k) % n) + n) % n] = false;
+    arcs.set(i, new THREE.QuadraticBezierCurve(back.spot, at(i), ahead.spot).getPoints(10));
+  });
+  const ground = points.flatMap((point, i) => arcs.get(i) ?? (keep[i] ? [point] : []));
+  // Two points in the same place would leave a hole in the face.
+  return ground.filter((point, i) => point.distanceTo(ground[(i + 1) % ground.length]!) > 0.05);
+}
+
 export function buildPart(spec: PartSpec): PartGeometry {
   const parsed = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${spec.path}"/></svg>`);
   const source = parsed.paths[0]!.toShapes()[0]!;
-  const outline: THREE.Vector2[] = [];
+  const drawn: THREE.Vector2[] = [];
   for (const point of source.getPoints(40)) {
     const flipped = new THREE.Vector2(point.x, -point.y);
-    const last = outline.at(-1);
-    if (!last || last.distanceTo(flipped) > 0.9) outline.push(flipped);
+    const last = drawn.at(-1);
+    if (!last || last.distanceTo(flipped) > 0.9) drawn.push(flipped);
   }
-  if (outline[0]!.distanceTo(outline.at(-1)!) < 0.9) outline.pop();
+  if (drawn[0]!.distanceTo(drawn.at(-1)!) < 0.9) drawn.pop();
+  const outline = grind(drawn, 15);
 
   const shape = new THREE.Shape(outline);
-  for (const [x, y, r] of spec.holes) {
-    const hole = new THREE.Path();
-    hole.absarc(x, -y, r, 0, Math.PI * 2, true);
-    shape.holes.push(hole);
-  }
   const box = new THREE.Box2().setFromPoints(outline);
   const center = box.getCenter(new THREE.Vector2());
-  let geometry: THREE.BufferGeometry = extrude(shape, DEPTH, 3);
-  geometry.translate(-center.x, -center.y, -DEPTH / 2 + 3);
-  geometry = toCreasedNormals(geometry, 0.2);
+  let geometry: THREE.BufferGeometry = extrude(shape, DEPTH, POLISH);
+  geometry.translate(-center.x, -center.y, -DEPTH / 2 + POLISH);
+  geometry = toCreasedNormals(geometry, 0.4);
+  const centered = outline.map((point) => point.clone().sub(center));
   return {
     geometry,
-    outline: outline.map((point) => point.clone().sub(center)),
+    outline: centered,
+    distances: measureOutline(centered),
     center: new THREE.Vector2(center.x, -center.y),
     size: box.getSize(new THREE.Vector2()),
   };
 }
 
-function inside(point: THREE.Vector2, polygon: THREE.Vector2[]) {
-  let hit = false;
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const a = polygon[i]!;
-    const b = polygon[j]!;
-    if (a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) hit = !hit;
-  }
-  return hit;
-}
-
-/** What the glass caught: air, grit, and one mouse pointer. */
-export function buildInclusions(part: PartGeometry): THREE.Group {
-  const group = new THREE.Group();
-  // A fixed seed keeps the same piece of glass on every visit.
-  let seed = 20;
-  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const place = (margin: number) => {
-    for (;;) {
-      const p = new THREE.Vector2((random() - 0.5) * part.size.x, (random() - 0.5) * part.size.y);
-      const ring = [[margin, 0], [-margin, 0], [0, margin], [0, -margin]] as const;
-      if (ring.every(([dx, dy]) => inside(new THREE.Vector2(p.x + dx, p.y + dy), part.outline))) return p;
-    }
-  };
-  const matrix = new THREE.Matrix4();
-  const scatter = (count: number, geometry: THREE.BufferGeometry, material: THREE.Material, radius: () => number, stretch: number) => {
-    const mesh = new THREE.InstancedMesh(geometry, material, count);
-    for (let i = 0; i < count; i++) {
-      const r = radius();
-      const p = place(Math.min(r + 5, 16));
-      matrix.compose(
-        new THREE.Vector3(p.x, p.y, (random() - 0.5) * (DEPTH - 24)),
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(random() * 6, random() * 6, random() * 6)),
-        new THREE.Vector3(r, r * (1 + random() * stretch), r),
-      );
-      mesh.setMatrixAt(i, matrix);
-    }
-    group.add(mesh);
-  };
-  scatter(
-    90,
-    new THREE.SphereGeometry(1, 14, 10),
-    new THREE.MeshStandardMaterial({ color: '#eafff4', emissive: '#7fd9c0', emissiveIntensity: 0.3, roughness: 0.12 }),
-    () => 0.5 + Math.pow(random(), 4) * 4.2,
-    0.25,
-  );
-  scatter(
-    34,
-    new THREE.IcosahedronGeometry(1, 0),
-    new THREE.MeshStandardMaterial({ color: '#04263a', roughness: 0.9 }),
-    () => 0.5 + random() * 1.3,
-    2.6,
-  );
-
-  const arrow = (grow: number) => {
-    const points = ([[0, 0], [0, -32], [7.4, -25.2], [12.2, -36.4], [17.4, -34.2], [12.6, -23.2], [22.6, -23.2]] as const).map(
-      ([x, y]) => new THREE.Vector2((x - 9) * grow, (y + 18) * grow),
-    );
-    return new THREE.Shape(points);
-  };
-  const pointer = new THREE.Group();
-  const rim = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(arrow(1.0), { depth: 3, bevelEnabled: true, bevelSize: 2, bevelThickness: 0.8, bevelSegments: 2 }),
-    new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#d8fff0', emissiveIntensity: 0.4, roughness: 0.5 }),
-  );
-  const body = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(arrow(0.94), { depth: 6, bevelEnabled: false }),
-    new THREE.MeshStandardMaterial({ color: '#ff4f9a', emissive: '#ff2f86', emissiveIntensity: 0.9, roughness: 0.4 }),
-  );
-  body.position.z = -0.4;
-  pointer.add(rim, body);
-  pointer.position.set(part.size.x / 2 - 29, 4, 8);
-  pointer.rotation.set(0.12, 0.18, 0.24);
-  pointer.scale.setScalar(1.02);
-  group.add(pointer);
-  return group;
-}
+export const blockPolish = (radius: number, depth: number) => Math.min(5, depth / 4, Math.max(1, radius) * 0.9);
 
 /** A rounded block, centered, sized in CSS pixels to match the card. */
 export function buildBlock(width: number, height: number, radius: number, depth: number): THREE.BufferGeometry {
@@ -146,7 +104,7 @@ export function buildBlock(width: number, height: number, radius: number, depth:
   shape.absarc(-w + r, h - r, r, Math.PI / 2, Math.PI, false);
   shape.lineTo(-w, -h + r);
   shape.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5, false);
-  const bevel = Math.min(2.5, depth / 4, r * 0.9);
+  const bevel = blockPolish(radius, depth);
   const geometry = extrude(shape, depth, bevel);
   geometry.translate(0, 0, -depth / 2 + bevel);
   return toCreasedNormals(geometry, 0.35);

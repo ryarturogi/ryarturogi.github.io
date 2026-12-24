@@ -12,7 +12,8 @@ import { links, ui, type Lang } from '../i18n/content';
 interface Props { lang: Lang; path?: string; title?: string; index?: boolean }
 const { lang, path = '/', title = ui.title[lang], index = true } = Astro.props;
 const site = Astro.site!;
-const paint = Object.entries(paletteVars(makePalette(DEFAULT_FROM, DEFAULT_TO))).map(([name, value]) => `${name}:${value}`).join(';');
+const palette = makePalette(DEFAULT_FROM, DEFAULT_TO);
+const paint = Object.entries(paletteVars(palette)).map(([name, value]) => `${name}:${value}`).join(';');
 const urls = { en: new URL(path, site).href, es: new URL(`/es${path}`, site).href };
 const image = new URL('/og.png', site).href;
 const person = {
@@ -35,7 +36,7 @@ const person = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={ui.description[lang]} />
-    <meta name="theme-color" content={DEFAULT_FROM} />
+    <meta name="theme-color" content={palette.sections.hero.ground} />
     <!-- Picks the layout before first paint, so nothing moves when the scene arrives. -->
     <script is:inline>if (window.WebGL2RenderingContext) document.documentElement.classList.add('has-gl');</script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
