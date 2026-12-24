@@ -17,6 +17,7 @@ The personal site of **Ricardo Guillen**, Product / AI Engineer in Santo Domingo
 1. Press **Change the colors** and pick two new ones. They repaint the whole page.
 2. Drag the card to turn it over.
 3. Click any part of the card to jump to its line of code.
+4. Scroll to the end. The glass piece from each case study comes back, in order, and the four build the R.
 
 ## The work
 

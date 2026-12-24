@@ -30,8 +30,13 @@ interface Piece {
   lift: number;
 }
 
+/** How the R comes together: when each piece sets off and how long it takes, in shares of the whole build. */
+const STAGGER = 0.2;
+const FLIGHT = 0.28;
+
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const ease = (t: number) => t * t * (3 - 2 * t);
+const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 
 export function startStage(canvas: HTMLCanvasElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -59,6 +64,8 @@ export function startStage(canvas: HTMLCanvasElement) {
   scene.add(ground, paper);
 
   const finale = document.querySelector<HTMLElement>('[data-stage="finale"]')!;
+  const closingSection = finale.closest<HTMLElement>('[data-section]')!;
+  const pin = finale.parentElement!;
   const chapters = [...document.querySelectorAll<HTMLElement>('[data-section]')].slice(0, MAX_STOPS);
   const card = createCard(scene, studio);
 
@@ -100,6 +107,46 @@ export function startStage(canvas: HTMLCanvasElement) {
   let last = 0;
 
   const place = (x: number, y: number) => new THREE.Vector3(x - view.width / 2, view.height / 2 - y, 0);
+
+  /** How much of the R is built, from 0 to 1. It trails the scroll a little, so jumping to the end still shows it being built. */
+  let built = 0;
+  function build(delta: number) {
+    const track = closingSection.getBoundingClientRect();
+    if (track.top > view.height) {
+      built = 0;
+      return false;
+    }
+    if (reduced.matches) {
+      built = 1;
+      return false;
+    }
+    // The first piece rides in with the section; the last one lands just before the section lets go.
+    const lead = view.height * 0.45;
+    const pinned = track.height - pin.offsetHeight;
+    const goal = clamp((lead - track.top) / (lead + pinned * 0.93));
+    built += (goal - built) * (1 - Math.exp(-delta * 5));
+    if (Math.abs(goal - built) < 0.0005) built = goal;
+    return built !== goal;
+  }
+
+  /** Where a piece waits before its turn, relative to its place in the R: off screen, on a side with no text. */
+  function offstage(piece: Piece, home: THREE.Vector3, box: DOMRect, scale: number) {
+    const reach = Math.hypot(piece.size.x, piece.size.y) * scale * 0.75;
+    const left = -view.width / 2 - reach - home.x;
+    switch (piece.spec.id) {
+      case 'bowl':
+        return new THREE.Vector3(scale * 40, scale * -70, scale * 120);
+      case 'cap':
+        return new THREE.Vector3(left, scale * 120, scale * 160);
+      case 'stem':
+        return new THREE.Vector3(left, scale * -160, scale * 160);
+      case 'leg':
+        // On a phone the text is below the R, so the last piece comes from the right.
+        return box.width > view.width * 0.7
+          ? new THREE.Vector3(view.width / 2 + reach - home.x, scale * 60, scale * 160)
+          : new THREE.Vector3(scale * 60, -view.height / 2 - reach - home.y, scale * 160);
+    }
+  }
 
   /** Pose of a piece inside the assembled monogram. */
   function assembled(piece: Piece, box: DOMRect, unit: number, turn: THREE.Euler) {
@@ -159,29 +206,32 @@ export function startStage(canvas: HTMLCanvasElement) {
     const { height, width } = view;
     const finaleBox = finale.getBoundingClientRect();
     const closing = finaleBox.top < height * 1.05;
-    let moving = false;
+    let moving = build(delta);
+    // Once the four are in place, they turn to the reader and their colors run together.
+    const joined = ease(clamp((built - 0.84) / 0.16));
 
-    for (const piece of pieces) {
+    for (const [order, piece] of pieces.entries()) {
       const { spec, body } = piece;
       let position: THREE.Vector3;
       let rotation: THREE.Quaternion;
       let scale: number;
       let at = spec.tint;
       let shine = spec.tint < 0.5 ? 1.5 : 0.9;
+      let waiting = false;
 
       if (closing) {
-        // The four pieces come back together as the last section arrives.
-        const progress = clamp((height * 1.02 - finaleBox.top) / Math.min(height * 0.72, finaleBox.height + height * 0.1));
-        const gap = reduced.matches ? 0 : 1 - ease(progress);
+        // The pieces come back in the order of their cases, posed and colored as they were there.
+        const arrived = ease(clamp((built - order * STAGGER) / FLIGHT));
+        waiting = arrived === 0 && order > 0;
         scale = Math.min(finaleBox.width / 430, finaleBox.height / 580);
-        euler.set(-0.26 + gap * 0.3 + lean.y * 0.1, 0.42 - gap * 1.1 + lean.x * 0.16, 0.05);
+        euler.set(-0.26 + lean.y * 0.1, lerp(-0.34, 0.42, ease(built)) + lean.x * 0.16, 0.05);
         const whole = assembled(piece, finaleBox, scale, euler);
-        const out = new THREE.Vector3(piece.center.x - LOGO_CENTER[0], LOGO_CENTER[1] - piece.center.y, 0);
-        position = whole.position.add(out.multiplyScalar(scale * gap * 1.5));
-        rotation = whole.rotation.multiply(new THREE.Quaternion().setFromEuler(euler.set(gap * 0.7, gap * -0.9, gap * 0.4)));
-        // The finished monogram carries the gradient from top to bottom.
-        at = (piece.center.y / 512) * 0.42;
-        shine = 2.4;
+        const away = offstage(piece, whole.position, finaleBox, scale).multiplyScalar(1 - arrived);
+        position = whole.position.add(away);
+        rotation = new THREE.Quaternion().setFromEuler(euler.set(spec.rest[0], spec.rest[1], spec.rest[2])).slerp(whole.rotation, arrived);
+        // The darkest glass is lightened a little to show against this ground. The finished monogram carries the gradient from top to bottom.
+        at = lerp(Math.min(spec.tint, 0.78), (piece.center.y / 512) * 0.42, joined);
+        shine = lerp(spec.tint < 0.5 ? 1.5 : 2.6, 2.4, joined) + Math.sin(joined * Math.PI) * 1.6;
       } else {
         const slot = piece.slot?.getBoundingClientRect();
         if (!slot) continue;
@@ -193,7 +243,7 @@ export function startStage(canvas: HTMLCanvasElement) {
       }
 
       const reach = Math.max(piece.size.x, piece.size.y) * scale;
-      const shown = Math.abs(position.y) < height / 2 + reach && Math.abs(position.x) < width / 2 + reach;
+      const shown = !waiting && Math.abs(position.y) < height / 2 + reach && Math.abs(position.x) < width / 2 + reach;
       body.visible = piece.shadow.visible = shown;
       if (!shown) continue;
 

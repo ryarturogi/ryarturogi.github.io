@@ -189,3 +189,18 @@ test('builder: blocks can be added, moved and removed by button', async ({ page 
   await plate.getByRole('button', { name: 'Remove: How it works' }).click();
   await expect(plate.locator('.block')).toHaveCount(3);
 });
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`contact: the link lands on the finished section, motion ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/');
+    await page.waitForSelector('html.gl, html:not(.has-gl)');
+    await page.getByRole('link', { name: 'Get in touch' }).click();
+    await expect(page.locator('.finale h2')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.finale .channel-main > a')).toBeInViewport({ ratio: 1 });
+    // Only the version that builds the R on scroll is taller than its own content.
+    const extra = await page.evaluate(() => document.querySelector<HTMLElement>('.finale')!.offsetHeight - document.querySelector<HTMLElement>('.finale-pin')!.offsetHeight);
+    const builds = reducedMotion === 'no-preference' && (await page.locator('html.gl').count()) > 0;
+    expect(extra > 200).toBe(builds);
+  });
+}
