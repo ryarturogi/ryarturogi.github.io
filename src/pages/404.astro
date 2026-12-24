@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { ui } from '../i18n/content';
+---
+<Base lang="en" index={false} title="Page not found, Ricardo Guillen">
+  <main class="missing">
+    <h1>{ui.notFound.en}</h1>
+    <p lang="es">{ui.notFound.es}</p>
+    <a class="button" href="/">{ui.home.en}</a>
+  </main>
+</Base>

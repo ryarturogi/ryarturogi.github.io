@@ -1,0 +1,49 @@
+---
+import '@fontsource-variable/montserrat/wght.css';
+import '@fontsource-variable/unbounded/wght.css';
+import { jobs, links, ui, type Lang } from '../i18n/content';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = {
+  en: { skills: 'Skills', languages: 'Languages', spoken: 'Spanish (native), English (B2)', jobs: 'Experience' },
+  es: { skills: 'Habilidades', languages: 'Idiomas', spoken: 'Español (nativo), inglés (B2)', jobs: 'Experiencia' },
+}[lang];
+const skills = 'React, Next.js, Vue, Nuxt, TypeScript, Node.js, Storybook, Tailwind CSS, UnoCSS, Jest, Figma, PostgreSQL, MongoDB, GraphQL, Supabase';
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" /><meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ricardo Guillen, CV</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Ricardo Guillen</h1>
+        <p>Product / AI Engineer, Santo Domingo</p>
+        <p><a href={`mailto:${links.email}`}>{links.email}</a> <a href={links.linkedin}>linkedin.com/in/ryarturogi</a> <a href="https://ryarturogi.github.io">ryarturogi.github.io</a></p>
+      </header>
+      <p class="intro">{ui.intro[lang]} {ui.careerIntro[lang]}</p>
+      <h2>{t.jobs}</h2>
+      {jobs.map((job) => (
+        <section><h3>{job.role}, {job.company}</h3><time>{job.when[lang]}</time><ul>{job.points[lang].map((point) => <li>{point}</li>)}</ul></section>
+      ))}
+      <h2>{t.skills}</h2><p>{skills}</p>
+      <h2>{t.languages}</h2><p>{t.spoken}</p>
+    </main>
+  </body>
+</html>
+<style>
+  @page { size: A4; margin: 15mm 17mm; }
+  body { margin: 0; color: #001a45; font: 9.3pt/1.45 'Montserrat Variable', sans-serif; }
+  main { max-width: 176mm; margin: auto; }
+  header { border-bottom: 1.5pt solid #001a45; padding-bottom: 4mm; }
+  h1 { font: 600 20pt/1.1 'Unbounded Variable', sans-serif; margin: 0 0 2mm; letter-spacing: -.03em; }
+  header p { margin: 0 0 1mm; } header a { margin-right: 5mm; }
+  a { color: inherit; } .intro { margin: 4mm 0 0; }
+  h2 { font-size: 12.5pt; margin: 6mm 0 2mm; } p { margin: 0; }
+  section { display: grid; grid-template-columns: 1fr auto; break-inside: avoid; margin-bottom: 3mm; }
+  h3 { font-size: 10.5pt; margin: 0; } time { font-variant-numeric: tabular-nums; }
+  ul { grid-column: 1 / -1; margin: 1mm 0 0; padding-left: 4.5mm; }
+</style>
