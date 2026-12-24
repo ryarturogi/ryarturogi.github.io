@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { live } from '../live/card';
 import { mix } from '../live/palette';
-import { createGlass, GLASS_THICKNESS, type Glass } from './materials';
+import { createGlass, type Backdrop, type Glass, type Outline } from './optics';
 import { DEPTH, LOGO_CENTER, type PartId, type PartSpec } from './parts';
 
 /** The dock's objects share the scene, and so its lights and compiled shaders, but only the dock's camera sees this layer. */
@@ -15,6 +15,7 @@ export interface DockSource {
   geometry: THREE.BufferGeometry;
   outline: THREE.Vector2[];
   center: THREE.Vector2;
+  distances: Outline;
 }
 
 interface DockPiece {
@@ -32,7 +33,7 @@ interface DockPiece {
  * sits below it, so the one renderer draws it first, it is copied to a small
  * canvas of its own, and the scene is drawn over it.
  */
-export function createDock(scene: THREE.Scene, envMap: THREE.Texture, sources: DockSource[]) {
+export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: Backdrop, sources: DockSource[]) {
   const element = document.querySelector<HTMLElement>('[data-dock]')!;
   const canvas = element.querySelector('canvas')!;
   const context = canvas.getContext('2d')!;
@@ -46,12 +47,12 @@ export function createDock(scene: THREE.Scene, envMap: THREE.Texture, sources: D
   const hollow = new THREE.MeshBasicMaterial({ toneMapped: false });
   scene.add(group, backdrop);
 
-  const pieces: DockPiece[] = sources.map(({ spec, geometry, outline, center }) => {
+  const pieces: DockPiece[] = sources.map(({ spec, geometry, outline, center, distances }) => {
     const home = new THREE.Vector3(center.x - LOGO_CENTER[0], LOGO_CENTER[1] - center.y, 0);
     const place = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(outline)), hollow);
     place.position.copy(home).setZ(-DEPTH / 2 - 2);
-    const glass = createGlass(envMap);
-    const body = new THREE.Mesh(geometry, glass.material);
+    const glass = createGlass(studio, page, distances);
+    const body = new THREE.Mesh(geometry, glass);
     group.add(place, body);
     return { id: spec.id, body, glass, home, landed: 0, lift: 0 };
   });
@@ -73,7 +74,7 @@ export function createDock(scene: THREE.Scene, envMap: THREE.Texture, sources: D
 
   let stale = true;
   let unit = 1;
-  const tint = new THREE.Color();
+  const paint = new THREE.Color();
 
   return {
     element,
@@ -95,14 +96,14 @@ export function createDock(scene: THREE.Scene, envMap: THREE.Texture, sources: D
       stale = true;
     },
     repaint() {
-      const { deep, from, to } = live.palette;
-      backdrop.material.color.set(deep);
-      hollow.color.set(mix(deep, from, 0.2));
+      const { pale, deep } = live.palette;
+      backdrop.material.color.set(pale);
+      hollow.color.set(mix(pale, deep, 0.16));
+      paint.set(pale);
       for (const piece of pieces) {
-        tint.set(mix(from, to, gradientAt(256 - piece.home.y)));
-        piece.glass.material.attenuationColor.copy(tint);
-        piece.glass.material.attenuationDistance = GLASS_THICKNESS * 0.75;
-        piece.glass.glow.copy(tint).multiplyScalar(2.4);
+        piece.glass.uniforms.uTint.value.set(live.palette.glass(gradientAt(256 - piece.home.y)));
+        piece.glass.uniforms.uReach.value = DEPTH * 1.6;
+        piece.glass.uniforms.uPlain.value.set(paint.r, paint.g, paint.b, 1);
       }
       stale = true;
     },

@@ -1,41 +1,37 @@
 import * as THREE from 'three';
 import { live } from '../live/card';
 import { mix } from '../live/palette';
-import { buildBlock, buildPart } from './geometry';
-import { createAcrylic } from './materials';
+import { blockPolish, buildBlock, buildPart } from './geometry';
+import { createGlass, createShadow, type Backdrop } from './optics';
 import { LOGO_CENTER, PARTS } from './parts';
 
-/** How far the acrylic reaches past the printed card on every side. */
+/** How far the glass reaches past the printed card on every side. */
 const RIM = 9;
 const REST = { yaw: -0.36, pitch: 0.09, roll: 0.03 };
 const TURN = Math.PI;
 
 /**
- * The card is two things in one place: an acrylic block drawn by WebGL and the
+ * The card is two things in one place: a glass block drawn by WebGL and the
  * visitor's own HTML laid over its front face. Both use the same matrix, so the
  * HTML stays selectable, linkable and editable while it turns in space.
  */
-export function createCard(scene: THREE.Scene, envMap: THREE.Texture) {
+export function createCard(scene: THREE.Scene, studio: { sharp: THREE.CubeTexture; blurred: THREE.Texture }, backdrop: Backdrop) {
   const face = document.querySelector<HTMLElement>('[data-card-face]')!;
   const slot = document.querySelector<HTMLElement>('[data-card-slot]')!;
   const group = new THREE.Group();
-  const acrylic = createAcrylic(envMap);
-  const block = new THREE.Mesh(new THREE.BufferGeometry(), acrylic);
-  block.castShadow = true;
-  const print = new THREE.Mesh(
-    new THREE.BufferGeometry(),
-    new THREE.MeshPhysicalMaterial({ envMap, vertexColors: true, roughness: 0.5, metalness: 0.2, clearcoat: 0.5, clearcoatRoughness: 0.2, envMapIntensity: 0.3 }),
-  );
+  const glass = createGlass(studio.sharp, backdrop, null);
+  const block = new THREE.Mesh(new THREE.BufferGeometry(), glass);
+  const shadow = createShadow(block, glass, true);
   const mark = new THREE.Group();
-  const metal = new THREE.MeshPhysicalMaterial({ envMap, metalness: 1, roughness: 0.2, envMapIntensity: 0.9 });
+  const metal = new THREE.MeshPhysicalMaterial({ envMap: studio.blurred, metalness: 1, roughness: 0.16, envMapIntensity: 1.1 });
   for (const spec of PARTS) {
     const part = buildPart(spec);
     const mesh = new THREE.Mesh(part.geometry, metal);
     mesh.position.set(part.center.x - LOGO_CENTER[0], LOGO_CENTER[1] - part.center.y, 0);
     mark.add(mesh);
   }
-  group.add(block, print, mark);
-  scene.add(group);
+  group.add(block, mark);
+  scene.add(group, shadow.mesh);
 
   let built = '';
   function rebuild() {
@@ -46,25 +42,15 @@ export function createCard(scene: THREE.Scene, envMap: THREE.Texture) {
     built = key;
     block.geometry.dispose();
     block.geometry = buildBlock(width + RIM * 2, height + RIM * 2, radius + RIM * 0.8, depth);
-    acrylic.thickness = depth;
-    // Seen through its edge, clear acrylic takes on a deep color, like the edge of a glass shelf.
-    acrylic.attenuationColor.set(mix(from, to, 0.42));
-    acrylic.attenuationDistance = depth * 0.62;
-    metal.color.set(from);
-
-    print.geometry.dispose();
-    print.geometry = buildBlock(width, height, radius, 3);
-    print.position.z = depth / 2 - 5;
-    const spots = print.geometry.getAttribute('position');
-    const colors = new Float32Array(spots.count * 3);
-    const top = new THREE.Color(mix(from, to, 0.45));
-    const bottom = new THREE.Color(to);
-    const color = new THREE.Color();
-    for (let i = 0; i < spots.count; i++) {
-      const down = 0.5 - spots.getY(i) / height;
-      color.copy(top).lerp(bottom, THREE.MathUtils.clamp(down * 1.15, 0, 1)).toArray(colors, i * 3);
-    }
-    print.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const { uBlock, uPrint, uPrintTop, uPrintBottom, uPolish, uTint, uReach } = glass.uniforms;
+    uBlock.value.set(width / 2 + RIM, height / 2 + RIM, radius + RIM * 0.8, depth / 2);
+    uPolish.value = blockPolish(radius + RIM * 0.8, depth);
+    uPrint.value.set(width / 2, height / 2, radius, depth / 2 - uPolish.value - 1);
+    uPrintTop.value.set(mix(from, to, 0.35));
+    uPrintBottom.value.set(to);
+    uTint.value.set(live.palette.glass(0.25));
+    uReach.value = 90;
+    metal.color.set(live.palette.pale);
 
     const scale = Math.min(width * 0.58, height * 0.4) / 372;
     mark.scale.set(-scale, scale, scale * 0.6);
@@ -111,7 +97,7 @@ export function createCard(scene: THREE.Scene, envMap: THREE.Texture) {
     update(delta: number, view: { width: number; height: number; distance: number }, lean: THREE.Vector2, held: boolean, near: boolean) {
       const box = slot.getBoundingClientRect();
       const visible = box.bottom > -120 && box.top < view.height + 120;
-      group.visible = visible;
+      group.visible = shadow.mesh.visible = visible;
       face.style.visibility = visible ? '' : 'hidden';
       if (!visible) return false;
       rebuild();
@@ -135,6 +121,7 @@ export function createCard(scene: THREE.Scene, envMap: THREE.Texture) {
       group.quaternion.copy(quaternion.setFromEuler(euler));
       group.scale.setScalar(scale);
       group.updateMatrixWorld();
+      shadow.follow(backdrop.uPaperZ.value, Math.hypot(width, height) * scale * 1.15);
 
       // The same matrix for the HTML: CSS points y down, so the y row and column change sign.
       e.copy(group.matrixWorld);

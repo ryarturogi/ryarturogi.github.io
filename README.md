@@ -36,15 +36,17 @@ Four case studies, each with a demo you can operate. The demos are recreations m
 
 ## How it works
 
-<img src="docs/images/palette.svg" width="100%" alt="The seven section colors, from mint to navy, each with the logo in its text color" />
+<img src="docs/images/palette.svg" width="100%" alt="The seven section colors, pale green for the first half of the page and dark green for the rest, each with the logo in its text color" />
 
-**Two colors paint everything.** [`palette.ts`](src/live/palette.ts) mixes `--from` and `--to` in OKLab, gives each section its own point between them, and picks a text color with at least 4.5:1 contrast. The strip above is its output for the default pair.
+**Two colors paint everything.** [`palette.ts`](src/live/palette.ts) keeps `--from` and `--to` strong in the card and the glass, tints each section's background with a trace of one of them, and picks a text color with at least 4.5:1 contrast. The strip above is its output for the default pair.
 
-**The card is HTML and an object at once.** The 3D camera is set so that one world unit is one CSS pixel. The acrylic block in WebGL and the HTML on its face share a single matrix, so the text stays real while it turns.
+**The glass is traced.** [`optics.ts`](src/scene/optics.ts) follows each ray through the piece, wall to wall, until it leaves toward the studio lights or the page behind. A piece is a flat outline with thickness, so its whole shape fits in one small texture of distances. That is what keeps it fast.
+
+**The card is HTML and an object at once.** The 3D camera is set so that one world unit is one CSS pixel. The glass block in WebGL and the HTML on its face share a single matrix, so the text stays real while it turns.
 
 **Your code can’t break the page.** [`card.ts`](src/live/card.ts) sanitizes what you type with DOMPurify and renders it in a shadow root. Scripts never run, and only those two colors reach the rest of the page.
 
-**It still works without the 3D.** Without a GPU, WebGL 2 or JavaScript, all the content stays in a plain layout. With reduced motion, the pieces stay still. The scene draws only when something changes, and lowers its resolution before it drops frames.
+**It still works without the 3D.** Without a GPU, WebGL 2 or JavaScript, all the content stays in a plain layout. With reduced motion, the pieces stay still. The scene draws only when something changes, and lowers its quality before it drops frames.
 
 Built with Astro, React, Three.js, CodeMirror and TypeScript.
 

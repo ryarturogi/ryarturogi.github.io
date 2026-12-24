@@ -68,8 +68,8 @@ export function cardHtml(lang: Lang): string {
 }
 
 export const cardCss = `:root {
-  --from: #92FFC0;
-  --to: #002661;
+  --from: #1FC98A;
+  --to: #04332B;
   --radius: 32px;
   --thickness: 40px;
 }

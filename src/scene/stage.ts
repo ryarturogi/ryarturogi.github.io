@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { live, onCardChange } from '../live/card';
-import { mix, type SectionId } from '../live/palette';
+import type { SectionId } from '../live/palette';
 import { createCard } from './card';
-import { createDock, DOCK_LAYER, DOCK_TURN, gradientAt } from './dock';
-import { buildInclusions, buildPart } from './geometry';
-import { createGlass, createGlassShadow, createGround, createStudio, GLASS_THICKNESS, MAX_STOPS, type Glass } from './materials';
-import { LOGO_CENTER, PARTS, type PartSpec } from './parts';
+import { createDock, DOCK_TURN, gradientAt } from './dock';
+import { buildPart } from './geometry';
+import { createBackdrop, createGlass, createGround, createShadow, createStudio, looks, MAX_SPOTS, MAX_STOPS, SUN, type Glass, type Shadow } from './optics';
+import { DEPTH, LOGO_CENTER, PARTS, type PartSpec } from './parts';
 
 /**
  * One fixed canvas behind the whole page. The camera is set so that one world
@@ -15,13 +15,12 @@ import { LOGO_CENTER, PARTS, type PartSpec } from './parts';
 const FOV = 24;
 /** Gap between the pieces and the paper; smaller screens get smaller pieces and a closer paper. */
 const PAPER_GAP = 120;
-const LIGHT = new THREE.Vector3(-0.5, 0.62, 1).normalize();
 
 interface Piece {
   spec: PartSpec;
   body: THREE.Mesh;
   glass: Glass;
-  shadow: ReturnType<typeof createGlassShadow>;
+  shadow: Shadow;
   center: THREE.Vector2;
   size: THREE.Vector2;
   slot: HTMLElement | null;
@@ -44,48 +43,33 @@ const GATHER = 1.7;
 export function startStage(canvas: HTMLCanvasElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.VSMShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
 
   const scene = new THREE.Scene();
   const studio = createStudio(renderer);
-  scene.environment = studio;
   const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 9000);
 
-  const sun = new THREE.DirectionalLight('#ffffff', 2.2);
-  sun.castShadow = true;
-  // Three filters lights by layer too, and the corner R is lit by the same sun.
-  sun.layers.enable(DOCK_LAYER);
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.radius = 16;
-  sun.shadow.blurSamples = 25;
-  sun.shadow.bias = -0.0005;
-  scene.add(sun, sun.target);
+  // Only the metal mark on the back of the card needs it; the glass finds its own light.
+  const sun = new THREE.DirectionalLight('#ffffff', 1.6);
+  sun.position.copy(SUN);
+  scene.add(sun);
 
-  const ground = createGround();
-  const paper = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.4 }));
-  paper.receiveShadow = true;
-  scene.add(ground, paper);
+  const backdrop = createBackdrop();
+  scene.add(createGround(backdrop));
 
   const finale = document.querySelector<HTMLElement>('[data-stage="finale"]')!;
   const closingSection = finale.closest<HTMLElement>('[data-section]')!;
   const chapters = [...document.querySelectorAll<HTMLElement>('[data-section]')].slice(0, MAX_STOPS);
-  const card = createCard(scene, studio);
+  const lit = [...document.querySelectorAll<HTMLElement>('[data-slot="stem"], [data-slot="leg"], [data-stage="finale"]')].slice(0, MAX_SPOTS);
+  const card = createCard(scene, studio, backdrop);
 
   const parts = PARTS.map((spec) => ({ spec, ...buildPart(spec) }));
-  const dock = createDock(scene, studio, parts);
+  const dock = createDock(scene, studio.sharp, backdrop, parts);
   const pieces: Piece[] = parts.map(({ spec, ...part }) => {
-    const glass = createGlass(studio);
-    const body = new THREE.Mesh(part.geometry, glass.material);
-    if (spec.id === 'bowl') body.add(buildInclusions(part));
-    const shadow = createGlassShadow(spec.path, {
-      x: part.center.x - part.size.x / 2,
-      y: part.center.y - part.size.y / 2,
-      w: part.size.x,
-      h: part.size.y,
-    });
-    scene.add(body, shadow);
+    const glass = createGlass(studio.sharp, backdrop, part.distances);
+    const body = new THREE.Mesh(part.geometry, glass);
+    const shadow = createShadow(body, glass);
+    scene.add(body, shadow.mesh);
     return {
       spec,
       body,
@@ -103,7 +87,6 @@ export function startStage(canvas: HTMLCanvasElement) {
 
   const view = { width: 0, height: 0, distance: 1 };
   let ratio = 1;
-  let paperZ = -PAPER_GAP;
   const pointer = new THREE.Vector2(0, 0);
   const lean = new THREE.Vector2(0, 0);
   let hovered: Piece | null = null;
@@ -127,9 +110,9 @@ export function startStage(canvas: HTMLCanvasElement) {
     const { palette } = live;
     dock.repaint();
     chapters.forEach((chapter, i) => {
-      (ground.material.uniforms['uColors']!.value as THREE.Color[])[i]!.set(palette.sections[chapter.dataset['section'] as SectionId].ground);
+      backdrop.uColors.value[i]!.set(palette.sections[chapter.dataset['section'] as SectionId].ground);
     });
-    paper.material.color.set(palette.deep);
+    backdrop.uSpotColor.value.set(palette.glow);
     wake();
   }
 
@@ -137,6 +120,7 @@ export function startStage(canvas: HTMLCanvasElement) {
     const width = (view.width = document.documentElement.clientWidth);
     const height = (view.height = window.innerHeight);
     ratio = Math.min(window.devicePixelRatio || 1, width < 760 ? 1.5 : 1.75);
+    looks.value = ratio < 1.25 ? 4 : 3;
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -145,31 +129,25 @@ export function startStage(canvas: HTMLCanvasElement) {
     camera.near = distance * 0.3;
     camera.far = distance * 1.5;
     camera.updateProjectionMatrix();
-    paperZ = -PAPER_GAP * clamp(width / 1240, 0.6, 1);
-    paper.position.z = paperZ;
-    const spread = 1 - paperZ / distance + 0.02;
-    paper.scale.set(width * spread * 1.5, height * spread * 1.5, 1);
-    (ground.material.uniforms['uSize']!.value as THREE.Vector2).set(width, height);
-    const reach = Math.max(width, height) * 0.72;
-    sun.position.copy(LIGHT).multiplyScalar(1600);
-    Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 200, far: 3200 });
-    sun.shadow.camera.updateProjectionMatrix();
+    backdrop.uPaperZ.value = -PAPER_GAP * clamp(width / 1240, 0.6, 1);
+    backdrop.uSize.value.set(width, height);
     dock.resize();
     wake();
   }
 
   function layGround() {
-    const tops = ground.material.uniforms['uTops']!.value as number[];
     chapters.forEach((chapter, i) => {
-      tops[i] = chapter.getBoundingClientRect().top;
+      backdrop.uTops.value[i] = chapter.getBoundingClientRect().top;
     });
-    const slot = card.slot.getBoundingClientRect();
-    (ground.material.uniforms['uPool']!.value as THREE.Vector3).set(slot.left + slot.width * 0.42, slot.top + slot.height * 0.36, view.height * 0.62);
+    // Dark paper gets its own lamp behind each piece, the way dark-field photographs light glass.
+    lit.forEach((slot, i) => {
+      const box = slot.getBoundingClientRect();
+      backdrop.uSpots.value[i]!.set(box.left + box.width / 2, box.top + box.height / 2, slot === finale ? box.height * 0.92 : Math.min(view.height, Math.max(box.width, box.height)) * 0.5);
+    });
   }
 
   const euler = new THREE.Euler();
   const hand = new THREE.Quaternion();
-  const tint = new THREE.Color();
   const finalTurn = new THREE.Euler();
   /** 0 while the R lives in the corner, 1 once it stands in the last section. It runs on time, not on scroll. */
   let gathered = 0;
@@ -179,7 +157,8 @@ export function startStage(canvas: HTMLCanvasElement) {
     const dockBox = dock.element.getBoundingClientRect();
     const narrow = finaleBox.width > width * 0.7;
     const finalScale = Math.min(finaleBox.width / 430, finaleBox.height / 580);
-    finalTurn.set(-0.26 + lean.y * 0.1, 0.42 + lean.x * 0.16, 0.05);
+    // On a phone the R is seen head on, and the full turn would mirror a lamp across its whole face.
+    finalTurn.set(-0.32 + lean.y * 0.12, (narrow ? 0.42 : 0.58) + lean.x * 0.2, 0.05);
 
     const gathering = closingSection.getBoundingClientRect().top < height * 0.3 ? 1 : 0;
     const step = reduced.matches ? 1 : delta / GATHER;
@@ -210,7 +189,6 @@ export function startStage(canvas: HTMLCanvasElement) {
       const position = place(slot.left + slot.width / 2, middle);
       let scale = Math.min(slot.width / (piece.size.x + 110), slot.height / (piece.size.y + 110));
       let at = spec.tint;
-      let shine = spec.tint < 0.5 ? 1.5 : 0.9;
 
       if (flight > 0) {
         // It moves to the edge first, so it passes beside the text and not behind it.
@@ -221,7 +199,6 @@ export function startStage(canvas: HTMLCanvasElement) {
         scale = lerp(scale, dock.unit, during(flight, 0, 0.75));
         position.x += Math.sin(flight * Math.PI) * piece.size.x * scale * 0.55;
         at = lerp(at, gradientAt(piece.center.y), ease(flight));
-        shine = lerp(shine, 2.4, ease(flight));
       }
       if (large > 0) {
         // Out of the corner and into the large R, small until it is clear of the text.
@@ -236,7 +213,7 @@ export function startStage(canvas: HTMLCanvasElement) {
       const hidden = flight === 1 && large === 0;
       const reach = Math.max(piece.size.x, piece.size.y) * scale;
       const shown = !hidden && Math.abs(position.y) < height / 2 + reach && Math.abs(position.x) < width / 2 + reach;
-      body.visible = piece.shadow.visible = shown;
+      body.visible = piece.shadow.mesh.visible = shown;
       if (!shown) continue;
 
       const wantsLift = hovered === piece || dragging === piece ? 1 : 0;
@@ -253,18 +230,9 @@ export function startStage(canvas: HTMLCanvasElement) {
       body.quaternion.copy(hand.multiply(rotation));
       body.scale.setScalar(scale);
 
-      tint.set(mix(live.palette.from, live.palette.to, at));
-      const { material, glow } = piece.glass;
-      material.attenuationColor.copy(tint);
-      material.attenuationDistance = GLASS_THICKNESS * scale * 0.75;
-      glow.copy(tint).multiplyScalar(shine);
-
-      (piece.shadow.material.uniforms['uTint']!.value as THREE.Color).copy(tint);
-      const drop = (position.z - paperZ) / LIGHT.z;
-      piece.shadow.position.set(position.x - LIGHT.x * drop, position.y - LIGHT.y * drop, paperZ + 1);
-      const turned = new THREE.Euler().setFromQuaternion(body.quaternion, 'ZYX');
-      piece.shadow.rotation.z = turned.z;
-      piece.shadow.scale.set(scale * Math.max(0.35, Math.cos(turned.y)), scale * Math.max(0.35, Math.cos(turned.x)), 1);
+      piece.glass.uniforms.uTint.value.set(live.palette.glass(at));
+      piece.glass.uniforms.uReach.value = DEPTH * lerp(1.6, 2.6, Math.max(large, spec.id === 'stem' || spec.id === 'leg' ? 1 - flight : 0));
+      piece.shadow.follow(backdrop.uPaperZ.value, Math.hypot(piece.size.x, piece.size.y) * scale * 1.15);
     }
     if (dock.update(delta, landed)) moving = true;
     return moving;
@@ -276,12 +244,12 @@ export function startStage(canvas: HTMLCanvasElement) {
     const delta = Math.min(elapsed / 1000, 0.05);
     last = now;
 
-    // Drop resolution before dropping frames.
+    // Drop rays, then resolution, before dropping frames.
     if (elapsed > 26 && elapsed < 200) slow++;
     else slow = Math.max(0, slow - 0.5);
-    if (slow > 24 && ratio > 1) {
-      ratio = Math.max(1, ratio - 0.25);
-      renderer.setPixelRatio(ratio);
+    if (slow > 24 && (looks.value > 1 || ratio > 1)) {
+      if (looks.value > 1) looks.value--;
+      else renderer.setPixelRatio((ratio = Math.max(1, ratio - 0.25)));
       slow = 0;
     }
 

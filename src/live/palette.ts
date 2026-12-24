@@ -1,16 +1,25 @@
 /**
- * The whole page is painted from the two colors of the card's gradient. Every
- * section sits at one point along it, and its text color is chosen by contrast,
- * so any pair a visitor types stays readable.
+ * The whole page is painted from the two colors of the card's gradient. The
+ * glass keeps them strong; the paper behind takes only a trace of them, light
+ * in the first half of the page and dark in the second. Text color is chosen by
+ * contrast, so any pair a visitor types stays readable.
  */
 type Triple = [number, number, number];
 
-export const DEFAULT_FROM = '#92FFC0';
-export const DEFAULT_TO = '#002661';
+export const DEFAULT_FROM = '#1FC98A';
+export const DEFAULT_TO = '#04332B';
 
-/** Position of each section on the gradient: 0 is `--from`, 1 is `--to`. */
-export const STOPS = { hero: 0, pcrecruiter: 0.2, credicomer: 0.36, alayacare: 0.64, contrata: 0.8, open: 0.92, contact: 1 } as const;
-export type SectionId = keyof typeof STOPS;
+/** The paper of each section: which color stains it, how light it is, and how much stain it takes. */
+export const PAPERS = {
+  hero: ['from', 0.93, 0.014],
+  pcrecruiter: ['from', 0.9, 0.022],
+  credicomer: ['from', 0.86, 0.034],
+  alayacare: ['to', 0.3, 0.05],
+  contrata: ['to', 0.25, 0.045],
+  open: ['from', 0.93, 0.014],
+  contact: ['to', 0.2, 0.04],
+} as const;
+export type SectionId = keyof typeof PAPERS;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -82,12 +91,23 @@ export interface Palette {
   onFrom: string;
   onTo: string;
   sections: Record<SectionId, { ground: string; ink: string }>;
+  /** Lamp light on the dark paper. */
+  glow: string;
+  /** Glass has to let light through, so its color never gets as dark as `--to`: 0 is the first color, 1 the second. */
+  glass(at: number): string;
 }
 
 export function makePalette(from: string, to: string): Palette {
   const tint = (hex: string, L: number, chroma: number) => {
     const [, a, b] = lab(hex);
     const scale = chroma / Math.max(Math.hypot(a, b), chroma);
+    return linearToHex(fromOklab([L, a * scale, b * scale]));
+  };
+  /** The same hue at a given lightness, with as much color as asked even when the source has less. */
+  const vivid = (hex: string, L: number, chroma: number) => {
+    const [, a, b] = lab(hex);
+    const own = Math.hypot(a, b);
+    const scale = own < 0.02 ? 1 : chroma / own;
     return linearToHex(fromOklab([L, a * scale, b * scale]));
   };
   const deep = tint(to, 0.2, 0.05);
@@ -99,12 +119,20 @@ export function makePalette(from: string, to: string): Palette {
     return contrast(ground, '#000000') > contrast(ground, '#ffffff') ? '#000000' : '#ffffff';
   };
   const sections = Object.fromEntries(
-    Object.entries(STOPS).map(([id, at]) => {
-      const ground = mix(from, to, at);
+    Object.entries(PAPERS).map(([id, [stain, light, amount]]) => {
+      const ground = tint(stain === 'from' ? from : to, light, amount);
       return [id, { ground, ink: inkFor(ground) }];
     }),
   ) as Palette['sections'];
-  return { from, to, deep, pale, onFrom: inkFor(from), onTo: inkFor(to), sections };
+  const glass = (at: number) => {
+    const [L, a, b] = lab(mix(from, to, at * 0.6));
+    const chroma = Math.hypot(a, b);
+    // Clear glass stays clear; colored glass gets a color worth looking through.
+    const wanted = chroma < 0.04 ? chroma : Math.max(chroma, 0.15);
+    const light = Math.min(0.86, Math.max(L, 0.56));
+    return linearToHex(fromOklab([light, (a * wanted) / (chroma || 1), (b * wanted) / (chroma || 1)]));
+  };
+  return { from, to, deep, pale, onFrom: inkFor(from), onTo: inkFor(to), sections, glow: vivid(mix(from, to, 0.5), 0.6, 0.12), glass };
 }
 
 /** The palette as custom properties, for the server render and for live updates. */
