@@ -38,7 +38,7 @@ npm run dev
 
 One fixed canvas sits behind the page. The camera is set so that one world unit is one CSS pixel, so each piece follows an element in the document (`data-slot`, `data-stage`) and the CSS owns the layout. It draws only when something changes, and lowers its resolution before it drops frames.
 
-Without WebGL 2, or without JavaScript, the page keeps all its content in a plain layout. With reduced motion, the pieces stay still.
+Without a GPU, WebGL 2 or JavaScript, the page keeps all its content in a plain layout. With reduced motion, the pieces stay still. GitHub's runners have no GPU, so CI tests that plain layout; run `npm test` on your own machine to cover the 3D scene.
 
 ## Deploy
 

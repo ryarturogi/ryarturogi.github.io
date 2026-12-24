@@ -20,12 +20,12 @@ for (const path of ['/', '/es/', '/404.html']) {
       await page.goto(path);
       if (path !== '/404.html') {
         await expect(page.locator('.cm-content')).toBeVisible();
-        if (scene) await page.waitForSelector('html.gl');
+        await page.waitForSelector('html.gl, html:not(.has-gl)');
       }
       const axe = new AxeBuilder({ page });
       // Section grounds are painted on the canvas, which axe can't see. The run without
-      // WebGL checks the same colors as CSS.
-      if (scene) axe.disableRules('color-contrast');
+      // WebGL checks the same colors as CSS. Machines with no GPU, CI included, always get that layout.
+      if (await page.locator('html.gl').count()) axe.disableRules('color-contrast');
       const result = await axe.analyze();
       expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

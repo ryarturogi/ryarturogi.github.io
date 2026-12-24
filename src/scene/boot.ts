@@ -11,11 +11,18 @@ const plain = () => {
   document.querySelector<HTMLElement>('[data-card-face]')?.removeAttribute('style');
 };
 
+/**
+ * Needs a real GPU. Without one, browsers draw WebGL on the CPU, and this scene
+ * would freeze the page for half a minute.
+ */
 function canRender() {
   if (!window.WebGL2RenderingContext) return false;
-  const probe = document.createElement('canvas').getContext('webgl2');
-  probe?.getExtension('WEBGL_lose_context')?.loseContext();
-  return probe !== null;
+  const probe = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+  if (!probe) return false;
+  const info = probe.getExtension('WEBGL_debug_renderer_info');
+  const renderer = String(probe.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : probe.RENDERER));
+  probe.getExtension('WEBGL_lose_context')?.loseContext();
+  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
 }
 
 async function boot() {
