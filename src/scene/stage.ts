@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { live, onCardChange } from '../live/card';
 import { mix, type SectionId } from '../live/palette';
 import { createCard } from './card';
+import { createDock, DOCK_LAYER, DOCK_TURN, gradientAt } from './dock';
 import { buildInclusions, buildPart } from './geometry';
 import { createGlass, createGlassShadow, createGround, createStudio, GLASS_THICKNESS, MAX_STOPS, type Glass } from './materials';
 import { LOGO_CENTER, PARTS, type PartSpec } from './parts';
@@ -24,19 +25,21 @@ interface Piece {
   center: THREE.Vector2;
   size: THREE.Vector2;
   slot: HTMLElement | null;
+  /** From its place beside the case (0) to its place in the corner R (1). */
+  flight: number;
   /** Rotation added by the visitor's hand, and its speed. */
   spin: THREE.Vector2;
   velocity: THREE.Vector2;
   lift: number;
 }
 
-/** How the R comes together: when each piece sets off and how long it takes, in shares of the whole build. */
-const STAGGER = 0.2;
-const FLIGHT = 0.28;
-
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const ease = (t: number) => t * t * (3 - 2 * t);
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
+/** Progress of a stretch that starts at `from` and ends at `to`. */
+const during = (t: number, from: number, to: number) => ease(clamp((t - from) / (to - from)));
+/** Seconds the corner R takes to become the large one. */
+const GATHER = 1.7;
 
 export function startStage(canvas: HTMLCanvasElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -52,6 +55,8 @@ export function startStage(canvas: HTMLCanvasElement) {
 
   const sun = new THREE.DirectionalLight('#ffffff', 2.2);
   sun.castShadow = true;
+  // Three filters lights by layer too, and the corner R is lit by the same sun.
+  sun.layers.enable(DOCK_LAYER);
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.radius = 16;
   sun.shadow.blurSamples = 25;
@@ -65,12 +70,12 @@ export function startStage(canvas: HTMLCanvasElement) {
 
   const finale = document.querySelector<HTMLElement>('[data-stage="finale"]')!;
   const closingSection = finale.closest<HTMLElement>('[data-section]')!;
-  const pin = finale.parentElement!;
   const chapters = [...document.querySelectorAll<HTMLElement>('[data-section]')].slice(0, MAX_STOPS);
   const card = createCard(scene, studio);
 
-  const pieces: Piece[] = PARTS.map((spec) => {
-    const part = buildPart(spec);
+  const parts = PARTS.map((spec) => ({ spec, ...buildPart(spec) }));
+  const dock = createDock(scene, studio, parts);
+  const pieces: Piece[] = parts.map(({ spec, ...part }) => {
     const glass = createGlass(studio);
     const body = new THREE.Mesh(part.geometry, glass.material);
     if (spec.id === 'bowl') body.add(buildInclusions(part));
@@ -89,6 +94,7 @@ export function startStage(canvas: HTMLCanvasElement) {
       center: part.center,
       size: part.size,
       slot: document.querySelector<HTMLElement>(`[data-slot="${spec.id}"]`),
+      flight: 0,
       spin: new THREE.Vector2(),
       velocity: new THREE.Vector2(),
       lift: 0,
@@ -108,46 +114,6 @@ export function startStage(canvas: HTMLCanvasElement) {
 
   const place = (x: number, y: number) => new THREE.Vector3(x - view.width / 2, view.height / 2 - y, 0);
 
-  /** How much of the R is built, from 0 to 1. It trails the scroll a little, so jumping to the end still shows it being built. */
-  let built = 0;
-  function build(delta: number) {
-    const track = closingSection.getBoundingClientRect();
-    if (track.top > view.height) {
-      built = 0;
-      return false;
-    }
-    if (reduced.matches) {
-      built = 1;
-      return false;
-    }
-    // The first piece rides in with the section; the last one lands just before the section lets go.
-    const lead = view.height * 0.45;
-    const pinned = track.height - pin.offsetHeight;
-    const goal = clamp((lead - track.top) / (lead + pinned * 0.93));
-    built += (goal - built) * (1 - Math.exp(-delta * 5));
-    if (Math.abs(goal - built) < 0.0005) built = goal;
-    return built !== goal;
-  }
-
-  /** Where a piece waits before its turn, relative to its place in the R: off screen, on a side with no text. */
-  function offstage(piece: Piece, home: THREE.Vector3, box: DOMRect, scale: number) {
-    const reach = Math.hypot(piece.size.x, piece.size.y) * scale * 0.75;
-    const left = -view.width / 2 - reach - home.x;
-    switch (piece.spec.id) {
-      case 'bowl':
-        return new THREE.Vector3(scale * 40, scale * -70, scale * 120);
-      case 'cap':
-        return new THREE.Vector3(left, scale * 120, scale * 160);
-      case 'stem':
-        return new THREE.Vector3(left, scale * -160, scale * 160);
-      case 'leg':
-        // On a phone the text is below the R, so the last piece comes from the right.
-        return box.width > view.width * 0.7
-          ? new THREE.Vector3(view.width / 2 + reach - home.x, scale * 60, scale * 160)
-          : new THREE.Vector3(scale * 60, -view.height / 2 - reach - home.y, scale * 160);
-    }
-  }
-
   /** Pose of a piece inside the assembled monogram. */
   function assembled(piece: Piece, box: DOMRect, unit: number, turn: THREE.Euler) {
     const rotation = new THREE.Quaternion().setFromEuler(turn);
@@ -159,6 +125,7 @@ export function startStage(canvas: HTMLCanvasElement) {
 
   function repaint() {
     const { palette } = live;
+    dock.repaint();
     chapters.forEach((chapter, i) => {
       (ground.material.uniforms['uColors']!.value as THREE.Color[])[i]!.set(palette.sections[chapter.dataset['section'] as SectionId].ground);
     });
@@ -187,6 +154,7 @@ export function startStage(canvas: HTMLCanvasElement) {
     sun.position.copy(LIGHT).multiplyScalar(1600);
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 200, far: 3200 });
     sun.shadow.camera.updateProjectionMatrix();
+    dock.resize();
     wake();
   }
 
@@ -202,48 +170,72 @@ export function startStage(canvas: HTMLCanvasElement) {
   const euler = new THREE.Euler();
   const hand = new THREE.Quaternion();
   const tint = new THREE.Color();
+  const finalTurn = new THREE.Euler();
+  /** 0 while the R lives in the corner, 1 once it stands in the last section. It runs on time, not on scroll. */
+  let gathered = 0;
   function pose(delta: number) {
     const { height, width } = view;
     const finaleBox = finale.getBoundingClientRect();
-    const closing = finaleBox.top < height * 1.05;
-    let moving = build(delta);
-    // Once the four are in place, they turn to the reader and their colors run together.
-    const joined = ease(clamp((built - 0.84) / 0.16));
+    const dockBox = dock.element.getBoundingClientRect();
+    const narrow = finaleBox.width > width * 0.7;
+    const finalScale = Math.min(finaleBox.width / 430, finaleBox.height / 580);
+    finalTurn.set(-0.26 + lean.y * 0.1, 0.42 + lean.x * 0.16, 0.05);
+
+    const gathering = closingSection.getBoundingClientRect().top < height * 0.3 ? 1 : 0;
+    const step = reduced.matches ? 1 : delta / GATHER;
+    gathered = gathering ? Math.min(1, gathered + step) : Math.max(0, gathered - step * 1.4);
+    let moving = gathered !== gathering;
+    dock.element.toggleAttribute('data-away', gathered > 0.3);
+    const landed: number[] = [];
 
     for (const [order, piece] of pieces.entries()) {
       const { spec, body } = piece;
-      let position: THREE.Vector3;
-      let rotation: THREE.Quaternion;
-      let scale: number;
+      const slot = piece.slot?.getBoundingClientRect();
+      if (!slot) continue;
+      const middle = slot.top + slot.height / 2;
+
+      // As its case scrolls away, the piece leaves for the corner.
+      const goal = reduced.matches ? Number(middle < 0) : clamp((height * 0.2 - middle) / (height * 0.4));
+      piece.flight = reduced.matches ? goal : piece.flight + (goal - piece.flight) * (1 - Math.exp(-delta * 6));
+      if (Math.abs(goal - piece.flight) < 0.002) piece.flight = goal;
+      else moving = true;
+      const { flight } = piece;
+      const large = during(gathered, order * 0.12, order * 0.12 + 0.64);
+      landed.push(large > 0 ? 0 : during(flight, 0.7, 1));
+
+      // Beside its case.
+      const travel = clamp((height - slot.top) / (height + slot.height));
+      const twist = reduced.matches ? 0 : (0.5 - travel) * 1.5;
+      const rotation = new THREE.Quaternion().setFromEuler(euler.set(spec.rest[0] + twist * 0.3 + lean.y * 0.12, spec.rest[1] + twist + lean.x * 0.2, spec.rest[2]));
+      const position = place(slot.left + slot.width / 2, middle);
+      let scale = Math.min(slot.width / (piece.size.x + 110), slot.height / (piece.size.y + 110));
       let at = spec.tint;
       let shine = spec.tint < 0.5 ? 1.5 : 0.9;
-      let waiting = false;
 
-      if (closing) {
-        // The pieces come back in the order of their cases, posed and colored as they were there.
-        const arrived = ease(clamp((built - order * STAGGER) / FLIGHT));
-        waiting = arrived === 0 && order > 0;
-        scale = Math.min(finaleBox.width / 430, finaleBox.height / 580);
-        euler.set(-0.26 + lean.y * 0.1, lerp(-0.34, 0.42, ease(built)) + lean.x * 0.16, 0.05);
-        const whole = assembled(piece, finaleBox, scale, euler);
-        const away = offstage(piece, whole.position, finaleBox, scale).multiplyScalar(1 - arrived);
-        position = whole.position.add(away);
-        rotation = new THREE.Quaternion().setFromEuler(euler.set(spec.rest[0], spec.rest[1], spec.rest[2])).slerp(whole.rotation, arrived);
-        // The darkest glass is lightened a little to show against this ground. The finished monogram carries the gradient from top to bottom.
-        at = lerp(Math.min(spec.tint, 0.78), (piece.center.y / 512) * 0.42, joined);
-        shine = lerp(spec.tint < 0.5 ? 1.5 : 2.6, 2.4, joined) + Math.sin(joined * Math.PI) * 1.6;
-      } else {
-        const slot = piece.slot?.getBoundingClientRect();
-        if (!slot) continue;
-        const travel = clamp((height - slot.top) / (height + slot.height));
-        const twist = reduced.matches ? 0 : (0.5 - travel) * 1.5;
-        rotation = new THREE.Quaternion().setFromEuler(euler.set(spec.rest[0] + twist * 0.3 + lean.y * 0.12, spec.rest[1] + twist + lean.x * 0.2, spec.rest[2]));
-        position = place(slot.left + slot.width / 2, slot.top + slot.height / 2);
-        scale = Math.min(slot.width / (piece.size.x + 110), slot.height / (piece.size.y + 110));
+      if (flight > 0) {
+        // It moves to the edge first, so it passes beside the text and not behind it.
+        const corner = assembled(piece, dockBox, dock.unit, DOCK_TURN);
+        position.x = lerp(position.x, corner.position.x, during(flight, 0, 0.6));
+        position.y = lerp(position.y, corner.position.y, during(flight, 0.1, 1));
+        rotation.slerp(corner.rotation, ease(flight));
+        scale = lerp(scale, dock.unit, during(flight, 0, 0.75));
+        position.x += Math.sin(flight * Math.PI) * piece.size.x * scale * 0.55;
+        at = lerp(at, gradientAt(piece.center.y), ease(flight));
+        shine = lerp(shine, 2.4, ease(flight));
+      }
+      if (large > 0) {
+        // Out of the corner and into the large R, small until it is clear of the text.
+        const whole = assembled(piece, finaleBox, finalScale, finalTurn);
+        position.x = lerp(position.x, whole.position.x, narrow ? during(large, 0.35, 1) : during(large, 0, 0.8));
+        position.y = lerp(position.y, whole.position.y, narrow ? during(large, 0, 0.65) : during(large, 0.35, 1));
+        position.z = Math.sin(large * Math.PI) * finalScale * 140;
+        rotation.slerp(whole.rotation, large);
+        scale = lerp(scale, finalScale, during(large, 0.35, 1));
       }
 
+      const hidden = flight === 1 && large === 0;
       const reach = Math.max(piece.size.x, piece.size.y) * scale;
-      const shown = !waiting && Math.abs(position.y) < height / 2 + reach && Math.abs(position.x) < width / 2 + reach;
+      const shown = !hidden && Math.abs(position.y) < height / 2 + reach && Math.abs(position.x) < width / 2 + reach;
       body.visible = piece.shadow.visible = shown;
       if (!shown) continue;
 
@@ -274,6 +266,7 @@ export function startStage(canvas: HTMLCanvasElement) {
       piece.shadow.rotation.z = turned.z;
       piece.shadow.scale.set(scale * Math.max(0.35, Math.cos(turned.y)), scale * Math.max(0.35, Math.cos(turned.x)), 1);
     }
+    if (dock.update(delta, landed)) moving = true;
     return moving;
   }
 
@@ -301,6 +294,7 @@ export function startStage(canvas: HTMLCanvasElement) {
     layGround();
     if (pose(delta)) moving = true;
     if (card.update(delta, view, lean, dragging === 'card', nearCard)) moving = true;
+    dock.draw(renderer);
     renderer.render(scene, camera);
 
     if (moving) requestAnimationFrame(frame);
@@ -316,7 +310,7 @@ export function startStage(canvas: HTMLCanvasElement) {
 
   const ray = new THREE.Raycaster();
   const cursor = new THREE.Vector2();
-  function pick(event: PointerEvent): Piece | 'card' | null {
+  function pick(event: MouseEvent): Piece | 'card' | null {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('[data-card-face]')) return 'card';
     if (target?.closest('a,button,input,select,textarea,label,[data-solid]')) return null;
@@ -356,11 +350,11 @@ export function startStage(canvas: HTMLCanvasElement) {
   }, { passive: true });
   window.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
+    travelled = 0;
     const over = pick(event);
     // Touch turns the card; everything else on a phone is for scrolling.
     if (!over || (event.pointerType === 'touch' && over !== 'card')) return;
     dragging = over;
-    travelled = 0;
     previous = { x: event.clientX, y: event.clientY };
     if (event.pointerType !== 'touch') {
       event.preventDefault();
@@ -387,6 +381,15 @@ export function startStage(canvas: HTMLCanvasElement) {
     if (source) live.host!.dispatchEvent(new CustomEvent('card-click', { detail: Number(source) }));
   });
 
+  // A piece is also a way back to its case. A turn by hand is not a click.
+  window.addEventListener('click', (event) => {
+    if (travelled > 5) return;
+    const over = pick(event);
+    const section = over && over !== 'card' ? over.slot?.closest<HTMLElement>('[data-section]') : null;
+    if (section) location.hash = section.id;
+  });
+
+  dock.onWake(wake);
   window.addEventListener('scroll', wake, { passive: true });
   window.addEventListener('resize', resize);
   new ResizeObserver(() => wake()).observe(document.body);

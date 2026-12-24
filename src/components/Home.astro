@@ -6,7 +6,7 @@ import Workbench from '../demos/Workbench';
 import Transfer from '../demos/Transfer';
 import Conversation from '../demos/Conversation';
 import Builder from '../demos/Builder';
-import { PARTS } from '../scene/parts';
+import { DOCK_AREAS, PARTS } from '../scene/parts';
 import { cardBase, cardCss, cardHtml, scoped } from '../live/source';
 import { cases, jobs, links, repos, ui, type Lang } from '../i18n/content';
 
@@ -64,6 +64,19 @@ const otherLang = lang === 'en' ? 'es' : 'en';
     </div>
   </header>
 
+  <nav class="dock" data-dock data-solid aria-label={ui.pieces[lang]}>
+    <canvas aria-hidden="true"></canvas>
+    <svg viewBox="-94 -90 536 692">
+      {cases.map((item) => (
+        <a href={`#${item.slug}`} data-piece={item.part} aria-label={`${item.number}. ${item.company}`}>
+          <title>{item.company}</title>
+          <path class="dock-hit" d={DOCK_AREAS[item.part]} />
+          <path class="dock-piece" d={PARTS.find((part) => part.id === item.part)!.path} />
+        </a>
+      ))}
+    </svg>
+  </nav>
+
   <main>
     <div id="work">
       {cases.map((item) => (
@@ -112,32 +125,44 @@ const otherLang = lang === 'en' ? 'es' : 'en';
     </section>
   </main>
 
-  <footer class="finale" data-section="contact" style="--ground:var(--ground-contact);--ink:var(--ink-contact)">
-    <i id="contact" class="finale-end"></i>
-    <div class="finale-pin">
-      <div class="finale-stage" data-stage="finale" aria-hidden="true"></div>
-      <div class="finale-copy">
-        <h2>{ui.finaleTitle[lang]}</h2>
-        <ul class="channels">
-          <li class="channel-main">
-            <a href={`mailto:${links.email}`}>{links.email}</a>
-            <button type="button" class="button small" data-copy={links.email} data-done={ui.copied[lang]}>{ui.copy[lang]}</button>
-          </li>
-          {links.call && <li><a href={links.call}>{ui.call[lang]}</a></li>}
-          <li><a href={links.linkedin}>LinkedIn</a></li>
-          <li><a href={cvUrl} download>{ui.cv[lang]}</a></li>
-          <li><a href={links.github}>GitHub</a></li>
-          <li><a href={links.x}>X</a></li>
-        </ul>
-      </div>
-      <p class="sign">© {new Date().getFullYear()} Ricardo Guillen, Santo Domingo</p>
+  <footer id="contact" class="finale" data-section="contact" style="--ground:var(--ground-contact);--ink:var(--ink-contact)">
+    <div class="finale-stage" data-stage="finale" aria-hidden="true"></div>
+    <div class="finale-copy">
+      <h2>{ui.finaleTitle[lang]}</h2>
+      <ul class="channels">
+        <li class="channel-main">
+          <a href={`mailto:${links.email}`}>{links.email}</a>
+          <button type="button" class="button small" data-copy={links.email} data-done={ui.copied[lang]}>{ui.copy[lang]}</button>
+        </li>
+        {links.call && <li><a href={links.call}>{ui.call[lang]}</a></li>}
+        <li><a href={links.linkedin}>LinkedIn</a></li>
+        <li><a href={cvUrl} download>{ui.cv[lang]}</a></li>
+        <li><a href={links.github}>GitHub</a></li>
+        <li><a href={links.x}>X</a></li>
+      </ul>
     </div>
+    <p class="sign">© {new Date().getFullYear()} Ricardo Guillen, Santo Domingo</p>
   </footer>
   <span class="sr-only" role="status" data-copy-status></span>
 </Base>
 
 <script>
   import '../scene/boot';
+
+  // The corner R: a piece counts as collected once its case is behind the reader.
+  const pieces = [...document.querySelectorAll<SVGAElement>('[data-piece]')].map((link) => ({ link, section: document.querySelector(link.getAttribute('href')!)! }));
+  const collect = () => {
+    for (const { link, section } of pieces) {
+      const { top, bottom } = section.getBoundingClientRect();
+      const middle = innerHeight / 2;
+      link.toggleAttribute('data-collected', bottom < middle);
+      if (top <= middle && bottom >= middle) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+  };
+  addEventListener('scroll', collect, { passive: true });
+  addEventListener('resize', collect);
+  collect();
 
   const status = document.querySelector<HTMLElement>('[data-copy-status]');
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
