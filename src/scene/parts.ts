@@ -45,3 +45,11 @@ export const PARTS: PartSpec[] = [
     rest: [-0.4, -0.66, 0.2],
   },
 ];
+
+/** Click areas of the corner R. Together they fill its tile, because the stem and the cap alone are too thin to press. */
+export const DOCK_AREAS: Record<PartId, string> = {
+  bowl: 'M-94 -90H442V318H112V72H-94z',
+  cap: 'M-94 72H112V262H-94z',
+  stem: 'M-94 262H112V318H172V602H-94z',
+  leg: 'M172 318H442V602H172z',
+};

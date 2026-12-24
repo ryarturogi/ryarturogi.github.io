@@ -42,6 +42,21 @@ canvas[data-scene] { position: fixed; inset: 0; width: 100%; height: 100vh; z-in
 .can-grab { cursor: grab; }
 .is-grabbing, .is-grabbing * { cursor: grabbing !important; user-select: none; }
 
+/* The R in the corner: one place per case study, filled as the reader passes it */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+.dock { position: fixed; z-index: 5; right: clamp(.75rem, 1.6vw, 1.75rem); bottom: clamp(.75rem, 1.6vw, 1.75rem); width: 6.6rem; aspect-ratio: 536 / 692; border-radius: 1.5rem; background: var(--deep); box-shadow: 0 0 0 4px color-mix(in srgb, var(--from) 45%, transparent), 0 18px 40px -14px color-mix(in srgb, var(--deep) 80%, transparent); transition: opacity .35s, visibility .35s; }
+.dock canvas, .dock svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.dock canvas { display: none; } .gl .dock canvas { display: block; }
+.dock a { cursor: pointer; outline: none; }
+.dock-hit { fill: transparent; }
+.dock-piece { fill: color-mix(in srgb, var(--from) 22%, transparent); transition: fill .4s; }
+.dock a[data-collected] .dock-piece, .dock a:hover .dock-piece { fill: var(--from); }
+.gl .dock a .dock-piece { fill: transparent; }
+.dock a[aria-current] .dock-piece { stroke: var(--from); stroke-width: 9; }
+.dock a:focus-visible .dock-piece { stroke: #fff; stroke-width: 20; }
+/* The pieces have left for the last section, where they form the large R. */
+.dock[data-away] { opacity: 0; visibility: hidden; }
+
 /* Buttons */
 .button { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: .55rem 1.5rem; border: 0; border-radius: var(--round); background: var(--ink); color: var(--ground); font-weight: 650; text-decoration: none; cursor: pointer; transition: background .25s, color .25s, box-shadow .25s; }
 .button:hover:not(:disabled) { background: var(--to); color: var(--on-to); }
@@ -242,13 +257,8 @@ canvas[data-scene] { position: fixed; inset: 0; width: 100%; height: 100vh; z-in
 .career li:first-child { border-top: 1.5px solid var(--ink); }
 .career h3 { font-size: 1.25rem; line-height: 1.3; font-weight: 660; } .career-when { font-variant-numeric: tabular-nums; padding-top: .1rem; }
 
-/* Finale: it stays on screen for `--build` of scrolling while the scene puts the R together. `#contact` marks the end of that stretch. */
-.finale { position: relative; --build: 0svh; }
-/* A spacer, not padding: a sticky box only travels inside its parent's content box. */
-.finale::after { content: ''; display: block; height: var(--build); }
-.finale-end { position: absolute; top: var(--build); }
-@media (prefers-reduced-motion: no-preference) { html.has-gl .finale { --build: 130svh; } }
-.finale-pin { position: sticky; top: 0; min-height: max(100svh, 42rem); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(1rem, 2vw, 2rem); align-items: center; padding: 5rem var(--gutter) 1.5rem; overflow: hidden; }
+/* Finale */
+.finale { position: relative; min-height: max(100svh, 42rem); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(1rem, 2vw, 2rem); align-items: center; padding: 5rem var(--gutter) 1.5rem; overflow: hidden; }
 .finale-stage { grid-column: 1 / 7; grid-row: 1; height: min(76vh, 46rem); }
 .finale-copy { grid-column: 7 / 13; grid-row: 1; }
 .finale h2 { font-size: clamp(1.9rem, 4.1vw, 4.6rem); }
@@ -280,12 +290,13 @@ html:not(.has-gl) .finale-stage { display: none; } html:not(.has-gl) .finale-cop
   .hero-bar nav { order: 3; width: 100%; gap: 0 .5rem; justify-content: space-between; font-size: .95rem; flex-wrap: wrap; }
   .card-slot { height: 37rem; } .editor { margin-right: 0; border-radius: 1.6rem 1.6rem 0 0; }
   .editor-bar button { padding: 0 .9rem; }
+  .dock { width: 4.6rem; border-radius: 1.1rem; }
   .case { display: flex; flex-direction: column; padding-block: 5rem; }
   .case .case-slot { min-height: 0; height: 42vh; order: -1; margin: 0 0 1rem; }
   .case .plate { margin: 2.2rem -.35rem 0; border-radius: 1.6rem; align-self: stretch; }
   .candidate { flex-wrap: wrap; }
   .open, .career { display: flex; flex-direction: column; } .open li a { grid-template-columns: 1fr; }
-  .finale-pin { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 1.5rem; padding-top: 3rem; } .finale-stage { height: 48vh; } .channels { column-gap: 1.25rem; } .sign { align-self: flex-start; }
+  .finale { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 1.5rem; padding-top: 3rem; } .finale-stage { height: 48vh; } .channels { column-gap: 1.25rem; } .sign { align-self: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }

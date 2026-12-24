@@ -198,9 +198,40 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.getByRole('link', { name: 'Get in touch' }).click();
     await expect(page.locator('.finale h2')).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.finale .channel-main > a')).toBeInViewport({ ratio: 1 });
-    // Only the version that builds the R on scroll is taller than its own content.
-    const extra = await page.evaluate(() => document.querySelector<HTMLElement>('.finale')!.offsetHeight - document.querySelector<HTMLElement>('.finale-pin')!.offsetHeight);
-    const builds = reducedMotion === 'no-preference' && (await page.locator('html.gl').count()) > 0;
-    expect(extra > 200).toBe(builds);
   });
 }
+
+test('corner R: it fills as cases go by, and each piece leads to its case', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForSelector('html.gl, html:not(.has-gl)');
+  const dock = page.getByRole('navigation', { name: 'Case studies' });
+  await expect(dock).toBeInViewport({ ratio: 1 });
+  await expect(dock.locator('[data-collected]')).toHaveCount(0);
+
+  await dock.getByRole('link', { name: '3. AlayaCare' }).click();
+  await expect(page).toHaveURL(/#alayacare$/);
+  await expect(page.locator('#alayacare h2')).toBeInViewport({ ratio: 1 });
+  await expect(dock.locator('[data-collected]')).toHaveCount(2);
+  await expect(dock.locator('[aria-current]')).toHaveAttribute('data-piece', 'stem');
+  await expect(dock).toBeInViewport({ ratio: 1 });
+
+  await dock.getByRole('link', { name: '1. PCRecruiter' }).press('Enter');
+  await expect(page.locator('#pcrecruiter h2')).toBeInViewport({ ratio: 1 });
+  await expect(dock.locator('[data-collected]')).toHaveCount(0);
+});
+
+test('large R: clicking a piece leads to its case', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForSelector('html.gl, html:not(.has-gl)');
+  test.skip((await page.locator('html.gl').count()) === 0, 'Needs a GPU');
+  await page.getByRole('link', { name: 'Get in touch' }).click();
+  await expect(page.locator('.dock')).toBeHidden();
+  await page.waitForTimeout(2500);
+  // The stem is the lower left of the R.
+  const box = (await page.locator('[data-stage="finale"]').boundingBox())!;
+  const unit = Math.min(box.width / 430, box.height / 580);
+  await page.mouse.click(box.x + box.width / 2 - 135 * unit, box.y + box.height / 2 + 160 * unit);
+  await expect(page).toHaveURL(/#alayacare$/);
+  await expect(page.locator('#alayacare h2')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.dock')).toBeVisible();
+});

@@ -21,6 +21,7 @@ export const ui = {
   },
   skip: { en: 'Skip to the work', es: 'Saltar al trabajo' },
   nav: { en: 'Main', es: 'Principal' },
+  pieces: { en: 'Case studies', es: 'Casos' },
   work: { en: 'Work', es: 'Trabajo' },
   open: { en: 'Open source', es: 'Open source' },
   career: { en: 'Career', es: 'Trayectoria' },
