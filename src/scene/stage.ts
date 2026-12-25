@@ -231,7 +231,7 @@ export function startStage(canvas: HTMLCanvasElement) {
       body.scale.setScalar(scale);
 
       piece.glass.uniforms.uTint.value.set(live.palette.glass(at));
-      piece.glass.uniforms.uReach.value = DEPTH * lerp(1.6, 2.6, Math.max(large, spec.id === 'stem' || spec.id === 'leg' ? 1 - flight : 0));
+      piece.glass.uniforms.uReach.value = DEPTH * (spec.id === 'stem' || spec.id === 'leg' ? 2.6 : lerp(1.6, 2.6, flight));
       piece.shadow.follow(backdrop.uPaperZ.value, Math.hypot(piece.size.x, piece.size.y) * scale * 1.15);
     }
     if (dock.update(delta, landed)) moving = true;
@@ -262,7 +262,7 @@ export function startStage(canvas: HTMLCanvasElement) {
     layGround();
     if (pose(delta)) moving = true;
     if (card.update(delta, view, lean, dragging === 'card', nearCard)) moving = true;
-    dock.draw(renderer);
+    if (dock.draw(renderer)) moving = true;
     renderer.render(scene, camera);
 
     if (moving) requestAnimationFrame(frame);

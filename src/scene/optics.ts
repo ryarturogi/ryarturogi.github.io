@@ -51,6 +51,15 @@ const BACKDROP = /* glsl */ `
     return col;
   }`;
 
+/**
+ * A small dark sheet with one lamp in the middle: the last section, at the size
+ * of a stamp. The glass gets more of the lamp than the sheet does, or the R
+ * would sink into its own background at this size.
+ */
+const TILE = /* glsl */ `
+  uniform vec4 uPlain;
+  vec3 tile(vec2 at, float lamp) { at /= 480.; return uPlain.rgb + uSpotColor * lamp * exp(-dot(at, at) * 2.6); }`;
+
 const SOLID = /* glsl */ `
   #ifdef BLOCK
     uniform vec4 uBlock; // half width, half height, corner radius, half depth
@@ -85,11 +94,12 @@ const VERTEX = /* glsl */ `
 const FRAGMENT = /* glsl */ `
   varying vec3 vSpot; varying vec3 vEye;
   uniform mat4 modelMatrix; uniform mat4 projectionMatrix;
-  uniform samplerCube uStudio; uniform vec3 uTint; uniform float uReach; uniform vec4 uPlain; uniform vec3 uSun; uniform int uLooks;
+  uniform samplerCube uStudio; uniform vec3 uTint; uniform float uReach; uniform vec3 uSun; uniform int uLooks;
   #ifdef BLOCK
     uniform vec4 uPrint; uniform vec3 uPrintTop; uniform vec3 uPrintBottom; // half width, half height, corner radius, z
   #endif
   ${BACKDROP}
+  ${TILE}
   ${SOLID}
   mat3 toWorld;
 
@@ -100,11 +110,15 @@ const FRAGMENT = /* glsl */ `
   /** What a ray sees once it is out in the open. */
   vec3 seen(vec3 from, vec3 dir) {
     if (dir.z > -.04) return studio(dir);
-    if (uPlain.a > .5) return mix(uPlain.rgb, studio(dir), .05);
     vec3 hit = from + dir * ((uPaperZ - from.z) / dir.z);
-    vec4 clip = projectionMatrix * viewMatrix * vec4(hit, 1.);
-    vec2 px = (vec2(clip.x, -clip.y) / clip.w * .5 + .5) * uSize;
-    vec3 paper = backdrop(clamp(px, -uSize, uSize * 2.));
+    vec3 paper;
+    if (uPlain.a > .5) {
+      paper = tile(hit.xy, 1.7);
+    } else {
+      vec4 clip = projectionMatrix * viewMatrix * vec4(hit, 1.);
+      vec2 px = (vec2(clip.x, -clip.y) / clip.w * .5 + .5) * uSize;
+      paper = backdrop(clamp(px, -uSize, uSize * 2.));
+    }
     // The piece stands in its own shadow, and the glass shows it.
     float size = length(modelMatrix[0].xyz);
     vec3 spot = transpose(toWorld) * (hit - modelMatrix[3].xyz) / size;
@@ -196,7 +210,7 @@ export interface GlassUniforms {
   uTint: { value: THREE.Color };
   /** Distance, in the piece's own units, after which light has fully taken the tint. */
   uReach: { value: number };
-  /** A flat backdrop instead of the page's, when alpha is 1. */
+  /** A small sheet of this color with its own lamp, instead of the page's backdrop, when alpha is 1. */
   uPlain: { value: THREE.Vector4 };
   uBlock: { value: THREE.Vector4 };
   uPrint: { value: THREE.Vector4 };
@@ -300,6 +314,24 @@ export function createGround(backdrop: Backdrop): THREE.Mesh {
   return mesh;
 }
 
+/** The sheet the corner R stands on. */
+export function createTile(backdrop: Backdrop) {
+  const plain = { value: new THREE.Vector4(0, 0, 0, 1) };
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(3000, 3000),
+    new THREE.ShaderMaterial({
+      toneMapped: false,
+      uniforms: { uSpotColor: backdrop.uSpotColor, uPlain: plain },
+      vertexShader: `varying vec2 vAt; void main(){ vAt = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+      fragmentShader: `varying vec2 vAt; uniform vec3 uSpotColor; ${TILE}
+        void main(){ gl_FragColor = vec4(tile(vAt, .3), 1.);
+          #include <colorspace_fragment>
+        }`,
+    }),
+  );
+  return { mesh, plain };
+}
+
 export interface Shadow {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   /** Puts the shadow where the body now throws it; `reach` is the body's size on the page. */
@@ -326,8 +358,8 @@ export function createShadow(body: THREE.Mesh, glass: Glass, opaque = false): Sh
       blendSrc: THREE.DstColorFactor,
       blendDst: THREE.SrcColorFactor,
       uniforms: { uOutline: uOutline!, uFrame: uFrame!, uBlock: uBlock!, uTint: uTint!, uPolish: uPolish!, uBody: { value: new THREE.Matrix4() }, uReach: { value: 1 }, uSun: { value: SUN } },
-      vertexShader: `varying vec3 vAt; void main(){ vec4 at = modelMatrix * vec4(position, 1.); vAt = at.xyz; gl_Position = projectionMatrix * viewMatrix * at; }`,
-      fragmentShader: `varying vec3 vAt; uniform mat4 uBody; uniform vec3 uSun; uniform vec3 uTint; uniform float uReach; ${SOLID}
+      vertexShader: `varying vec3 vAt; varying vec2 vUv; void main(){ vUv = uv; vec4 at = modelMatrix * vec4(position, 1.); vAt = at.xyz; gl_Position = projectionMatrix * viewMatrix * at; }`,
+      fragmentShader: `varying vec3 vAt; varying vec2 vUv; uniform mat4 uBody; uniform vec3 uSun; uniform vec3 uTint; uniform float uReach; ${SOLID}
         void main(){
           vec3 side = normalize(cross(uSun, vec3(0., 1., 0.))), up = cross(side, uSun);
           vec3 start = (uBody * vec4(vAt, 1.)).xyz;
@@ -352,6 +384,9 @@ export function createShadow(body: THREE.Mesh, glass: Glass, opaque = false): Sh
           vec3 light = sum / 10.;
           // Light from the rest of the room still reaches the paper.
           light = mix(light, vec3(1.), ${opaque ? '.34' : '.26'});
+          // High above the paper the shadow is wider than its sheet, so it fades before the border.
+          vec2 border = smoothstep(0., .14, min(vUv, 1. - vUv));
+          light = mix(vec3(1.), light, border.x * border.y);
           gl_FragColor = vec4(pow(light, vec3(1. / 2.2)) * .5, 1.);
         }`,
     }),

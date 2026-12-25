@@ -46,7 +46,7 @@ canvas[data-scene] { position: fixed; inset: 0; width: 100%; height: 100vh; z-in
 
 /* The R in the corner: one place per case study, filled as the reader passes it */
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-.dock { position: fixed; z-index: 5; right: clamp(.75rem, 1.6vw, 1.75rem); bottom: clamp(.75rem, 1.6vw, 1.75rem); width: 6.6rem; aspect-ratio: 536 / 692; border-radius: 1.5rem; background: var(--pale); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .8), 0 1px 2px color-mix(in srgb, var(--deep) 30%, transparent), 0 18px 36px -12px color-mix(in srgb, var(--deep) 55%, transparent); transition: opacity .35s, visibility .35s; }
+.dock { position: fixed; z-index: 5; right: clamp(.75rem, 1.6vw, 1.75rem); bottom: clamp(.75rem, 1.6vw, 1.75rem); width: 6.6rem; aspect-ratio: 536 / 692; border-radius: 1.5rem; background: var(--ground-contact); box-shadow: 0 0 0 1px color-mix(in srgb, var(--from) 38%, var(--ground-contact)), 0 1px 2px color-mix(in srgb, var(--deep) 30%, transparent), 0 18px 36px -12px color-mix(in srgb, var(--deep) 55%, transparent); transition: opacity .35s, visibility .35s; }
 .dock canvas, .dock svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
 .dock canvas { display: none; } .gl .dock canvas { display: block; }
 .dock a { cursor: pointer; outline: none; }
