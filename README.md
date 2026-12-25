@@ -44,7 +44,7 @@ Eight case studies. Each one looks like the work it is about, with its own typef
 
 ## Also on the page
 
-The ten editions of the Front-End Engineer Thoughts newsletter with their covers, nine earlier articles, work history, certificates, and recommendations from colleagues. Recommendations are quoted as they were written, and the translated ones say so.
+The ten editions of the Front-End Engineer Thoughts newsletter, each on its own page, nine earlier articles that link to LinkedIn, work history, certificates, and recommendations from colleagues. Recommendations are quoted as they were written, and the translated ones say so.
 
 ## How it works
 
@@ -75,6 +75,7 @@ npm run dev
 | --- | --- |
 | `npm run build` | Type-checks and builds the static site into `dist/` |
 | `npm test` | Runs the browser tests against `dist/`, including accessibility and layout shift |
+| `npm run cv:cover` | Photographs the glass R for the top of the CV. Only needed when the R changes. Uses the GPU |
 | `npm run cv` | Prints `/cv/en` and `/cv/es` to the PDFs in `public/cv/`. Build first, then build again |
 
 GitHub's runners have no GPU, so CI tests the plain layout. Run `npm test` on your own machine to cover the 3D scene.
@@ -84,11 +85,12 @@ GitHub's runners have no GPU, so CI tests the plain layout. Run `npm test` on yo
 | Path | Contents |
 | --- | --- |
 | [`src/i18n/content.ts`](src/i18n/content.ts) | Page copy, cases, jobs and links, in both languages |
-| [`src/i18n/profile.ts`](src/i18n/profile.ts) | Articles, recommendations and certificates |
+| [`src/i18n/profile.ts`](src/i18n/profile.ts) | Article titles and dates, recommendations and certificates |
 | [`src/live/source.ts`](src/live/source.ts) | The card's HTML and CSS, as the editor opens them |
 | [`src/live/`](src/live) | The editor, the card renderer and the page palette |
 | [`src/scene/`](src/scene) | The 3D scene |
-| [`src/assets/covers/`](src/assets/covers) | The newsletter covers. A new edition needs its picture here and its entry in `profile.ts` |
+| [`src/assets/covers/`](src/assets/covers) | The newsletter covers |
+| [`src/content/writing/`](src/content/writing) | The text of each edition. A new one needs this file, a cover with the same name, and an entry in `profile.ts` |
 | [`src/cases/`](src/cases) | The eight case studies and their demos |
 | [`src/styles/cases/`](src/styles/cases) | One stylesheet per case |
 | [`src/components/Home.astro`](src/components/Home.astro) | The page |

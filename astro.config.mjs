@@ -12,6 +12,8 @@ export default defineConfig({
     }),
   ],
   i18n: { defaultLocale: 'en', locales: ['en', 'es'] },
+  redirects: { '/writing': '/#writing' },
+  markdown: { shikiConfig: { theme: 'github-dark-high-contrast' } },
   devToolbar: { enabled: false },
   vite: { build: { chunkSizeWarningLimit: 900 } },
 });

@@ -11,6 +11,7 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "cv": "node scripts/cv.mjs",
+    "cv:cover": "node scripts/cv-cover.mjs",
     "test": "playwright test"
   },
   "dependencies": {

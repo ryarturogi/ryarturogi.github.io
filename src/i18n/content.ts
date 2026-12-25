@@ -392,8 +392,8 @@ export const jobs: Job[] = [
     when: { en: 'Apr 2023 to Aug 2024', es: 'Abr 2023 a ago 2024' },
     text: { en: 'Components, design system and Storybook at Main Sequence Technology.', es: 'Componentes, design system y Storybook en Main Sequence Technology.' },
     points: {
-      en: ['Led the design and build of UI components and maintained the PCRecruiter design system.', 'Built and maintained the Storybook for PCR9 and PCR10.', 'Aligned design specifications with product across teams, and ran end-to-end tests on the components.'],
-      es: ['Lideré el diseño y la construcción de componentes y mantuve el design system de PCRecruiter.', 'Construí y mantuve el Storybook de PCR9 y PCR10.', 'Alineé las especificaciones de diseño con producto entre equipos y ejecuté pruebas end-to-end de los componentes.'],
+      en: ['Led the design and build of UI components and maintained the PCRecruiter design system.', 'Made one component serve PCR9 and PCR10, with shared tokens and themes, and documented both in Storybook.', 'Moved old screens to React.', 'Aligned design specifications with product across teams, and ran end-to-end tests on the components.'],
+      es: ['Lideré el diseño y la construcción de componentes y mantuve el design system de PCRecruiter.', 'Hice que un mismo componente sirviera a PCR9 y PCR10, con tokens y temas compartidos, y documenté ambos en Storybook.', 'Pasé pantallas antiguas a React.', 'Alineé las especificaciones de diseño con producto entre equipos y ejecuté pruebas end-to-end de los componentes.'],
     },
     cases: ['pcrecruiter'],
   },
@@ -403,8 +403,8 @@ export const jobs: Job[] = [
     when: { en: 'Jan 2021 to Dec 2022', es: 'Ene 2021 a dic 2022' },
     text: { en: 'Credicomer, AlayaCare, a financial reporting app, an e-commerce module, and a team of 4 to 6 junior developers.', es: 'Credicomer, AlayaCare, una app de reportes financieros, un módulo de e-commerce y un equipo de entre 4 y 6 developers junior.' },
     points: {
-      en: ['Led frontend development of Credicomer’s digital banking system, with three junior developers.', 'Defined the component architecture of AlayaCare’s chat and integrated the SendBird SDK.', 'Improved the data visualization and usability of a financial reporting app, and built part of a new module for an e-commerce site.', 'Set frontend standards for Vue, Nuxt and React based on Airbnb’s style guide, and led a team of 4 to 6 junior developers.'],
-      es: ['Lideré el frontend de la banca digital de Credicomer, con tres developers junior.', 'Definí la arquitectura de componentes del chat de AlayaCare e integré el SDK de SendBird.', 'Mejoré la visualización de datos y la usabilidad de una app de reportes financieros, y construí parte de un módulo nuevo para un e-commerce.', 'Definí estándares de frontend para Vue, Nuxt y React a partir de la guía de estilo de Airbnb, y lideré un equipo de entre 4 y 6 developers junior.'],
+      en: ['Led the frontend of Credicomer’s digital banking with three junior developers: access and verification, accounts, transfers and payments.', 'Defined the component architecture of AlayaCare’s chat, integrated the SendBird SDK, and built the tool that designs conversation flows.', 'Improved the data visualization and usability of a financial reporting app, and built part of a new module for an e-commerce site.', 'Set frontend standards for Vue, Nuxt and React based on Airbnb’s style guide, and led a team of 4 to 6 junior developers.'],
+      es: ['Lideré el frontend de la banca digital de Credicomer con tres developers junior: acceso y verificación, cuentas, transferencias y pagos.', 'Definí la arquitectura de componentes del chat de AlayaCare, integré el SDK de SendBird y construí la herramienta que diseña los flujos de conversación.', 'Mejoré la visualización de datos y la usabilidad de una app de reportes financieros, y construí parte de un módulo nuevo para un e-commerce.', 'Definí estándares de frontend para Vue, Nuxt y React a partir de la guía de estilo de Airbnb, y lideré un equipo de entre 4 y 6 developers junior.'],
     },
     cases: ['credicomer', 'alayacare'],
   },
@@ -425,8 +425,8 @@ export const jobs: Job[] = [
     when: { en: 'Feb 2016 to Jan 2021', es: 'Feb 2016 a ene 2021' },
     text: { en: 'WordPress to Nuxt, a landing page builder, inquiry management and plan payments.', es: 'De WordPress a Nuxt, editor de landings, gestión de solicitudes y pago de planes.' },
     points: {
-      en: ['Led the move of the site from WordPress to Vue and Nuxt.', 'Built a landing page builder and an inquiry management system.', 'Built the plan selector and card payment of Contrata Plus.'],
-      es: ['Lideré la migración del sitio de WordPress a Vue y Nuxt.', 'Construí un editor de landings y un sistema de gestión de solicitudes.', 'Construí el selector de planes y el pago con tarjeta de Contrata Plus.'],
+      en: ['Led the move of the site from WordPress to Vue and Nuxt, keeping its addresses and content.', 'Built the search and the professional profiles, a landing page builder and an inquiry management system.', 'Built the plan selector and card payment of Contrata Plus, and part of the API in Node and MongoDB.'],
+      es: ['Lideré la migración del sitio de WordPress a Vue y Nuxt, conservando sus direcciones y su contenido.', 'Construí la búsqueda y los perfiles de profesionales, un editor de landings y un sistema de gestión de solicitudes.', 'Construí el selector de planes y el pago con tarjeta de Contrata Plus, y parte de la API en Node y MongoDB.'],
     },
     cases: ['contrata'],
   },

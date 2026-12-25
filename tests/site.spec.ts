@@ -141,6 +141,25 @@ test('CV downloads exist in both languages', async ({ request }) => {
   }
 });
 
+test('CV: both sheets hold their text, and every job leads to its case', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 1200 });
+  for (const lang of ['en', 'es']) {
+    await page.goto(`/cv/${lang}/`);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('.sheet')).toHaveCount(2);
+    const spills = await page.locator('.sheet').evaluateAll((sheets) => sheets.map((sheet) => {
+      const room = sheet.getBoundingClientRect();
+      const blocks = [...sheet.children].map((block) => block.getBoundingClientRect());
+      return blocks.some((box, i) => box.bottom > room.bottom || (i > 0 && box.top < blocks[i - 1]!.bottom));
+    }));
+    expect(spills).toEqual([false, false]);
+    const jobs = await page.locator('article h3 a').evaluateAll((all) => all.map((link) => link.getAttribute('href')!));
+    expect(jobs).toHaveLength(7);
+    await page.goto(lang === 'en' ? '/' : '/es/');
+    for (const job of jobs) await expect(page.locator(new URL(job).hash)).toHaveCount(1);
+  }
+});
+
 test('each case has its own typeface, its logo and a link to the company', async ({ page }) => {
   await page.goto('/');
   const faces = await page.locator('.case h2').evaluateAll((titles) => titles.map((title) => getComputedStyle(title).fontFamily));
@@ -168,7 +187,8 @@ test('profile: articles, certificates and translated recommendations', async ({ 
   await expect(older.first()).toBeVisible();
   const links = await page.locator('.writing h3 a, .articles a').evaluateAll((all) => all.map((link) => link.getAttribute('href')!));
   expect(new Set(links).size).toBe(19);
-  for (const link of links) expect(link).toMatch(/^https:\/\/www\.linkedin\.com\/pulse\/[\w-]+\/$/);
+  expect(links.filter((link) => /^\/writing\/[\w-]+\/$/.test(link))).toHaveLength(10);
+  expect(links.filter((link) => /^https:\/\/www\.linkedin\.com\/pulse\/[\w-]+\/$/.test(link))).toHaveLength(9);
   const covers = page.locator('.writing img');
   await expect(covers).toHaveCount(10);
   await covers.last().scrollIntoViewIfNeeded();
@@ -178,6 +198,29 @@ test('profile: articles, certificates and translated recommendations', async ({ 
   await expect(page.locator('.quotes figcaption', { hasText: 'traducido del inglés' })).toHaveCount(4);
   await page.goto('/');
   await expect(page.locator('.quotes figcaption', { hasText: 'translated from Spanish' })).toHaveCount(2);
+});
+
+test('articles: each edition has its own page', async ({ page }) => {
+  await page.goto('/');
+  const paths = await page.locator('.writing a[href^="/writing/"]').evaluateAll((all) => all.map((link) => link.getAttribute('href')!));
+  for (const path of paths) {
+    await page.goto(path);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://ryarturogi.github.io${path}`);
+    await expect(page.locator('link[rel="alternate"]')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Comment on LinkedIn' })).toHaveAttribute('href', /linkedin\.com\/pulse\//);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+    expect((await new AxeBuilder({ page }).analyze()).violations, path).toEqual([]);
+  }
+});
+
+test('articles: old ones say what has changed, and lead back to the list', async ({ page }) => {
+  await page.goto('/writing/vercel-ai-sdk/');
+  await expect(page.getByRole('complementary', { name: 'What has changed since, as of December 2026' })).toContainText('The current one is version 7');
+  await expect(page.locator('.prose pre')).toHaveCount(2);
+  await page.getByRole('link', { name: 'Writing', exact: true }).click();
+  await expect(page).toHaveURL(/\/#writing$/);
+  await expect(page.locator('#writing')).toBeInViewport();
 });
 
 test('loading: saved space keeps the button under the pointer', async ({ page }) => {

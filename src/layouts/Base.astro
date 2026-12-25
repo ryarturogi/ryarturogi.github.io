@@ -10,13 +10,13 @@ import { DEFAULT_FROM, DEFAULT_TO, makePalette, paletteVars } from '../live/pale
 import { links, ui, type Lang } from '../i18n/content';
 import { studies } from '../i18n/profile';
 
-interface Props { lang: Lang; path?: string; title?: string; index?: boolean }
-const { lang, path = '/', title = ui.title[lang], index = true } = Astro.props;
+interface Props { lang: Lang; path?: string; title?: string; description?: string; index?: boolean; /** Set on the articles, which only exist in English. */ article?: { headline: string; published: Date; image: string } }
+const { lang, path = '/', title = ui.title[lang], description = ui.description[lang], index = true, article } = Astro.props;
 const site = Astro.site!;
 const palette = makePalette(DEFAULT_FROM, DEFAULT_TO);
 const paint = Object.entries(paletteVars(palette)).map(([name, value]) => `${name}:${value}`).join(';');
 const urls = { en: new URL(path, site).href, es: new URL(`/es${path}`, site).href };
-const image = new URL('/og.png', site).href;
+const image = new URL(article?.image ?? '/og.png', site).href;
 const person = {
   '@context': 'https://schema.org',
   '@type': 'Person',
@@ -30,6 +30,17 @@ const person = {
   knowsLanguage: ['es', 'en'],
   hasCredential: { '@type': 'EducationalOccupationalCredential', name: studies[0]!.name.en, url: studies[0]!.url, recognizedBy: { '@type': 'Organization', name: 'Anthropic' } },
 };
+const posting = article && {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: article.headline,
+  description,
+  image,
+  datePublished: article.published.toISOString(),
+  inLanguage: 'en',
+  mainEntityOfPage: urls[lang],
+  author: { '@type': 'Person', name: person.name, url: person.url },
+};
 ---
 <!doctype html>
 <html lang={lang} style={paint}>
@@ -37,7 +48,7 @@ const person = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <meta name="description" content={ui.description[lang]} />
+    <meta name="description" content={description} />
     <meta name="theme-color" content={palette.sections.hero.ground} />
     <!-- Picks the layout before first paint, so nothing moves when the scene arrives. -->
     <script is:inline>if (window.WebGL2RenderingContext) document.documentElement.classList.add('has-gl');</script>
@@ -46,18 +57,23 @@ const person = {
     {index ? (
       <Fragment>
         <link rel="canonical" href={urls[lang]} />
-        <link rel="alternate" hreflang="en" href={urls.en} />
-        <link rel="alternate" hreflang="es" href={urls.es} />
-        <link rel="alternate" hreflang="x-default" href={urls.en} />
-        <meta property="og:type" content="profile" />
+        {!article && (
+          <Fragment>
+            <link rel="alternate" hreflang="en" href={urls.en} />
+            <link rel="alternate" hreflang="es" href={urls.es} />
+            <link rel="alternate" hreflang="x-default" href={urls.en} />
+          </Fragment>
+        )}
+        <meta property="og:type" content={article ? 'article' : 'profile'} />
+        {article && <meta property="article:published_time" content={article.published.toISOString()} />}
         <meta property="og:title" content={title} />
-        <meta property="og:description" content={ui.description[lang]} />
+        <meta property="og:description" content={description} />
         <meta property="og:url" content={urls[lang]} />
         <meta property="og:image" content={image} />
         <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'es_DO'} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:creator" content="@ryarturogi" />
-        <script type="application/ld+json" is:inline set:html={JSON.stringify(person)} />
+        <script type="application/ld+json" is:inline set:html={JSON.stringify(article ? posting : person)} />
       </Fragment>
     ) : <meta name="robots" content="noindex" />}
   </head>
