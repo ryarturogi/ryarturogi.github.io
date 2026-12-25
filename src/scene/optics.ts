@@ -10,8 +10,8 @@ import { DEPTH } from './parts';
 
 /** Radius of the polished edge, in logo units. It has to stay below the radius of the corners, or the extruded face tears. */
 export const POLISH = 6.5;
-export const MAX_STOPS = 10;
-export const MAX_SPOTS = 2;
+export const MAX_STOPS = 14;
+export const MAX_SPOTS = 3;
 
 /** The backdrop as every shader sees it, so glass shows the same paper the page does. */
 export interface Backdrop {
@@ -97,7 +97,7 @@ const VERTEX = /* glsl */ `
 const FRAGMENT = /* glsl */ `
   varying vec3 vSpot; varying vec3 vEye;
   uniform mat4 modelMatrix; uniform mat4 projectionMatrix;
-  uniform samplerCube uStudio; uniform vec3 uTint; uniform float uReach; uniform vec3 uSun; uniform int uLooks;
+  uniform samplerCube uStudio; uniform vec3 uTint; uniform float uReach; uniform float uWhite; uniform vec3 uSun; uniform int uLooks;
   #ifdef BLOCK
     uniform vec4 uPrint; uniform vec3 uPrintTop; uniform vec3 uPrintBottom; // half width, half height, corner radius, z
   #endif
@@ -122,6 +122,8 @@ const FRAGMENT = /* glsl */ `
       vec2 px = (vec2(clip.x, -clip.y) / clip.w * .5 + .5) * uSize;
       paper = backdrop(clamp(px, -uSize, uSize * 2.));
     }
+    // A green lamp would turn yellow glass green, so the finished R is lit from behind in white.
+    paper = mix(paper, vec3(min(dot(paper, vec3(.2126, .7152, .0722)) * 5., 1.35)), uWhite);
     // The piece stands in its own shadow, and the glass shows it.
     float size = length(modelMatrix[0].xyz);
     vec3 spot = transpose(toWorld) * (hit - modelMatrix[3].xyz) / size;
@@ -213,6 +215,8 @@ export interface GlassUniforms {
   uTint: { value: THREE.Color };
   /** Distance, in the piece's own units, after which light has fully taken the tint. */
   uReach: { value: number };
+  /** 1 when the paper behind lights the glass in white, which shows the tint as it is; 0 when in the paper's own color. */
+  uWhite: { value: number };
   /** A small sheet of this color with its own lamp, instead of the page's backdrop, when alpha is 1. */
   uPlain: { value: THREE.Vector4 };
   uBlock: { value: THREE.Vector4 };
@@ -283,6 +287,7 @@ export function createGlass(studio: THREE.CubeTexture, backdrop: Backdrop, outli
       uFrame: { value: outline?.frame ?? null },
       uTint: { value: new THREE.Color() },
       uReach: { value: DEPTH },
+      uWhite: { value: 0 },
       uPlain: { value: new THREE.Vector4(0, 0, 0, 0) },
       uBlock: { value: new THREE.Vector4() },
       uPrint: { value: new THREE.Vector4() },

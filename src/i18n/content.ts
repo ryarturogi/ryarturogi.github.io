@@ -14,23 +14,23 @@ export const links = {
 };
 
 export const ui = {
-  title: { en: 'Ricardo Guillen, Product / AI Engineer', es: 'Ricardo Guillen, Product / AI Engineer' },
+  title: { en: 'Ricardo Guillen, Web Platform Engineer', es: 'Ricardo Guillen, Web Platform Engineer' },
   description: {
-    en: 'Product / AI Engineer in Santo Domingo. Banking, recruiting and healthcare interfaces, rebuilt here as demos you can operate.',
-    es: 'Product / AI Engineer en Santo Domingo. Interfaces de banca, reclutamiento y salud, recreadas aquí como demos que puedes usar.',
+    en: 'Web Platform Engineer in Santo Domingo. Eight case studies in banking, recruiting, healthcare, travel and e-commerce, with demos you can operate.',
+    es: 'Web Platform Engineer en Santo Domingo. Ocho casos de banca, reclutamiento, salud, viajes y comercio, con demos que puedes usar.',
   },
   skip: { en: 'Skip to the work', es: 'Saltar al trabajo' },
   nav: { en: 'Main', es: 'Principal' },
   pieces: { en: 'Case studies', es: 'Casos' },
   work: { en: 'Work', es: 'Trabajo' },
-  open: { en: 'Open source', es: 'Open source' },
+  writing: { en: 'Writing', es: 'Artículos' },
   career: { en: 'Career', es: 'Trayectoria' },
   contact: { en: 'Get in touch', es: 'Escríbeme' },
   other: { en: 'Español', es: 'English' },
   headline: { en: 'My card is code. Edit it.', es: 'Mi tarjeta es código. Edítala.' },
   intro: {
-    en: 'I’m a Product / AI Engineer at CarbonWeb, working from Santo Domingo on interfaces, design systems and AI tools.',
-    es: 'Soy Product / AI Engineer en CarbonWeb. Desde Santo Domingo trabajo en interfaces, design systems y herramientas de IA.',
+    en: 'I’m a Web Platform Engineer at CarbonWeb, working from Santo Domingo on edge infrastructure, design systems and AI workflows.',
+    es: 'Soy Web Platform Engineer en CarbonWeb. Desde Santo Domingo trabajo en infraestructura edge, design systems y flujos de trabajo con IA.',
   },
   editor: { en: 'Editor for the contact card', es: 'Editor de la tarjeta de contacto' },
   paint: { en: 'Change the colors', es: 'Cambiar los colores' },
@@ -43,12 +43,24 @@ export const ui = {
     es: 'Recreado para este sitio con datos inventados. No es el producto ni el código de la empresa. El nombre y el logo le pertenecen a ella.',
   },
   builtWith: { en: 'Worked with', es: 'Trabajé con' },
+  buildingWith: { en: 'I work with', es: 'Trabajo con' },
   visit: { en: 'Visit', es: 'Visitar' },
-  openTitle: { en: 'Code you can read', es: 'Código que puedes leer' },
+  writingTitle: { en: 'What I write', es: 'Lo que escribo' },
+  writingIntro: {
+    en: 'I publish Front-End Engineer Thoughts, a LinkedIn newsletter about frontend, AI tools and how teams hire.',
+    es: 'Publico Front-End Engineer Thoughts, un boletín en LinkedIn sobre frontend, herramientas de IA y cómo contratan los equipos. Está en inglés.',
+  },
+  subscribe: { en: 'Read the newsletter', es: 'Leer el boletín' },
+  earlier: { en: 'articles from 2022 and 2023', es: 'artículos de 2022 y 2023' },
+  wordsTitle: { en: 'What it’s like to work with me', es: 'Cómo es trabajar conmigo' },
+  translated: { en: 'translated from Spanish', es: 'traducido del inglés' },
+  minutes: { en: 'min read', es: 'min de lectura' },
+  wordsMore: { en: 'All the recommendations, on LinkedIn', es: 'Todas las recomendaciones, en LinkedIn' },
+  studies: { en: 'Certificates and studies', es: 'Certificados y estudios' },
   careerTitle: { en: 'Where I’ve worked', es: 'Dónde he trabajado' },
   careerIntro: {
-    en: 'I started with WordPress in 2013, moved into Vue and React, and spent the years since on design systems and product work.',
-    es: 'Empecé con WordPress en 2013, pasé a Vue y React, y desde entonces trabajo en design systems y producto.',
+    en: 'I started with WordPress in 2013 and moved into Vue, React and design systems. Now I build the platform the pages run on, with the same care for speed and precise interfaces.',
+    es: 'Empecé con WordPress en 2013 y pasé a Vue, React y design systems. Ahora construyo la plataforma donde corren las páginas, con el mismo cuidado por la velocidad y la precisión de la interfaz.',
   },
   portrait: { en: 'Portrait of Ricardo Guillen', es: 'Retrato de Ricardo Guillen' },
   finaleTitle: { en: 'Let’s put the next one together.', es: 'Armemos el próximo.' },
@@ -57,21 +69,26 @@ export const ui = {
   copied: { en: 'Copied', es: 'Copiado' },
   call: { en: 'Book a call', es: 'Agendar una llamada' },
   cv: { en: 'Download CV', es: 'Descargar CV' },
-  now: { en: 'Now', es: 'Hoy' },
   notFound: { en: 'This part is missing.', es: 'Falta esta pieza.' },
   home: { en: 'Back to the home page', es: 'Volver al inicio' },
 } satisfies Record<string, Text>;
 
+/** Labels that need a name. */
+export const seeCase = { en: (company: string) => `See the ${company} case`, es: (company: string) => `Ver el caso de ${company}` } satisfies Record<Lang, (company: string) => string>;
+
 export interface Chapter { title: Text; text: Text }
 export interface Case {
-  number: number;
   part: PartId;
   slug: CaseId;
   company: string;
   site: string;
+  /** Said instead of the address when the company's own site is gone. */
+  siteLabel?: Text;
   /** Public pages about the product, beyond the company's home page. */
   sources: { label: Text; url: string }[];
   role: Text;
+  /** Still working there. */
+  current?: boolean;
   title: Text;
   body: Text;
   /** What the company or its product is, from its own public pages. */
@@ -82,13 +99,68 @@ export interface Case {
 
 export const cases: Case[] = [
   {
-    number: 1,
-    part: 'bowl',
+    part: 'arm',
+    slug: 'carbonweb',
+    company: 'CarbonWeb',
+    site: 'https://www.carbonweb.co',
+    sources: [{ label: { en: 'carbonapps.co', es: 'carbonapps.co' }, url: 'https://carbonapps.co' }],
+    role: { en: 'Web Platform Engineer, at CarbonWeb since December 2025', es: 'Web Platform Engineer, en CarbonWeb desde diciembre de 2025' },
+    current: true,
+    title: { en: 'Pages that hold still while they load', es: 'Páginas que no saltan mientras cargan' },
+    context: {
+      en: 'CarbonWeb is a monday.com partner, and CarbonApps is its line of apps for that platform.',
+      es: 'CarbonWeb es partner de monday.com, y CarbonApps es su línea de apps para esa plataforma.',
+    },
+    body: {
+      en: 'I own the technical architecture behind both: the edge infrastructure, a shared design system that connects design and code, and agent workflows in Claude Code that take on long engineering tasks. I also lead the frontend of the two websites and look after their speed, accessibility and SEO.',
+      es: 'Estoy a cargo de la arquitectura técnica de las dos: la infraestructura edge, un design system que une diseño y código, y flujos de agentes en Claude Code que resuelven tareas largas de ingeniería. También lidero el frontend de los dos sitios y cuido su velocidad, accesibilidad y SEO.',
+    },
+    tools: 'Cloudflare Workers, Astro, Claude Code, WordPress, Breakdance, Elementor',
+    chapters: [
+      {
+        title: { en: 'Save the space before the image arrives', es: 'Guarda el espacio antes de que llegue la imagen' },
+        text: {
+          en: 'Both pages load the same content at the same speed. Only the second one knows how tall its banner and its image will be. Load them, change the width, and see where the pointer ends up.',
+          es: 'Las dos páginas cargan lo mismo a la misma velocidad. Solo la segunda sabe qué altura tendrán su aviso y su imagen. Cárgalas, cambia el ancho y mira dónde termina el puntero.',
+        },
+      },
+    ],
+  },
+  {
+    part: 'crown',
+    slug: 'moonrate',
+    company: 'Moonrate',
+    site: 'https://web.archive.org/web/20241128030403/https://www.moonrate.ai/en',
+    siteLabel: { en: 'moonrate.ai as archived in 2024', es: 'moonrate.ai, archivado en 2024' },
+    sources: [],
+    role: { en: 'Senior Frontend Developer, November 2024 to March 2025', es: 'Senior Frontend Developer, noviembre de 2024 a marzo de 2025' },
+    title: { en: 'A better rate, any night before check-in', es: 'Una tarifa mejor, cualquier noche antes del check-in' },
+    context: {
+      en: 'Moonrate was an AI travel agent from Stockholm. You shared a hotel booking and it kept looking for a better deal until check-in.',
+      es: 'Moonrate era un agente de viajes con IA de Estocolmo. Compartías tu reserva de hotel y seguía buscando una oferta mejor hasta el check-in.',
+    },
+    body: {
+      en: 'I was the only frontend developer in a core team of three. I built the whole interface from zero with the designer and the backend engineer, and defined how it read availability, rates and special offers from the API.',
+      es: 'Fui el único frontend en un equipo base de tres personas. Construí toda la interfaz desde cero con quien diseñaba y quien llevaba el backend, y definí cómo leía de la API la disponibilidad, las tarifas y las ofertas.',
+    },
+    tools: 'TypeScript, React, Next.js',
+    chapters: [
+      {
+        title: { en: 'Share the booking, then let the nights pass', es: 'Comparte la reserva y deja pasar las noches' },
+        text: {
+          en: 'The moon fills up as check-in gets closer. Here the monitor only moves the booking to a room that keeps everything you asked for, and it tells you why it skipped the cheaper ones.',
+          es: 'La luna se llena a medida que se acerca el check-in. Aquí el monitor solo cambia la reserva a una habitación que conserve todo lo que pediste, y te dice por qué descartó las más baratas.',
+        },
+      },
+    ],
+  },
+  {
+    part: 'bend',
     slug: 'pcrecruiter',
     company: 'PCRecruiter',
     site: 'https://www.pcrecruiter.com',
     sources: [],
-    role: { en: 'UI Engineer at Main Sequence Technology, 2023 to 2024', es: 'UI Engineer en Main Sequence Technology, 2023 a 2024' },
+    role: { en: 'UI Developer at Main Sequence Technology, April 2023 to August 2024', es: 'UI Developer en Main Sequence Technology, abril de 2023 a agosto de 2024' },
     title: { en: 'One component for two versions of the product', es: 'Un componente para dos versiones del producto' },
     context: {
       en: 'PCRecruiter is a CRM and applicant tracking system for recruiting agencies.',
@@ -117,7 +189,6 @@ export const cases: Case[] = [
     ],
   },
   {
-    number: 2,
     part: 'cap',
     slug: 'credicomer',
     company: 'Credicomer',
@@ -133,10 +204,10 @@ export const cases: Case[] = [
       es: 'Credicomer es una sociedad de ahorro y crédito de El Salvador. Elaniin reconstruyó su banca en línea en 16 meses y cambió una sola aplicación enorme por una arquitectura nueva.',
     },
     body: {
-      en: 'I led the frontend: access and verification, accounts and movements, transfers and payments.',
-      es: 'Lideré el frontend: acceso y verificación, cuentas y movimientos, transferencias y pagos.',
+      en: 'I led the frontend with a team of three junior developers: access and verification, accounts and movements, transfers and payments. I set up the project, its component structure and its tests, documented it in Storybook, and presented it to the client.',
+      es: 'Lideré el frontend con un equipo de tres developers junior: acceso y verificación, cuentas y movimientos, transferencias y pagos. Preparé el proyecto, la estructura de componentes y las pruebas, lo documenté en Storybook y lo presenté al cliente.',
     },
-    tools: 'Vue, Nuxt, Tailwind CSS',
+    tools: 'Vue, Nuxt, Vuex, TypeScript, Tailwind CSS, Storybook, Jest',
     chapters: [
       {
         title: { en: 'Sign in, send, and find it in the statement', es: 'Entra, envía y encuéntralo en el estado de cuenta' },
@@ -148,7 +219,6 @@ export const cases: Case[] = [
     ],
   },
   {
-    number: 3,
     part: 'stem',
     slug: 'alayacare',
     company: 'AlayaCare',
@@ -161,10 +231,10 @@ export const cases: Case[] = [
       es: 'AlayaCare hace software para organizaciones que cuidan a personas en su casa.',
     },
     body: {
-      en: 'On its conversational platform I worked on the chat screen, the tool for designing conversation flows, and the component library behind its visual style.',
-      es: 'En su plataforma conversacional trabajé en la pantalla de chat, en la herramienta para diseñar los flujos y en la librería de componentes detrás de su estilo visual.',
+      en: 'On its conversational platform I defined the architecture of the chat’s components, integrated the SendBird SDK, and built the member sidebar and the actions menu. I also worked on the tool for designing conversation flows and on the component library behind its visual style.',
+      es: 'En su plataforma conversacional definí la arquitectura de los componentes del chat, integré el SDK de SendBird y construí la barra de miembros y el menú de acciones. También trabajé en la herramienta para diseñar los flujos y en la librería de componentes detrás de su estilo visual.',
     },
-    tools: 'Vue, Nuxt, React, Next.js, TypeScript, Tailwind CSS',
+    tools: 'Vue 3, Nuxt, React, Next.js, TypeScript, Tailwind CSS, SendBird, Jest',
     chapters: [
       {
         title: { en: 'Write the flow, then talk to it', es: 'Escribe el flujo y conversa con él' },
@@ -183,7 +253,33 @@ export const cases: Case[] = [
     ],
   },
   {
-    number: 4,
+    part: 'base',
+    slug: 'mercandu',
+    company: 'Mercandú',
+    site: 'https://mercandu.com',
+    sources: [{ label: { en: 'Elaniin’s case study', es: 'El caso contado por Elaniin' }, url: 'https://www.elaniin.com/work/mercandu' }],
+    role: { en: 'Senior Frontend Developer, September to November 2022', es: 'Senior Frontend Developer, septiembre a noviembre de 2022' },
+    title: { en: 'Local shops inside a regional store', es: 'Tiendas locales dentro de una tienda regional' },
+    context: {
+      en: 'Mercandú was an online marketplace for Central America with more than 500,000 products. Its site now says it is in transition.',
+      es: 'Mercandú fue un marketplace para Centroamérica con más de 500,000 productos. Hoy su sitio dice que está en transición.',
+    },
+    body: {
+      en: 'I built the modules of the admin dashboard that manage local sellers, integrated the Mercandú Pay gateway into the checkout and the account pages, and trained sellers to use the platform.',
+      es: 'Construí los módulos del panel de administración para gestionar a los vendedores locales, integré la pasarela Mercandú Pay en el checkout y en las páginas de la cuenta, y capacité a los vendedores en el uso de la plataforma.',
+    },
+    tools: 'Vue, Nuxt, Tailwind CSS, Axios, Jest',
+    chapters: [
+      {
+        title: { en: 'List it, sell it, ship it', es: 'Publica, vende y despacha' },
+        text: {
+          en: 'The seller’s panel and the store share the same stock. Change a price, sell the last one, or make the bank decline the card, and check that both sides agree.',
+          es: 'El panel del vendedor y la tienda comparten el mismo inventario. Cambia un precio, vende la última unidad o haz que el banco rechace la tarjeta, y comprueba que los dos lados coinciden.',
+        },
+      },
+    ],
+  },
+  {
     part: 'leg',
     slug: 'contrata',
     company: 'Contrata.com',
@@ -196,8 +292,8 @@ export const cases: Case[] = [
       es: 'Contrata.com conecta a personas en República Dominicana con técnicos y empresas de servicios para el hogar.',
     },
     body: {
-      en: 'Over five years I moved it from WordPress to Nuxt and built its search and profiles, its landing page builder, its inquiry management, and part of the API in Node and MongoDB.',
-      es: 'Durante cinco años lo migré de WordPress a Nuxt y construí la búsqueda y los perfiles, el editor de landings, la gestión de solicitudes y parte de la API en Node y MongoDB.',
+      en: 'Over five years I moved it from WordPress to Nuxt and built its search and profiles, its landing page builder, its inquiry management, the payment of its plans, and part of the API in Node and MongoDB.',
+      es: 'Durante cinco años lo migré de WordPress a Nuxt y construí la búsqueda y los perfiles, el editor de landings, la gestión de solicitudes, el pago de los planes y parte de la API en Node y MongoDB.',
     },
     tools: 'Vue, Nuxt, Vuex, Node.js, MongoDB, WordPress',
     chapters: [
@@ -219,38 +315,41 @@ export const cases: Case[] = [
           es: 'Busca un oficio, arranca una tira del volante y envía la solicitud. Llega a la bandeja como el documento que guardaría la API.',
         },
       },
+      {
+        title: { en: 'Pay for the plan', es: 'Pagar el plan' },
+        text: {
+          en: 'Contrata Plus was the plan for professionals, by the month or by the year. I built its selector and its card payment. The prices here are invented.',
+          es: 'Contrata Plus era el plan para profesionales, por mes o por año. Construí su selector y el pago con tarjeta. Los precios aquí son inventados.',
+        },
+      },
     ],
   },
-];
-
-export const repos: { name: string; url: string; text: Text }[] = [
   {
-    name: 'Frontend Definition of Done',
-    url: 'https://github.com/ryarturogi/frontend-enginner-DoD-course',
-    text: {
-      en: 'A course on what “done” means for a frontend engineer shipping to production.',
-      es: 'Un curso sobre qué significa “terminado” para un frontend que publica en producción.',
+    part: 'foot',
+    slug: 'doble',
+    company: 'Doble Group',
+    site: 'https://doblegroup.com',
+    sources: [],
+    role: { en: 'WordPress Developer on contract, March 2013 to May 2016', es: 'WordPress Developer por contrato, marzo de 2013 a mayo de 2016' },
+    title: { en: 'One message, from the inbox to the page', es: 'Un solo mensaje, del correo a la página' },
+    context: {
+      en: 'Doble Group implements Salesforce for companies in Latin America. I worked with its team in Miami.',
+      es: 'Doble Group implementa Salesforce para empresas de Latinoamérica. Trabajé con su equipo de Miami.',
     },
-  },
-  {
-    name: 'ts-object-utils',
-    url: 'https://github.com/ryarturogi/ts-object-utils',
-    text: { en: 'Typed functions to navigate, transform and compare nested objects.', es: 'Funciones tipadas para recorrer, transformar y comparar objetos anidados.' },
-  },
-  {
-    name: 'ts-array-utils',
-    url: 'https://github.com/ryarturogi/ts-array-utils',
-    text: { en: 'The companion set for arrays.', es: 'El conjunto equivalente para arrays.' },
-  },
-  {
-    name: 'stock-pulse',
-    url: 'https://github.com/ryarturogi/stock-pulse',
-    text: { en: 'A real-time stock tracker in Next.js that installs as an app.', es: 'Un monitor de acciones en tiempo real en Next.js que se instala como app.' },
-  },
-  {
-    name: 'crypto-bot-backtest',
-    url: 'https://github.com/ryarturogi/crypto-bot-backtest',
-    text: { en: 'Backtests trading strategies with real fees and intrabar stops.', es: 'Prueba estrategias de trading con comisiones reales y stops dentro de la vela.' },
+    body: {
+      en: 'I redesigned and built its website, made a landing page system so more people found it on Google, and designed the email templates for its campaigns.',
+      es: 'Rediseñé y construí su sitio web, hice un sistema de landings para que más gente lo encontrara en Google y diseñé las plantillas de correo de sus campañas.',
+    },
+    tools: 'WordPress, HTML5, SEO',
+    chapters: [
+      {
+        title: { en: 'Write it once', es: 'Escríbelo una vez' },
+        text: {
+          en: 'The email, the landing page and the Google result all use the same words. Edit them, then open the email in an inbox that blocks images or in one that ignores modern CSS.',
+          es: 'El correo, la landing y el resultado de Google usan las mismas palabras. Edítalas y luego abre el correo en una bandeja que bloquea imágenes o en una que ignora el CSS moderno.',
+        },
+      },
+    ],
   },
 ];
 
@@ -260,64 +359,86 @@ export interface Job {
   when: Text;
   text: Text;
   points: Record<Lang, string[]>;
+  /** The case studies about this job, further up the page. */
+  cases: CaseId[];
 }
 
 export const jobs: Job[] = [
   {
     company: 'CarbonWeb',
-    role: 'Product / AI Engineer',
-    when: ui.now,
-    text: { en: 'Product interfaces and AI tools.', es: 'Interfaces de producto y herramientas de IA.' },
-    points: { en: ['Product interfaces and AI tools.'], es: ['Interfaces de producto y herramientas de IA.'] },
+    role: 'Web Platform Engineer',
+    when: { en: 'Dec 2025 to now', es: 'Dic 2025 a hoy' },
+    text: { en: 'The platform, infrastructure and design foundations behind CarbonWeb and CarbonApps.', es: 'La plataforma, la infraestructura y la base de diseño de CarbonWeb y CarbonApps.' },
+    points: {
+      en: ['Own the technical architecture behind CarbonWeb and CarbonApps, on Cloudflare Workers and Astro.', 'Build a shared design system that connects design and code.', 'Build agent workflows with Claude Code that automate multi-step engineering work.', 'Lead the frontend of both websites, also in WordPress, Breakdance and Elementor, with strict Core Web Vitals, accessibility and SEO.'],
+      es: ['Estoy a cargo de la arquitectura técnica de CarbonWeb y CarbonApps, sobre Cloudflare Workers y Astro.', 'Construyo un design system compartido que une diseño y código.', 'Construyo flujos de agentes con Claude Code que automatizan trabajo de ingeniería de varios pasos.', 'Lidero el frontend de los dos sitios, también en WordPress, Breakdance y Elementor, con Core Web Vitals, accesibilidad y SEO estrictos.'],
+    },
+    cases: ['carbonweb'],
   },
   {
-    company: 'Main Sequence Technology',
-    role: 'UI Engineer',
-    when: { en: 'Apr 2023 to Aug 2024', es: 'Abr 2023 a ago 2024' },
-    text: { en: 'Components, design system and Storybook for PCRecruiter.', es: 'Componentes, design system y Storybook de PCRecruiter.' },
+    company: 'Moonrate.ai',
+    role: 'Senior Frontend Developer',
+    when: { en: 'Nov 2024 to Mar 2025', es: 'Nov 2024 a mar 2025' },
+    text: { en: 'The whole interface of an AI travel agent, in a core team of three.', es: 'Toda la interfaz de un agente de viajes con IA, en un equipo base de tres personas.' },
     points: {
-      en: ['Led the design and build of UI components and maintained the PCRecruiter design system.', 'Built and maintained the Storybook for PCR9 and PCR10.', 'Ran end-to-end tests on UI components.'],
-      es: ['Lideré el diseño y la construcción de componentes y mantuve el design system de PCRecruiter.', 'Construí y mantuve el Storybook de PCR9 y PCR10.', 'Ejecuté pruebas end-to-end de los componentes.'],
+      en: ['Only frontend developer in a core team of three, responsible for the client from architecture to release.', 'Built the interface of the AI travel agent from zero with the designer and the backend engineer.', 'Defined how the client used the API to show hotel availability, rates and special offers in real time.'],
+      es: ['Único frontend en un equipo base de tres personas, a cargo del cliente desde la arquitectura hasta la entrega.', 'Construí desde cero la interfaz del agente de viajes con IA junto a diseño y backend.', 'Definí cómo el cliente usaba la API para mostrar disponibilidad, tarifas y ofertas de hoteles en tiempo real.'],
     },
+    cases: ['moonrate'],
+  },
+  {
+    company: 'PCRecruiter',
+    role: 'UI Developer',
+    when: { en: 'Apr 2023 to Aug 2024', es: 'Abr 2023 a ago 2024' },
+    text: { en: 'Components, design system and Storybook at Main Sequence Technology.', es: 'Componentes, design system y Storybook en Main Sequence Technology.' },
+    points: {
+      en: ['Led the design and build of UI components and maintained the PCRecruiter design system.', 'Built and maintained the Storybook for PCR9 and PCR10.', 'Aligned design specifications with product across teams, and ran end-to-end tests on the components.'],
+      es: ['Lideré el diseño y la construcción de componentes y mantuve el design system de PCRecruiter.', 'Construí y mantuve el Storybook de PCR9 y PCR10.', 'Alineé las especificaciones de diseño con producto entre equipos y ejecuté pruebas end-to-end de los componentes.'],
+    },
+    cases: ['pcrecruiter'],
   },
   {
     company: 'Elaniin',
     role: 'Senior Frontend Developer',
     when: { en: 'Jan 2021 to Dec 2022', es: 'Ene 2021 a dic 2022' },
-    text: { en: 'Credicomer, AlayaCare, and mentoring 4 to 6 junior developers.', es: 'Credicomer, AlayaCare y mentoría a entre 4 y 6 developers junior.' },
+    text: { en: 'Credicomer, AlayaCare, a financial reporting app, an e-commerce module, and a team of 4 to 6 junior developers.', es: 'Credicomer, AlayaCare, una app de reportes financieros, un módulo de e-commerce y un equipo de entre 4 y 6 developers junior.' },
     points: {
-      en: ['Led frontend development of Credicomer’s digital banking system.', 'Worked on AlayaCare’s conversational platform and its visual style.', 'Set frontend standards for Vue, Nuxt and React, and mentored a team of 4 to 6 junior developers.'],
-      es: ['Lideré el frontend de la banca digital de Credicomer.', 'Trabajé en la plataforma conversacional de AlayaCare y en su estilo visual.', 'Definí estándares de frontend para Vue, Nuxt y React, y fui mentor de entre 4 y 6 developers junior.'],
+      en: ['Led frontend development of Credicomer’s digital banking system, with three junior developers.', 'Defined the component architecture of AlayaCare’s chat and integrated the SendBird SDK.', 'Improved the data visualization and usability of a financial reporting app, and built part of a new module for an e-commerce site.', 'Set frontend standards for Vue, Nuxt and React based on Airbnb’s style guide, and led a team of 4 to 6 junior developers.'],
+      es: ['Lideré el frontend de la banca digital de Credicomer, con tres developers junior.', 'Definí la arquitectura de componentes del chat de AlayaCare e integré el SDK de SendBird.', 'Mejoré la visualización de datos y la usabilidad de una app de reportes financieros, y construí parte de un módulo nuevo para un e-commerce.', 'Definí estándares de frontend para Vue, Nuxt y React a partir de la guía de estilo de Airbnb, y lideré un equipo de entre 4 y 6 developers junior.'],
     },
+    cases: ['credicomer', 'alayacare'],
   },
   {
-    company: 'Mercandu',
+    company: 'Mercandú',
     role: 'Senior Frontend Developer',
-    when: { en: 'Oct to Nov 2022', es: 'Oct a nov 2022' },
-    text: { en: 'Seller management and the MDU Pay payment gateway.', es: 'Gestión de vendedores y la pasarela de pago MDU Pay.' },
+    when: { en: 'Sep to Nov 2022', es: 'Sep a nov 2022' },
+    text: { en: 'Local seller management and the Mercandú Pay gateway.', es: 'Gestión de vendedores locales y la pasarela Mercandú Pay.' },
     points: {
-      en: ['Built the local seller modules of the e-commerce admin dashboard.', 'Implemented the MDU Pay payment gateway.'],
-      es: ['Construí los módulos de vendedores locales del panel de administración.', 'Implementé la pasarela de pago MDU Pay.'],
+      en: ['Built the local seller modules of the e-commerce admin dashboard.', 'Integrated the Mercandú Pay gateway into the checkout and the account pages.', 'Worked on delivering new seller features sooner and on a simpler deployment process.'],
+      es: ['Construí los módulos de vendedores locales del panel de administración.', 'Integré la pasarela Mercandú Pay en el checkout y en las páginas de la cuenta.', 'Trabajé en entregar antes las funciones para vendedores y en simplificar los despliegues.'],
     },
+    cases: ['mercandu'],
   },
   {
     company: 'Contrata.com',
     role: 'Frontend Developer',
     when: { en: 'Feb 2016 to Jan 2021', es: 'Feb 2016 a ene 2021' },
-    text: { en: 'WordPress to Nuxt, a landing page builder, inquiry management.', es: 'De WordPress a Nuxt, editor de landings y gestión de solicitudes.' },
+    text: { en: 'WordPress to Nuxt, a landing page builder, inquiry management and plan payments.', es: 'De WordPress a Nuxt, editor de landings, gestión de solicitudes y pago de planes.' },
     points: {
-      en: ['Moved the site from WordPress to Vue and Nuxt.', 'Built a landing page builder and an inquiry management system.'],
-      es: ['Migré el sitio de WordPress a Vue y Nuxt.', 'Construí un editor de landings y un sistema de gestión de solicitudes.'],
+      en: ['Led the move of the site from WordPress to Vue and Nuxt.', 'Built a landing page builder and an inquiry management system.', 'Built the plan selector and card payment of Contrata Plus.'],
+      es: ['Lideré la migración del sitio de WordPress a Vue y Nuxt.', 'Construí un editor de landings y un sistema de gestión de solicitudes.', 'Construí el selector de planes y el pago con tarjeta de Contrata Plus.'],
     },
+    cases: ['contrata'],
   },
   {
     company: 'Doble Group',
     role: 'WordPress Developer',
     when: { en: 'Mar 2013 to May 2016', es: 'Mar 2013 a may 2016' },
-    text: { en: 'Website redesign, landing pages and email templates.', es: 'Rediseño del sitio, landings y plantillas de correo.' },
+    text: { en: 'Website redesign, a landing page system and email templates.', es: 'Rediseño del sitio, sistema de landings y plantillas de correo.' },
     points: {
-      en: ['Redesigned and built the company website.', 'Built landing pages and email templates for marketing campaigns.'],
-      es: ['Rediseñé y construí el sitio de la empresa.', 'Construí landings y plantillas de correo para campañas.'],
+      en: ['Redesigned and built the company website.', 'Built a landing page system for SEO, and email templates for marketing campaigns.'],
+      es: ['Rediseñé y construí el sitio de la empresa.', 'Construí un sistema de landings para SEO y plantillas de correo para campañas.'],
     },
+    cases: ['doble'],
   },
 ];

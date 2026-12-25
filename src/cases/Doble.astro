@@ -1,0 +1,27 @@
+---
+import '@fontsource-variable/besley/wght.css';
+import '../styles/cases/doble.css';
+import logo from '../assets/logos/doble.png';
+import type { Case, Lang } from '../i18n/content';
+import Campaign from './Campaign';
+import Head from './Head.astro';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [chapter] = item.chapters;
+const waves = Array.from({ length: 6 }, (_, i) => `M250 ${62 + i * 15}q22 -12 44 0t44 0t44 0t44 0t44 0`);
+---
+<div class="envelope" aria-hidden="true"></div>
+<Head item={item} lang={lang} logo={logo} height={46} />
+<div class="stamp" aria-hidden="true"><div class="case-slot" data-slot={item.part}></div></div>
+<svg class="postmark" viewBox="0 0 480 200" aria-hidden="true">
+  <circle cx="140" cy="100" r="92" /><circle cx="140" cy="100" r="62" />
+  <defs><path id="postmark-ring" d="M140 100m-71 0a71 71 0 1 1 142 0a71 71 0 1 1 -142 0" /></defs>
+  <text><textPath href="#postmark-ring" startOffset="4%">MIAMI, FLORIDA</textPath></text>
+  <text x="140" y="94" text-anchor="middle">2013</text><text x="140" y="124" text-anchor="middle">2016</text>
+  {waves.map((d) => <path d={d} />)}
+</svg>
+<div class="chapter">
+  <div class="chapter-head"><h3>{chapter!.title[lang]}</h3><p>{chapter!.text[lang]}</p></div>
+  <Campaign client:visible lang={lang} />
+</div>

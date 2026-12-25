@@ -76,3 +76,13 @@
 
 @media (max-width: 1080px) { .builder, .inbox { grid-template-columns: minmax(0, 1fr); } .builder-kinds { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); } .request { grid-template-columns: 1fr auto; } .request .field { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .contrata .case-slot, .contrata:lang(es) .case-slot { min-height: 0; } .contrata h2 { font-size: clamp(3.2rem, 17vw, 6rem); } .move-new { min-height: 19rem; } .contrata .case-logo { align-self: flex-start; } }
+
+.plans { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+.plans fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; } .plans legend { font-weight: 650; margin-bottom: .8rem; }
+.plans label { position: relative; cursor: pointer; } .plans input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.plans label > span { display: grid; gap: .3rem; padding: 1.4rem; min-height: 15rem; align-content: space-between; border: 4px solid var(--ink); transition: background .2s, color .2s; } .plans label:hover > span { background: #ffd24a; } .plans input:checked + span { background: var(--ink); color: #fff; } .plans input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 4px; }
+.plans span b { font: 860 1.8rem/1 var(--display); text-transform: uppercase; } .plans strong { font: 880 clamp(2.8rem, 5.4vw, 5.4rem)/.9 var(--display); } .plans input:checked + span strong { color: var(--from); } .plans i { font-style: normal; } .plans small { font-size: 1rem; font-weight: 650; }
+.plans-card { display: grid; grid-template-columns: 1fr auto; align-content: space-between; aspect-ratio: 1.586; background: #1a1d8f; color: #fff; padding: 1.4rem 1.6rem; margin-bottom: 1.2rem; box-shadow: 0 26px 40px -24px #5a3d00; } .plans-card b { grid-column: 1 / 3; font: 860 1.9rem/1 var(--display); text-transform: uppercase; color: var(--from); } .plans-card span { grid-column: 1 / 3; font: 500 1.15rem/1 var(--mono); } .plans-card i { font-size: .92rem; }
+.plans .button { width: 100%; } .plans-pay p { min-height: 3.4rem; margin-top: .8rem; font-weight: 650; }
+@media (max-width: 900px) { .plans { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 420px) { .plans label > span { padding: 1rem; } .plans strong { font-size: 2.3rem; } }

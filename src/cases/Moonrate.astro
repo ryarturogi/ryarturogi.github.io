@@ -1,0 +1,18 @@
+---
+import '@fontsource-variable/outfit/wght.css';
+import '../styles/cases/moonrate.css';
+import logo from '../assets/logos/moonrate.svg';
+import type { Case, Lang } from '../i18n/content';
+import Head from './Head.astro';
+import Rates from './Rates';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [chapter] = item.chapters;
+---
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+<Head item={item} lang={lang} logo={logo} height={40} />
+<div class="chapter">
+  <div class="chapter-head"><h3>{chapter!.title[lang]}</h3><p>{chapter!.text[lang]}</p></div>
+  <Rates client:visible lang={lang} />
+</div>

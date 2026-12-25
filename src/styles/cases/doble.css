@@ -1,0 +1,39 @@
+/* Doble Group: airmail. A striped envelope, the glass as its stamp, a postmark from Miami, and Clarendon letters like the ones on old post offices. */
+.doble { --display: 'Besley Variable', 'Clarendon', Georgia, serif; --control: 3px; --sheet: #fffdf7; --hair: #b8ad94; --stripes: repeating-linear-gradient(-45deg, #d8342c 0 1.5rem, transparent 1.5rem 3rem, #1851b5 3rem 4.5rem, transparent 4.5rem 6rem); }
+.doble .envelope { grid-column: 1 / 13; grid-row: 1; margin-inline: calc(clamp(1rem, 2vw, 2rem) * -.5); padding: .85rem; background: var(--stripes); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.doble .case-copy { grid-column: 1 / 9; grid-row: 1; padding: clamp(2.4rem, 5vw, 5rem) 0 clamp(2.4rem, 5vw, 4.5rem) clamp(1.6rem, 3.6vw, 4rem); position: relative; }
+.doble h2 { font-size: clamp(2.1rem, 4.7vw, 5.2rem); font-weight: 640; line-height: 1.04; letter-spacing: -.03em; word-spacing: 0; }
+.doble .stamp { grid-column: 9 / 13; grid-row: 1; justify-self: end; align-self: start; position: relative; width: min(100%, 19.8rem); margin: clamp(2.4rem, 4.5vw, 4.4rem) clamp(1.4rem, 3vw, 3.2rem) 0 0; aspect-ratio: 5 / 6; padding: 1.98rem; }
+/* The paper is only a frame, because the glass is drawn on the canvas behind it. */
+.doble .stamp::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, transparent .33rem, var(--sheet) .37rem) -.55rem -.55rem / 1.1rem 1.1rem round; padding: 1.1rem; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.doble .stamp::after { content: ''; position: absolute; inset: .55rem; border: 1.45rem solid var(--sheet); outline: 1.5px solid var(--hair); outline-offset: -1.45rem; }
+.doble .stamp .case-slot { min-height: 0; height: 100%; }
+.doble .postmark { grid-column: 7 / 13; grid-row: 1; align-self: start; justify-self: end; width: min(100%, 27rem); margin: clamp(12rem, 21vw, 18rem) clamp(3rem, 9vw, 11rem) 0 0; rotate: -9deg; pointer-events: none; mix-blend-mode: multiply; opacity: .8; }
+.postmark circle, .postmark > path { fill: none; stroke: var(--ink); stroke-width: 3.5; } .postmark text { font: 700 19px var(--display); fill: var(--ink); letter-spacing: .06em; }
+.doble h3 { font-weight: 620; font-size: clamp(1.8rem, 3.6vw, 3.6rem); }
+.doble h4 { font: 640 1.25rem/1.3 var(--display); margin-bottom: .9rem; }
+.doble .chapter-head { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem clamp(1.5rem, 4vw, 4rem); align-items: end; }
+
+.mail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(2rem, 4vw, 3.4rem) clamp(1.5rem, 4vw, 4rem); }
+.mail > * { min-width: 0; }
+.mail-write { align-self: start; background: var(--sheet); padding: 1.6rem clamp(1.2rem, 2.6vw, 2.2rem) 2rem; box-shadow: 0 22px 40px -28px #6b5a2f; }
+.mail-write .field { display: block; margin-bottom: 1.1rem; } .mail-write .field > span:first-child { margin-bottom: .2rem; }
+.mail-write :is(input:not([type='radio']), textarea) { display: block; width: 100%; border: 1.5px solid #7d7763; border-radius: 3px; background: #fff; padding: .6rem .8rem; resize: vertical; font-family: var(--display); }
+.mail-clients legend { font-weight: 640; } .mail-clients label { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; cursor: pointer; } .mail-clients input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--to); }
+.mail-from { margin-bottom: 1rem; overflow-wrap: anywhere; }
+.mail-view { background: #dfe4ee; padding: clamp(.8rem, 2vw, 1.6rem); overflow-wrap: anywhere; } .mail-view[data-client='old'] { background: #c9c9c9; }
+.mail-why { min-height: 3.3rem; margin-top: .9rem; font-weight: 600; }
+.mail summary { min-height: 2.75rem; padding: .5rem 0; cursor: pointer; font-weight: 600; } .mail pre { max-height: 20rem; overflow: auto; background: var(--ink); color: #e8eefc; padding: 1.2rem; font: 500 .85rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.mail-landing { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.6rem; background: linear-gradient(120deg, #062e87, #1851b5); color: #fff; padding: clamp(1.4rem, 3vw, 2.6rem); min-height: 17rem; align-items: center; overflow-wrap: anywhere; } .mail-landing > div { min-width: 0; } .mail-title { font: 700 1.65rem/1.15 var(--display); margin-bottom: .7rem; }
+.mail-form { display: grid; gap: .6rem; background: #fff; padding: 1.1rem; color: #33415f; font-size: .92rem; } .mail-form span { border: 1.5px solid #8b97b3; padding: .55rem .7rem; } .mail-form b { background: #c42a22; color: #fff; padding: .6rem .8rem; text-align: center; border-radius: 99px; }
+.mail-result { background: #fff; color: #202124; padding: 1.4rem 1.6rem; min-height: 10.5rem; overflow-wrap: anywhere; font-family: Arial, sans-serif; } .mail-result > * { display: block; } .mail-result span { font-size: .88rem; color: #4d5156; } .mail-result strong { color: #1a0dab; font-size: 1.3rem; font-weight: 400; line-height: 1.35; margin: .2rem 0; } .mail-result i { font-style: normal; color: #4d5156; font-size: .95rem; line-height: 1.5; }
+.mail-google > p { margin-top: .8rem; font-weight: 600; }
+
+@media (max-width: 1180px) { .doble .postmark { width: 15rem; margin: 11rem 2rem 0 0; } .mail-landing { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .doble { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .doble :is(.envelope, .case-copy, .stamp, .postmark, .chapter, .case-note) { grid-column: 1; }
+  .doble .envelope { grid-row: 1 / 3; margin-inline: -.6rem; padding: .6rem; } .doble .stamp { grid-row: 1; width: 12.5rem; margin: 2rem 1rem 0 0; } .doble .case-copy { grid-row: 2; padding: 1.5rem 1rem 2.4rem; }
+  .doble .case-slot { height: 100%; margin: 0; } .doble .postmark { grid-row: 1; width: 15rem; margin: 6.5rem 6.5rem 0 0; }
+  .doble .chapter-head, .mail { grid-template-columns: minmax(0, 1fr); } .mail-landing { grid-template-columns: 1fr; }
+}

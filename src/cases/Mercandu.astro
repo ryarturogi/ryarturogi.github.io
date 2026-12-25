@@ -1,0 +1,18 @@
+---
+import '@fontsource-variable/fredoka/wght.css';
+import '../styles/cases/mercandu.css';
+import logo from '../assets/logos/mercandu.svg';
+import type { Case, Lang } from '../i18n/content';
+import Head from './Head.astro';
+import Shop from './Shop';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [chapter] = item.chapters;
+---
+<Head item={item} lang={lang} logo={logo} height={36} />
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{chapter!.title[lang]}</h3><p>{chapter!.text[lang]}</p></div>
+  <Shop client:visible lang={lang} />
+</div>

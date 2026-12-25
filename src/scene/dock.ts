@@ -2,15 +2,15 @@ import * as THREE from 'three';
 import { live } from '../live/card';
 import { mix } from '../live/palette';
 import { createGlass, createShadow, createTile, type Backdrop, type Glass, type Outline, type Shadow } from './optics';
-import { DEPTH, LOGO_CENTER, type PartId, type PartSpec } from './parts';
+import { DEPTH, DOCK_TURN, DOCK_VIEW, R_CENTER, type PartId, type PartSpec } from './parts';
 
 /** The dock's objects share the scene, and so its lights and compiled shaders, but only the dock's camera sees this layer. */
 export const DOCK_LAYER = 1;
-/** How the small R is held. A piece flying in turns to this. */
-export const DOCK_TURN = new THREE.Euler(-0.26, 0.46, 0.04);
 const DENSITY = 2;
 /** Drawn twice as large and halved, which the browser averages exactly. */
 const OVERSAMPLE = 2;
+/** How far light goes before it has fully taken the tint in the finished R. Short, so each color is strong. */
+export const REACH = DEPTH * 1.05;
 /** At this size the edges of the glass are thinner than a pixel, so once the R rests it is drawn from these offsets and averaged. */
 const JITTER = [[-0.375, -0.125], [0.125, -0.375], [0.375, 0.125], [-0.125, 0.375], [-0.2, -0.45], [0.45, -0.2], [0.2, 0.45], [-0.45, 0.2]] as const;
 /** The tile's surface, just behind the farthest corner of the tilted R. */
@@ -22,13 +22,16 @@ export interface DockSource {
   outline: THREE.Vector2[];
   center: THREE.Vector2;
   distances: Outline;
+  /** The glass color of its case. */
+  tint: string;
 }
 
 interface DockPiece {
   id: PartId;
   body: THREE.Mesh;
   glass: Glass;
-  place: THREE.Mesh;
+  place: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMaterial>;
+  tint: string;
   shadow: Shadow;
   span: number;
   home: THREE.Vector3;
@@ -50,26 +53,28 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
   camera.layers.set(DOCK_LAYER);
 
   const group = new THREE.Group();
-  group.rotation.copy(DOCK_TURN);
+  group.rotation.set(...DOCK_TURN);
   const { mesh: backdrop, plain } = createTile(page);
   backdrop.position.z = PAPER - 5;
   const tile: Backdrop = { ...page, uPaperZ: { value: PAPER } };
-  const hollow = new THREE.MeshBasicMaterial({ toneMapped: false });
   scene.add(group, backdrop);
 
-  const pieces: DockPiece[] = sources.map(({ spec, geometry, outline, center, distances }) => {
-    const home = new THREE.Vector3(center.x - LOGO_CENTER[0], LOGO_CENTER[1] - center.y, 0);
+  const pieces: DockPiece[] = sources.map(({ spec, geometry, outline, center, distances, tint }) => {
+    const home = new THREE.Vector3(center.x - R_CENTER[0], R_CENTER[1] - center.y, 0);
     geometry.computeBoundingSphere();
-    const place = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(outline)), hollow);
+    const place = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(outline)), new THREE.MeshBasicMaterial({ toneMapped: false }));
     place.position.copy(home).setZ(-DEPTH / 2 - 2);
     const glass = createGlass(studio, tile, distances);
+    glass.uniforms.uTint.value.set(tint);
+    glass.uniforms.uReach.value = REACH;
+    glass.uniforms.uWhite.value = 1;
     const body = new THREE.Mesh(geometry, glass);
     const shadow = createShadow(body, glass);
     shadow.mesh.layers.set(DOCK_LAYER);
     scene.add(shadow.mesh);
     group.add(place, body);
     const span = geometry.boundingSphere!.radius * 2.3;
-    return { id: spec.id, body, glass, place, shadow, span, home, landed: 0, lift: 0 };
+    return { id: spec.id, body, glass, place, tint, shadow, span, home, landed: 0, lift: 0 };
   });
   for (const root of [group, backdrop]) root.traverse((object) => object.layers.set(DOCK_LAYER));
 
@@ -105,21 +110,18 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
       const { clientWidth: width, clientHeight: height } = element;
       canvas.width = width * DENSITY;
       canvas.height = height * DENSITY;
-      unit = (height * 0.74) / 512;
+      unit = height / DOCK_VIEW[3];
       camera.aspect = width / height;
       camera.position.z = height / unit / 2 / Math.tan(THREE.MathUtils.degToRad(12));
       camera.updateProjectionMatrix();
       stale = true;
     },
     repaint() {
-      const { from, sections } = live.palette;
-      const { ground } = sections.contact;
-      hollow.color.set(mix(ground, from, 0.48));
+      const { ground } = live.palette.sections.contact;
       paint.set(ground);
       plain.value.set(paint.r, paint.g, paint.b, 1);
       for (const piece of pieces) {
-        piece.glass.uniforms.uTint.value.set(live.palette.glass(gradientAt(256 - piece.home.y)));
-        piece.glass.uniforms.uReach.value = DEPTH * 2.6;
+        piece.place.material.color.set(mix(ground, piece.tint, 0.4));
         piece.glass.uniforms.uPlain.value.copy(plain.value);
       }
       stale = true;
@@ -168,6 +170,3 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
     },
   };
 }
-
-/** The finished R carries the page's gradient from top to bottom; `y` is in logo coordinates. */
-export const gradientAt = (y: number) => (y / 512) * 0.42;

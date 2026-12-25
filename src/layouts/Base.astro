@@ -8,6 +8,7 @@ import bodyFont from '@fontsource-variable/montserrat/files/montserrat-latin-wgh
 import displayFont from '@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2?url';
 import { DEFAULT_FROM, DEFAULT_TO, makePalette, paletteVars } from '../live/palette';
 import { links, ui, type Lang } from '../i18n/content';
+import { studies } from '../i18n/profile';
 
 interface Props { lang: Lang; path?: string; title?: string; index?: boolean }
 const { lang, path = '/', title = ui.title[lang], index = true } = Astro.props;
@@ -20,13 +21,14 @@ const person = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: 'Ricardo Guillen',
-  jobTitle: 'Product / AI Engineer',
+  jobTitle: 'Web Platform Engineer',
   worksFor: { '@type': 'Organization', name: 'CarbonWeb' },
   address: { '@type': 'PostalAddress', addressLocality: 'Santo Domingo', addressCountry: 'DO' },
   url: site.href,
   email: `mailto:${links.email}`,
   sameAs: [links.linkedin, links.github, links.x],
   knowsLanguage: ['es', 'en'],
+  hasCredential: { '@type': 'EducationalOccupationalCredential', name: studies[0]!.name.en, url: studies[0]!.url, recognizedBy: { '@type': 'Organization', name: 'Anthropic' } },
 };
 ---
 <!doctype html>

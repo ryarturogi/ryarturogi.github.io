@@ -6,7 +6,7 @@
 
 # My card is code. Edit it.
 
-The personal site of **Ricardo Guillen**, Product / AI Engineer in Santo Domingo.
+The personal site of **Ricardo Guillen**, Web Platform Engineer in Santo Domingo.
 
 **[Open the site](https://ryarturogi.github.io)** · [En español](https://ryarturogi.github.io/es/) · [CV](https://ryarturogi.github.io/cv/ricardo-guillen-cv-en.pdf) · [LinkedIn](https://www.linkedin.com/in/ryarturogi/)
 
@@ -17,28 +17,40 @@ The personal site of **Ricardo Guillen**, Product / AI Engineer in Santo Domingo
 1. Press **Change the colors** and pick two new ones. They repaint the page around the cases.
 2. Drag the card to turn it over.
 3. Click any part of the card to jump to its line of code.
-4. Watch the R in the corner. Each case study you pass adds its glass piece, and clicking a piece takes you back to its case.
+4. Watch the R in the corner. Each case study you pass adds its glass piece, and clicking a piece takes you back to its case. The last section puts the eight together, each in the color of its project.
 
 ## The work
 
-Four case studies. Each one looks like the work it is about, with its own typeface, colors and layout, and each has demos you can operate. The demos are recreations made for this site with invented data. They are not the products or the code of the companies named, whose names and logos belong to them.
+Eight case studies. Each one looks like the work it is about, with its own typeface, colors and layout, and each has demos you can operate. The demos are recreations made for this site with invented data. They are not the products or the code of the companies named, whose names and logos belong to them.
 
 <table>
+  <tr>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#carbonweb"><img src="docs/images/carbonweb.webp" alt="CarbonWeb case study, charcoal with a hexagon grid and one lamp behind the glass" /></a><br /><b>CarbonWeb, a sheet of carbon.</b> Load the same page twice, and watch one of them push the button away from your pointer.</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#moonrate"><img src="docs/images/moonrate.webp" alt="Moonrate case study, a peach sky with thin round letters under one piece of glass" /></a><br /><b>Moonrate, a sky before dawn.</b> Let the nights before check-in pass while the monitor finds a better rate, and read why it skips the cheaper rooms.</td>
+  </tr>
   <tr>
     <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#pcrecruiter"><img src="docs/images/pcrecruiter.webp" alt="PCRecruiter case study, drawn like a design spec with redlines around the title" /></a><br /><b>PCRecruiter, a design spec.</b> Move the tokens of two versions of one component, compare an old screen with its React version, and run a test that presses the real controls.</td>
     <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#credicomer"><img src="docs/images/credicomer.webp" alt="Credicomer case study, printed like a banknote with engraved lines" /></a><br /><b>Credicomer, a banknote.</b> Sign in with a code, send money, and find it in the statement with the same engraved seal.</td>
   </tr>
   <tr>
     <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#alayacare"><img src="docs/images/alayacare.webp" alt="AlayaCare case study, navy blue with one orange lamp behind the glass" /></a><br /><b>AlayaCare, a talk at night.</b> Edit a conversation flow while the chat uses it, then cut the connection and watch the queue.</td>
-    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#contrata"><img src="docs/images/contrata.webp" alt="Contrata.com case study, a yellow street poster with very tall letters" /></a><br /><b>Contrata.com, a street poster.</b> Follow an old WordPress address, build a landing page, and tear a tab from a flyer to send a request.</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#mercandu"><img src="docs/images/mercandu.webp" alt="Mercandú case study, bright blue with fat round letters and white labels" /></a><br /><b>Mercandú, a parcel.</b> Run a shop on one side and buy from it on the other. Split the payment, or make the bank decline the card.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#contrata"><img src="docs/images/contrata.webp" alt="Contrata.com case study, a yellow street poster with very tall letters" /></a><br /><b>Contrata.com, a street poster.</b> Follow an old WordPress address, build a landing page, tear a tab from a flyer to send a request, and pay for a plan.</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#doble"><img src="docs/images/doble.webp" alt="Doble Group case study, an airmail envelope with the glass as its stamp" /></a><br /><b>Doble Group, airmail.</b> Write a message once and see it as an email, a landing page and a Google result, then open the email in an old inbox.</td>
   </tr>
 </table>
 
+## Also on the page
+
+The ten editions of the Front-End Engineer Thoughts newsletter with their covers, nine earlier articles, work history, certificates, and recommendations from colleagues. Recommendations are quoted as they were written, and the translated ones say so.
+
 ## How it works
 
-<img src="docs/images/palette.svg" width="100%" alt="The seven section colors, each with the logo in its text color: three greens made from the card, and the lilac, mint, navy and yellow of the four cases" />
+<img src="docs/images/palette.svg" width="100%" alt="The eleven section colors, each with the logo in its text color: three greens made from the card, and one color for each of the eight cases" />
 
-**Two colors paint the page, and each case keeps its own.** [`palette.ts`](src/live/palette.ts) keeps `--from` and `--to` strong in the card and the R, tints the sections around the cases with a trace of one of them, and picks a text color with at least 4.5:1 contrast. The four cases take theirs from each company's logo or site. Every piece of glass wears its case's color until it flies to the R in the corner, where it turns into the card's.
+**Two colors paint the page, and each case keeps its own.** [`palette.ts`](src/live/palette.ts) keeps `--from` and `--to` strong in the card and the last section, tints the sections around the cases with a trace of one of them, and picks a text color with at least 4.5:1 contrast. The eight cases take theirs from each company's logo or site. The R is cut into eight pieces of glass, listed in [`parts.ts`](src/scene/parts.ts). Each piece keeps its case's color all the way to the finished R. There it is lit from behind in white, because a green page would turn yellow glass green.
 
 **The glass is traced.** [`optics.ts`](src/scene/optics.ts) follows each ray through the piece, wall to wall, until it leaves toward the studio lights or the page behind. A piece is a flat outline with thickness, so its whole shape fits in one small texture of distances. That is what keeps it fast.
 
@@ -71,11 +83,13 @@ GitHub's runners have no GPU, so CI tests the plain layout. Run `npm test` on yo
 
 | Path | Contents |
 | --- | --- |
-| [`src/i18n/content.ts`](src/i18n/content.ts) | All copy, cases, jobs and links, in both languages |
+| [`src/i18n/content.ts`](src/i18n/content.ts) | Page copy, cases, jobs and links, in both languages |
+| [`src/i18n/profile.ts`](src/i18n/profile.ts) | Articles, recommendations and certificates |
 | [`src/live/source.ts`](src/live/source.ts) | The card's HTML and CSS, as the editor opens them |
 | [`src/live/`](src/live) | The editor, the card renderer and the page palette |
 | [`src/scene/`](src/scene) | The 3D scene |
-| [`src/cases/`](src/cases) | The four case studies and their demos |
+| [`src/assets/covers/`](src/assets/covers) | The newsletter covers. A new edition needs its picture here and its entry in `profile.ts` |
+| [`src/cases/`](src/cases) | The eight case studies and their demos |
 | [`src/styles/cases/`](src/styles/cases) | One stylesheet per case |
 | [`src/components/Home.astro`](src/components/Home.astro) | The page |
 

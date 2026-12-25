@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { measureOutline, POLISH, type Outline } from './optics';
-import { DEPTH, type PartSpec } from './parts';
+import { DEPTH } from './parts';
 
 export interface PartGeometry {
   geometry: THREE.BufferGeometry;
@@ -59,8 +59,8 @@ function grind(points: THREE.Vector2[], reach: number): THREE.Vector2[] {
   return ground.filter((point, i) => point.distanceTo(ground[(i + 1) % ground.length]!) > 0.05);
 }
 
-export function buildPart(spec: PartSpec): PartGeometry {
-  const parsed = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${spec.path}"/></svg>`);
+export function buildPart(path: string): PartGeometry {
+  const parsed = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${path}"/></svg>`);
   const source = parsed.paths[0]!.toShapes()[0]!;
   const drawn: THREE.Vector2[] = [];
   for (const point of source.getPoints(40)) {

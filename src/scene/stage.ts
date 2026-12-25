@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { live, onCardChange } from '../live/card';
-import { mix, WORLDS, type CaseId, type SectionId } from '../live/palette';
+import { WORLDS, type CaseId, type SectionId } from '../live/palette';
 import { createCard } from './card';
-import { createDock, DOCK_TURN, gradientAt } from './dock';
+import { createDock, REACH } from './dock';
 import { buildPart } from './geometry';
 import { createBackdrop, createGlass, createGround, createShadow, createStudio, looks, MAX_SPOTS, MAX_STOPS, SUN, type Glass, type Shadow } from './optics';
-import { DEPTH, LOGO_CENTER, PARTS, type PartSpec } from './parts';
+import { DEPTH, DOCK_TURN, PARTS, R_CENTER, R_LEAN, R_SIZE, R_TURN, type PartSpec } from './parts';
 
 /**
  * One fixed canvas behind the whole page. The camera is set so that one world
@@ -23,9 +23,9 @@ interface Piece {
   shadow: Shadow;
   center: THREE.Vector2;
   size: THREE.Vector2;
-  slot: HTMLElement | null;
-  /** The color of its case, which it loses on the way to the R. */
-  world: string;
+  slot: HTMLElement;
+  /** The colors of its case. The glass keeps its own all the way to the finished R. */
+  world: (typeof WORLDS)[CaseId];
   /** From its place beside the case (0) to its place in the corner R (1). */
   flight: number;
   /** Rotation added by the visitor's hand, and its speed. */
@@ -41,8 +41,10 @@ const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 const during = (t: number, from: number, to: number) => ease(clamp((t - from) / (to - from)));
 /** Seconds the corner R takes to become the large one. */
 const GATHER = 1.7;
-/** The lamp behind the one case that takes place at night. */
-const LAMP = '#b8620c';
+/** How long each piece waits for the one before it, as a share of that time. */
+const STAGGER = 0.36 / (PARTS.length - 1);
+
+const worldOf = (element: Element) => WORLDS[element.closest<HTMLElement>('[data-section]')!.dataset['section'] as CaseId] as (typeof WORLDS)[CaseId] | undefined;
 
 export function startStage(canvas: HTMLCanvasElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -64,17 +66,24 @@ export function startStage(canvas: HTMLCanvasElement) {
   const finale = document.querySelector<HTMLElement>('[data-stage="finale"]')!;
   const closingSection = finale.closest<HTMLElement>('[data-section]')!;
   const chapters = [...document.querySelectorAll<HTMLElement>('[data-section]')].slice(0, MAX_STOPS);
-  const lit = [...document.querySelectorAll<HTMLElement>('[data-slot="stem"], [data-stage="finale"]')].slice(0, MAX_SPOTS);
+  /** Only the cases on dark paper have a lamp. */
+  const lit = [...[...document.querySelectorAll<HTMLElement>('[data-slot]')].filter((slot) => worldOf(slot)?.lamp), finale].slice(-MAX_SPOTS);
   const card = createCard(scene, studio, backdrop);
 
-  const parts = PARTS.map((spec) => ({ spec, ...buildPart(spec) }));
+  const parts = PARTS.map((spec) => {
+    const slot = document.querySelector<HTMLElement>(`[data-slot="${spec.id}"]`)!;
+    const world = worldOf(slot)!;
+    const part = buildPart(spec.path);
+    part.center.add(new THREE.Vector2(...spec.apart));
+    return { spec, slot, world, tint: world.glass, ...part };
+  });
   const dock = createDock(scene, studio.sharp, backdrop, parts);
-  const pieces: Piece[] = parts.map(({ spec, ...part }) => {
+  const pieces: Piece[] = parts.map(({ spec, slot, world, tint, ...part }) => {
     const glass = createGlass(studio.sharp, backdrop, part.distances);
+    glass.uniforms.uTint.value.set(tint);
     const body = new THREE.Mesh(part.geometry, glass);
     const shadow = createShadow(body, glass);
     scene.add(body, shadow.mesh);
-    const slot = document.querySelector<HTMLElement>(`[data-slot="${spec.id}"]`);
     return {
       spec,
       body,
@@ -83,7 +92,7 @@ export function startStage(canvas: HTMLCanvasElement) {
       center: part.center,
       size: part.size,
       slot,
-      world: WORLDS[slot!.closest<HTMLElement>('[data-section]')!.dataset['section'] as CaseId].glass,
+      world,
       flight: 0,
       spin: new THREE.Vector2(),
       velocity: new THREE.Vector2(),
@@ -106,7 +115,7 @@ export function startStage(canvas: HTMLCanvasElement) {
   /** Pose of a piece inside the assembled monogram. */
   function assembled(piece: Piece, box: DOMRect, unit: number, turn: THREE.Euler) {
     const rotation = new THREE.Quaternion().setFromEuler(turn);
-    const offset = new THREE.Vector3(piece.center.x - LOGO_CENTER[0], LOGO_CENTER[1] - piece.center.y, 0)
+    const offset = new THREE.Vector3(piece.center.x - R_CENTER[0], R_CENTER[1] - piece.center.y, 0)
       .multiplyScalar(unit)
       .applyQuaternion(rotation);
     return { position: place(box.left + box.width / 2, box.top + box.height / 2).add(offset), rotation };
@@ -119,7 +128,7 @@ export function startStage(canvas: HTMLCanvasElement) {
       backdrop.uColors.value[i]!.set(palette.sections[chapter.dataset['section'] as SectionId].ground);
     });
     backdrop.uSpotColor.value.set(palette.glow);
-    lit.forEach((slot, i) => backdrop.uSpotColors.value[i]!.set(slot === finale ? palette.glow : LAMP));
+    lit.forEach((slot, i) => backdrop.uSpotColors.value[i]!.set(worldOf(slot)?.lamp ?? palette.glow));
     wake();
   }
 
@@ -156,6 +165,7 @@ export function startStage(canvas: HTMLCanvasElement) {
   const euler = new THREE.Euler();
   const hand = new THREE.Quaternion();
   const finalTurn = new THREE.Euler();
+  const dockTurn = new THREE.Euler(...DOCK_TURN);
   /** 0 while the R lives in the corner, 1 once it stands in the last section. It runs on time, not on scroll. */
   let gathered = 0;
   function pose(delta: number) {
@@ -163,9 +173,8 @@ export function startStage(canvas: HTMLCanvasElement) {
     const finaleBox = finale.getBoundingClientRect();
     const dockBox = dock.element.getBoundingClientRect();
     const narrow = finaleBox.width > width * 0.7;
-    const finalScale = Math.min(finaleBox.width / 430, finaleBox.height / 580);
-    // On a phone the R is seen head on, and the full turn would mirror a lamp across its whole face.
-    finalTurn.set(-0.32 + lean.y * 0.12, (narrow ? 0.42 : 0.58) + lean.x * 0.2, 0.05);
+    const finalScale = Math.min(finaleBox.width / (R_SIZE[0] + 58), finaleBox.height / (R_SIZE[1] + 68));
+    finalTurn.set(R_TURN[0] + lean.y * R_LEAN[0], R_TURN[1] + lean.x * R_LEAN[1], R_TURN[2]);
 
     const gathering = closingSection.getBoundingClientRect().top < height * 0.3 ? 1 : 0;
     const step = reduced.matches ? 1 : delta / GATHER;
@@ -176,8 +185,7 @@ export function startStage(canvas: HTMLCanvasElement) {
 
     for (const [order, piece] of pieces.entries()) {
       const { spec, body } = piece;
-      const slot = piece.slot?.getBoundingClientRect();
-      if (!slot) continue;
+      const slot = piece.slot.getBoundingClientRect();
       const middle = slot.top + slot.height / 2;
 
       // As its case scrolls away, the piece leaves for the corner.
@@ -186,7 +194,7 @@ export function startStage(canvas: HTMLCanvasElement) {
       if (Math.abs(goal - piece.flight) < 0.002) piece.flight = goal;
       else moving = true;
       const { flight } = piece;
-      const large = during(gathered, order * 0.12, order * 0.12 + 0.64);
+      const large = during(gathered, order * STAGGER, order * STAGGER + 0.64);
       landed.push(large > 0 ? 0 : during(flight, 0.7, 1));
 
       // Beside its case.
@@ -198,7 +206,7 @@ export function startStage(canvas: HTMLCanvasElement) {
 
       if (flight > 0) {
         // It moves to the edge first, so it passes beside the text and not behind it.
-        const corner = assembled(piece, dockBox, dock.unit, DOCK_TURN);
+        const corner = assembled(piece, dockBox, dock.unit, dockTurn);
         position.x = lerp(position.x, corner.position.x, during(flight, 0, 0.6));
         position.y = lerp(position.y, corner.position.y, during(flight, 0.1, 1));
         rotation.slerp(corner.rotation, ease(flight));
@@ -235,8 +243,8 @@ export function startStage(canvas: HTMLCanvasElement) {
       body.quaternion.copy(hand.multiply(rotation));
       body.scale.setScalar(scale);
 
-      piece.glass.uniforms.uTint.value.set(mix(piece.world, live.palette.glass(gradientAt(piece.center.y)), ease(flight)));
-      piece.glass.uniforms.uReach.value = DEPTH * (spec.id === 'stem' ? 2.6 : lerp(1.6, 2.6, flight));
+      piece.glass.uniforms.uReach.value = lerp(DEPTH * (piece.world.lamp ? 2.6 : 1.6), REACH, flight);
+      piece.glass.uniforms.uWhite.value = large;
       piece.shadow.follow(backdrop.uPaperZ.value, Math.hypot(piece.size.x, piece.size.y) * scale * 1.15);
     }
     if (dock.update(delta, landed)) moving = true;
@@ -358,7 +366,7 @@ export function startStage(canvas: HTMLCanvasElement) {
   window.addEventListener('click', (event) => {
     if (travelled > 5) return;
     const over = pick(event);
-    const section = over && over !== 'card' ? over.slot?.closest<HTMLElement>('[data-section]') : null;
+    const section = over && over !== 'card' ? over.slot.closest<HTMLElement>('[data-section]') : null;
     if (section) location.hash = section.id;
   });
 

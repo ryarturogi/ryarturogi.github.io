@@ -7,10 +7,11 @@ import Addresses from './Addresses';
 import Builder from './Builder';
 import Head from './Head.astro';
 import Market from './Market';
+import Plans from './Plans';
 
 interface Props { item: Case; lang: Lang }
 const { item, lang } = Astro.props;
-const [move, build, ask] = item.chapters;
+const [move, build, ask, plan] = item.chapters;
 ---
 <Head item={item} lang={lang} logo={logo} height={30} />
 <div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
@@ -25,4 +26,8 @@ const [move, build, ask] = item.chapters;
 <div class="chapter chapter-ask">
   <div class="chapter-head"><h3>{ask!.title[lang]}</h3><p>{ask!.text[lang]}</p></div>
   <Market client:visible lang={lang} />
+</div>
+<div class="chapter chapter-plan">
+  <div class="chapter-head"><h3>{plan!.title[lang]}</h3><p>{plan!.text[lang]}</p></div>
+  <Plans client:visible lang={lang} />
 </div>

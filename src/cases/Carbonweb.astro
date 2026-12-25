@@ -1,0 +1,24 @@
+---
+import '@fontsource-variable/oxanium/wght.css';
+import '../styles/cases/carbonweb.css';
+import logo from '../assets/logos/carbonweb.svg';
+import type { Case, Lang } from '../i18n/content';
+import Head from './Head.astro';
+import Loading from './Loading';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [chapter] = item.chapters;
+// One cell of a carbon sheet: atoms at the corners of a hexagon, repeated as a pattern.
+const cell = 'M40 0V23L80 46M40 23L0 46M0 46V92L40 115V138M80 46V92L40 115';
+---
+<svg class="lattice" aria-hidden="true">
+  <defs><pattern id="carbon-sheet" width="80" height="138" patternUnits="userSpaceOnUse"><path d={cell} /></pattern></defs>
+  <rect width="100%" height="100%" fill="url(#carbon-sheet)" />
+</svg>
+<Head item={item} lang={lang} logo={logo} height={44} />
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{chapter!.title[lang]}</h3><p>{chapter!.text[lang]}</p></div>
+  <Loading client:visible lang={lang} />
+</div>

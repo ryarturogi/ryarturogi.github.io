@@ -12,20 +12,25 @@ export const DEFAULT_TO = '#04332B';
 /** The paper of each section: which color stains it, how light it is, and how much stain it takes. */
 export const PAPERS = {
   hero: ['from', 0.93, 0.014],
-  open: ['from', 0.93, 0.014],
+  light: ['from', 0.93, 0.014],
   contact: ['to', 0.2, 0.04],
 } as const;
 
 /**
  * Each case study keeps its own colors, taken from that company's logo or site,
- * whatever the visitor types in the editor. `glass` tints its piece of the R
- * until the piece leaves for the corner.
+ * whatever the visitor types in the editor. `glass` tints its piece of the R,
+ * beside the case, in the corner and in the last section. `lamp` lights the glass from behind on
+ * dark paper.
  */
 export const WORLDS = {
-  pcrecruiter: { ground: '#e3e4f1', ink: '#14172c', from: '#3b5bdb', to: '#1c2a78', glass: '#5b7cf7' },
-  credicomer: { ground: '#a5ddd0', ink: '#00332b', from: '#d3af12', to: '#006957', glass: '#f59a1b' },
-  alayacare: { ground: '#121b58', ink: '#f1f4ff', from: '#f37021', to: '#121b58', glass: '#ff7a2e' },
-  contrata: { ground: '#ffc107', ink: '#03045e', from: '#ffc107', to: '#03045e', glass: '#ff5a26' },
+  carbonweb: { ground: '#1a1c1f', ink: '#f2f5f4', from: '#69d757', to: '#00b0c2', glass: '#1fd3dc', lamp: '#0b6f66' },
+  moonrate: { ground: '#ffe0d6', ink: '#22142e', from: '#facc15', to: '#4a2f8f', glass: '#ffc52e', lamp: null },
+  pcrecruiter: { ground: '#e3e4f1', ink: '#14172c', from: '#3b5bdb', to: '#1c2a78', glass: '#5b7cf7', lamp: null },
+  credicomer: { ground: '#a5ddd0', ink: '#00332b', from: '#d3af12', to: '#006957', glass: '#f59a1b', lamp: null },
+  alayacare: { ground: '#121b58', ink: '#f1f4ff', from: '#f37021', to: '#121b58', glass: '#ff7a2e', lamp: '#b8620c' },
+  mercandu: { ground: '#0a5fe0', ink: '#ffffff', from: '#8fcbff', to: '#032456', glass: '#a9dcff', lamp: null },
+  contrata: { ground: '#ffc107', ink: '#03045e', from: '#ffc107', to: '#03045e', glass: '#ff5a26', lamp: null },
+  doble: { ground: '#f4ecd9', ink: '#10224f', from: '#d8342c', to: '#1851b5', glass: '#1c50d6', lamp: null },
 } as const;
 export type CaseId = keyof typeof WORLDS;
 export type SectionId = keyof typeof PAPERS | CaseId;

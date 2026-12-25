@@ -1,3 +1,5 @@
+import { Euler, Vector3 } from 'three';
+import { DEPTH, DOCK_TURN, PARTS, R_LEAN, R_SIZE, R_TURN } from '../src/scene/parts';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { contrast, DEFAULT_FROM, makePalette } from '../src/live/palette';
@@ -41,7 +43,7 @@ test('the page is complete without JavaScript', async ({ browser }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('[data-card] .name')).toHaveText('Ricardo Guillen I.');
   await expect(page.locator('.editor pre')).toContainText('contact-card');
-  await expect(page.locator('.case')).toHaveCount(4);
+  await expect(page.locator('.case')).toHaveCount(8);
   await expect(page.locator('.channel-main a')).toHaveAttribute('href', /^mailto:/);
   await context.close();
 });
@@ -121,7 +123,7 @@ test('editor: the opening edit leaves the current title', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.cm-content')).toBeVisible();
   await page.waitForTimeout(1000);
-  await expect(page.locator('[data-card] .title')).toHaveText('Product / AI Engineer', { timeout: 12000 });
+  await expect(page.locator('[data-card] .title')).toHaveText('Web Platform Engineer', { timeout: 12000 });
 });
 
 test('languages point at each other', async ({ page }) => {
@@ -142,12 +144,114 @@ test('CV downloads exist in both languages', async ({ request }) => {
 test('each case has its own typeface, its logo and a link to the company', async ({ page }) => {
   await page.goto('/');
   const faces = await page.locator('.case h2').evaluateAll((titles) => titles.map((title) => getComputedStyle(title).fontFamily));
-  expect(new Set(faces).size).toBe(4);
-  for (const host of ['pcrecruiter.com', 'credicomer.com.sv', 'alayacare.com', 'contrata.com']) {
+  expect(new Set(faces).size).toBe(8);
+  for (const host of ['carbonweb.co', 'moonrate.ai', 'pcrecruiter.com', 'credicomer.com.sv', 'alayacare.com', 'mercandu.com', 'contrata.com', 'doblegroup.com']) {
     const logo = page.locator(`.case-logo[href*="${host}"] img`);
     await logo.scrollIntoViewIfNeeded();
     await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   }
+});
+
+test('career: every job leads to its cases', async ({ page }) => {
+  await page.goto('/');
+  const targets = await page.locator('.career-cases a').evaluateAll((links) => links.map((link) => link.getAttribute('href')!));
+  const cases = await page.locator('.case').evaluateAll((sections) => sections.map((section) => `#${section.id}`));
+  expect([...targets].sort()).toEqual([...cases].sort());
+});
+
+test('profile: articles, certificates and translated recommendations', async ({ page }) => {
+  await page.goto('/es/');
+  const older = page.locator('.earlier .articles li');
+  await expect(older.first()).toBeHidden();
+  await page.locator('.earlier summary').click();
+  await expect(older).toHaveCount(9);
+  await expect(older.first()).toBeVisible();
+  const links = await page.locator('.writing h3 a, .articles a').evaluateAll((all) => all.map((link) => link.getAttribute('href')!));
+  expect(new Set(links).size).toBe(19);
+  for (const link of links) expect(link).toMatch(/^https:\/\/www\.linkedin\.com\/pulse\/[\w-]+\/$/);
+  const covers = page.locator('.writing img');
+  await expect(covers).toHaveCount(10);
+  await covers.last().scrollIntoViewIfNeeded();
+  await expect.poll(() => covers.last().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.getByRole('link', { name: 'Claude Certified Developer, Foundations' })).toHaveAttribute('href', /credly\.com/);
+  await expect(page.locator('.quotes figcaption')).toHaveCount(6);
+  await expect(page.locator('.quotes figcaption', { hasText: 'traducido del inglés' })).toHaveCount(4);
+  await page.goto('/');
+  await expect(page.locator('.quotes figcaption', { hasText: 'translated from Spanish' })).toHaveCount(2);
+});
+
+test('loading: saved space keeps the button under the pointer', async ({ page }) => {
+  await page.goto('/');
+  const load = await demo(page, 'carbonweb', '.load');
+  await load.getByRole('button', { name: 'Load both pages' }).click();
+  const [without, saved] = [load.getByRole('region', { name: 'Without saved space' }), load.getByRole('region', { name: 'With saved space', exact: true })];
+  await expect(without.getByRole('status')).toContainText('no longer on the button');
+  await expect(without.getByRole('status')).not.toContainText('0.00');
+  await expect(saved.getByRole('status')).toContainText('0.00');
+  await expect(saved.getByRole('status')).toContainText('The button never moved');
+});
+
+test('rates: only rooms that keep every need replace the booking', async ({ page }) => {
+  await page.goto('/');
+  const rates = await demo(page, 'moonrate', '.rates');
+  const nights = rates.getByRole('slider', { name: 'Nights before check-in' });
+  await nights.fill('0');
+  await expect(rates.locator('[data-main]')).toContainText('$214');
+  await nights.fill('28');
+  await expect(rates.locator('[data-main]')).toContainText('$168');
+  await expect(rates.locator('.rates-log')).toContainText('no free cancellation');
+  await expect(rates.locator('.rates-log')).toContainText('it costs more than yours');
+  await nights.fill('10');
+  await expect(rates.locator('[data-main]')).toContainText('$171');
+  await rates.getByLabel('Sea view').check();
+  await expect(rates.locator('[data-main]')).toContainText('$203');
+});
+
+test('shop: a declined card moves nothing, and an approved one moves both sides', async ({ page }) => {
+  await page.goto('/');
+  const shop = await demo(page, 'mercandu', '.shop');
+  const mug = shop.locator('[data-item="1"]');
+  await shop.getByLabel('Price: Clay mug').fill('10');
+  await expect(mug).toContainText('$10.00');
+  await shop.getByRole('button', { name: 'Buy Clay mug' }).click();
+  await shop.getByRole('radio', { name: '3 payments' }).check();
+  await expect(shop.locator('.shop-parts')).toHaveText('One of $3.34 and 2 of $3.33');
+  const declines = shop.getByRole('switch', { name: 'The bank declines the card' });
+  await declines.check();
+  await shop.getByRole('button', { name: 'Pay $10.00' }).click();
+  await expect(shop.getByRole('alert')).toContainText('Nothing was charged');
+  await expect(mug).toContainText('1 left');
+  await declines.uncheck();
+  await shop.getByRole('button', { name: 'Pay $10.00' }).click();
+  await expect(shop.getByText('Paid. The seller has the order.')).toBeVisible();
+  await expect(mug).toContainText('Sold out');
+  await expect(mug.getByRole('button')).toBeDisabled();
+  await shop.getByRole('button', { name: 'Mark as shipped #1041' }).click();
+  await expect(shop.locator('.shop-orders')).toContainText('Shipped');
+});
+
+test('campaign: the words reach all three places, and typed HTML stays text', async ({ page }) => {
+  await page.goto('/');
+  const mail = await demo(page, 'doble', '.mail');
+  await mail.getByLabel('Title').fill('<img src=x onerror="window.hit=1"> Sale');
+  for (const place of ['.mail-view', '.mail-landing', '.mail-result']) await expect(mail.locator(place)).toContainText('<img src=x');
+  expect(await page.evaluate(() => (window as unknown as { hit?: number }).hit)).toBeUndefined();
+  await expect(mail.locator('.mail-view img')).toHaveCount(1);
+  await mail.getByRole('radio', { name: 'Images blocked' }).check();
+  await expect(mail.locator('.mail-view img')).toHaveCount(0);
+  await expect(mail.locator('.mail-view')).toContainText('A chart that goes up');
+  await mail.getByRole('radio', { name: 'An old desktop client' }).check();
+  await expect(mail.locator('.mail-view table').first()).toHaveCSS('border-top-left-radius', '0px');
+});
+
+test('plans: the button charges the chosen plan', async ({ page }) => {
+  await page.goto('/');
+  const plans = await demo(page, 'contrata', '.plans');
+  await plans.getByRole('radio', { name: /By the month/ }).check();
+  await plans.getByRole('button', { name: 'Pay RD$900' }).click();
+  await expect(plans.getByRole('status')).toContainText('renews in one month');
+  await plans.getByRole('button', { name: 'Change the plan' }).click();
+  await expect(plans.getByRole('button', { name: 'Pay RD$900' })).toBeVisible();
 });
 
 test('workbench: tokens change one version, props change both', async ({ page }) => {
@@ -310,17 +414,43 @@ test('corner R: it fills as cases go by, and each piece leads to its case', asyn
   const dock = page.getByRole('navigation', { name: 'Case studies' });
   await expect(dock).toBeInViewport({ ratio: 1 });
   await expect(dock.locator('[data-collected]')).toHaveCount(0);
+  const colors = await dock.locator('.dock-piece').evaluateAll((pieces) => pieces.map((piece) => getComputedStyle(piece).getPropertyValue('--piece')));
+  expect(new Set(colors).size).toBe(8);
 
-  await dock.getByRole('link', { name: '3. AlayaCare' }).click();
+  await dock.getByRole('link', { name: '5. AlayaCare' }).click();
   await expect(page).toHaveURL(/#alayacare$/);
   await expect(page.locator('#alayacare h2')).toBeInViewport({ ratio: 1 });
-  await expect(dock.locator('[data-collected]')).toHaveCount(2);
+  await expect(dock.locator('[data-collected]')).toHaveCount(4);
   await expect(dock.locator('[aria-current]')).toHaveAttribute('data-piece', 'stem');
   await expect(dock).toBeInViewport({ ratio: 1 });
 
-  await dock.getByRole('link', { name: '1. PCRecruiter' }).press('Enter');
-  await expect(page.locator('#pcrecruiter h2')).toBeInViewport({ ratio: 1 });
+  await dock.getByRole('link', { name: '1. CarbonWeb' }).press('Enter');
+  await expect(page.locator('#carbonweb h2')).toBeInViewport({ ratio: 1 });
   await expect(dock.locator('[data-collected]')).toHaveCount(0);
+});
+
+test('both R: the pieces stay apart, however the R is turned', async ({ page }) => {
+  const outlines = await page.evaluate((parts) => parts.map(({ path, apart }) => {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    element.setAttribute('d', path);
+    const step = element.getTotalLength() / 120;
+    return Array.from({ length: 120 }, (_, i) => element.getPointAtLength(i * step)).map(({ x, y }) => [x + apart[0], y + apart[1]] as const);
+  }), PARTS);
+  const turns = [DOCK_TURN, ...[-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => [R_TURN[0] + y * R_LEAN[0], R_TURN[1] + x * R_LEAN[1], R_TURN[2]] as const))];
+  for (const turn of turns) {
+    const rotation = new Euler(...turn);
+    const seen = outlines.map((outline) => outline.map(([x, y]) => new Vector3(x, -y, 0).applyEuler(rotation)));
+    // From the front, the side of a piece covers whatever lies between its front and its back.
+    const back = new Vector3(0, 0, DEPTH).applyEuler(rotation).setZ(0);
+    seen.forEach((one, i) => seen.slice(i + 1).forEach((other, j) => {
+      let gap = Infinity;
+      for (const a of one) for (const b of other) {
+        const between = a.clone().sub(b).setZ(0);
+        gap = Math.min(gap, between.addScaledVector(back, -Math.max(-1, Math.min(1, between.dot(back) / back.lengthSq()))).length());
+      }
+      expect(gap, `${PARTS[i]!.id} and ${PARTS[i + 1 + j]!.id} at ${turn}`).toBeGreaterThan(8);
+    }));
+  }
 });
 
 test('large R: clicking a piece leads to its case', async ({ page }) => {
@@ -332,8 +462,8 @@ test('large R: clicking a piece leads to its case', async ({ page }) => {
   await page.waitForTimeout(2500);
   // The stem is the lower left of the R.
   const box = (await page.locator('[data-stage="finale"]').boundingBox())!;
-  const unit = Math.min(box.width / 430, box.height / 580);
-  await page.mouse.click(box.x + box.width / 2 - 135 * unit, box.y + box.height / 2 + 160 * unit);
+  const unit = Math.min(box.width / (R_SIZE[0] + 58), box.height / (R_SIZE[1] + 68));
+  await page.mouse.click(box.x + box.width / 2 - 155 * unit, box.y + box.height / 2 + 180 * unit);
   await expect(page).toHaveURL(/#alayacare$/);
   await expect(page.locator('#alayacare h2')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.dock')).toBeVisible();
