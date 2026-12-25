@@ -195,6 +195,8 @@ test('profile: articles, certificates and translated recommendations', async ({ 
   await expect.poll(() => covers.last().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByRole('link', { name: 'Claude Certified Developer, Foundations' })).toHaveAttribute('href', /credly\.com/);
   await expect(page.locator('.quotes figcaption')).toHaveCount(6);
+  await expect(page.locator('#credicomer .quotes figcaption a')).toHaveText(['Josué Montano', 'Oscar Magaña', 'Elvis Gómez']);
+  await expect(page.locator('#pcrecruiter .quotes figcaption a')).toHaveText(['Amanda Morales Agüero', 'Gabriel Ungier', 'James Blair']);
   await expect(page.locator('.quotes figcaption', { hasText: 'traducido del inglés' })).toHaveCount(4);
   await page.goto('/');
   await expect(page.locator('.quotes figcaption', { hasText: 'translated from Spanish' })).toHaveCount(2);
@@ -210,6 +212,19 @@ test('decisions: four cases say what was considered and why, in both languages',
       // Nobody named a cost for AlayaCare, so the page does not show one.
       await expect(decision.locator('dt')).toHaveCount(slug === 'alayacare' ? 3 : 4);
     }
+  }
+});
+
+test('decisions and quotes: beside their title on a wide screen, below it on a phone', async ({ page }) => {
+  await page.goto('/es/');
+  const narrow = page.viewportSize()!.width < 760;
+  for (const block of await page.locator('.decision, .quotes').all()) {
+    const title = (await block.locator('h3').boundingBox())!;
+    const body = (await block.locator(':scope > :last-child').boundingBox())!;
+    if (narrow) {
+      expect(body.y).toBeGreaterThanOrEqual(title.y + title.height);
+      expect(body.x).toBeCloseTo(title.x, 0);
+    } else expect(body.x).toBeGreaterThanOrEqual(title.x + title.width);
   }
 });
 

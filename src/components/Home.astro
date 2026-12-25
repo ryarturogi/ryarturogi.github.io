@@ -4,6 +4,7 @@ import avatar from '../assets/avatar.png';
 import Base from '../layouts/Base.astro';
 import Bar from './Bar.astro';
 import Decision from './Decision.astro';
+import Quotes from './Quotes.astro';
 import Alayacare from '../cases/Alayacare.astro';
 import Carbonweb from '../cases/Carbonweb.astro';
 import Contrata from '../cases/Contrata.astro';
@@ -17,7 +18,7 @@ import { DOCK_AREAS, DOCK_VIEW, PARTS, type PartId } from '../scene/parts';
 import { cardBase, cardCss, cardHtml, scoped } from '../live/source';
 import { cases, jobs, links, seeCase, ui, type Lang } from '../i18n/content';
 import { coverOf, pageOf } from '../i18n/covers';
-import { articles, newsletter, quotes, relations, studies, type Article } from '../i18n/profile';
+import { articles, newsletter, studies, type Article } from '../i18n/profile';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -93,6 +94,7 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
           {/* The note is about the demos above it. The decision is not a recreation, so it comes after. */}
           <p class="case-note">{ui.recreation[lang]}</p>
           {item.decision && <Decision decision={item.decision} lang={lang} />}
+          <Quotes project={item.slug} lang={lang} />
         </section>
       ))}
     </div>
@@ -129,6 +131,7 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
         <Image src={avatar} alt={ui.portrait[lang]} width={220} height={220} densities={[1, 2]} class="portrait" />
         <h2 id="career-title">{ui.careerTitle[lang]}</h2>
         <p>{ui.careerIntro[lang]}</p>
+        <p><a href={`${links.linkedin}details/recommendations/`}>{ui.wordsMore[lang]}</a></p>
       </div>
       <div class="studies">
         <h3>{ui.studies[lang]}</h3>
@@ -146,19 +149,6 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
           </li>
         ))}
       </ol>
-    </section>
-
-    <section id="words" class="words" data-section="contact" style="--ground:var(--ground-contact);--ink:var(--ink-contact)" aria-labelledby="words-title">
-      <h2 id="words-title">{ui.wordsTitle[lang]}</h2>
-      <div class="quotes">
-        {quotes.map((quote) => (
-          <figure>
-            <blockquote><p>{quote.text[lang]}</p></blockquote>
-            <figcaption><a href={quote.url}>{quote.name}</a> {quote.job[lang]}, {relations[quote.relation][lang]}, {quote.year}{quote.original !== lang && ` (${ui.translated[lang]})`}</figcaption>
-          </figure>
-        ))}
-      </div>
-      <p class="words-more"><a href={`${links.linkedin}details/recommendations/`}>{ui.wordsMore[lang]}</a></p>
     </section>
   </main>
 

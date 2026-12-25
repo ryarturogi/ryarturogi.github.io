@@ -1,0 +1,22 @@
+---
+import { ui, type Lang } from '../i18n/content';
+import { quotes, relations } from '../i18n/profile';
+import type { CaseId } from '../live/palette';
+
+interface Props { project: CaseId; lang: Lang }
+const { project, lang } = Astro.props;
+const said = quotes.filter((quote) => quote.project === project);
+---
+{said.length > 0 && (
+  <div class="quotes">
+    <h3>{ui.wordsTitle[lang]}</h3>
+    <div>
+      {said.map((quote) => (
+        <figure>
+          <blockquote><p>{quote.text[lang]}</p></blockquote>
+          <figcaption><a href={quote.url}>{quote.name}</a>, {quote.job[lang]}, {relations[quote.relation][lang]}, {quote.year}{quote.original !== lang && ` (${ui.translated[lang]})`}</figcaption>
+        </figure>
+      ))}
+    </div>
+  </div>
+)}
