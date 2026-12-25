@@ -1,5 +1,11 @@
 ---
 published: 2026-10-09
+note:
+  written: 2026-12-25
+  text: "I hold the Claude Certified Developer, Foundations certificate, dated September 2026."
+  link:
+    label: "Claude Certified Developer, Foundations"
+    url: "https://www.credly.com/badges/be1f13ba-0b63-4787-8125-069a89e19d91/public_url"
 ---
 
 ## The PR that started this
