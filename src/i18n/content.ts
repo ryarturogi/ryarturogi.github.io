@@ -77,6 +77,14 @@ export const ui = {
 export const seeCase = { en: (company: string) => `See the ${company} case`, es: (company: string) => `Ver el caso de ${company}` } satisfies Record<Lang, (company: string) => string>;
 
 export interface Chapter { title: Text; text: Text }
+/** A technical decision, as Ricardo told it. The cost is left out when there was none to tell. */
+export interface Decision { title: Text; problem: Text; considered: Text; why: Text; cost?: Text }
+export const decisionLabels = {
+  problem: { en: 'The problem', es: 'El problema' },
+  considered: { en: 'What we considered', es: 'Qué consideramos' },
+  why: { en: 'Why we chose it', es: 'Por qué lo elegimos' },
+  cost: { en: 'What it cost', es: 'Qué costó' },
+};
 export interface Case {
   part: PartId;
   slug: CaseId;
@@ -95,6 +103,7 @@ export interface Case {
   context: Text;
   tools: string;
   chapters: Chapter[];
+  decision?: Decision;
 }
 
 export const cases: Case[] = [
@@ -125,6 +134,28 @@ export const cases: Case[] = [
         },
       },
     ],
+    decision: {
+      title: {
+        en: 'Why Astro on Cloudflare Workers',
+        es: 'Por qué Astro sobre Cloudflare Workers',
+      },
+      problem: {
+        en: 'Two brands, CarbonWeb and CarbonApps, needed one technical base.',
+        es: 'Dos marcas, CarbonWeb y CarbonApps, necesitaban una misma base técnica.',
+      },
+      considered: {
+        en: 'Staying on WordPress, with Breakdance and Elementor.',
+        es: 'Seguir en WordPress, con Breakdance y Elementor.',
+      },
+      why: {
+        en: 'I proposed Astro on Workers and the team agreed. Pages carry less JavaScript and are served close to the visitor. There is less to maintain, it costs less to run, and both brands build on the same pieces.',
+        es: 'Propuse Astro sobre Workers y el equipo estuvo de acuerdo. Las páginas llevan menos JavaScript y se sirven cerca de quien las visita. Hay menos que mantener, operarlo cuesta menos y las dos marcas construyen con las mismas piezas.',
+      },
+      cost: {
+        en: 'Editing is harder for people who don’t write code.',
+        es: 'Editar es más difícil para quien no programa.',
+      },
+    },
   },
   {
     part: 'crown',
@@ -187,6 +218,28 @@ export const cases: Case[] = [
         },
       },
     ],
+    decision: {
+      title: {
+        en: 'Why the difference lives in tokens',
+        es: 'Por qué la diferencia vive en los tokens',
+      },
+      problem: {
+        en: 'PCR9 and PCR10 needed the same components with a different look.',
+        es: 'PCR9 y PCR10 necesitaban los mismos componentes con otro estilo.',
+      },
+      considered: {
+        en: 'Two separate components, or one base component with CSS on top for each version.',
+        es: 'Dos componentes separados, o un componente base con CSS encima para cada versión.',
+      },
+      why: {
+        en: 'We decided it as a team. A fix reached both versions at once, the tokens matched what design delivered, and moving from PCR9 to PCR10 got easier. We were also too few to maintain two sets of components.',
+        es: 'Lo decidimos en equipo. Un arreglo llegaba a las dos versiones a la vez, los tokens correspondían con lo que entregaba diseño y era más fácil pasar de PCR9 a PCR10. Además, éramos pocos para mantener dos juegos de componentes.',
+      },
+      cost: {
+        en: 'Some differences were in behavior, and those don’t fit in a token. Every change had to be checked in both versions, and it took work to agree on the names of the tokens.',
+        es: 'Algunas diferencias eran de comportamiento, y esas no caben en un token. Había que revisar cada cambio en las dos versiones, y costó acordar los nombres de los tokens.',
+      },
+    },
   },
   {
     part: 'cap',
@@ -251,6 +304,24 @@ export const cases: Case[] = [
         },
       },
     ],
+    decision: {
+      title: {
+        en: 'Why the messaging runs on SendBird',
+        es: 'Por qué los mensajes van por SendBird',
+      },
+      problem: {
+        en: 'The conversational platform needed a chat inside the product.',
+        es: 'La plataforma conversacional necesitaba un chat dentro del producto.',
+      },
+      considered: {
+        en: 'SendBird’s UI Kit, which brings the chat’s interface already made.',
+        es: 'El UI Kit de SendBird, que trae hecha la interfaz del chat.',
+      },
+      why: {
+        en: 'We decided as a team to use SendBird’s SDK for the messages and our own components for the interface. We delivered sooner, reused the components, and could change the SDK later without redoing the interface.',
+        es: 'Decidimos en equipo usar el SDK de SendBird para los mensajes y componentes propios para la interfaz. Así entregamos antes, reutilizamos los componentes y podíamos cambiar el SDK más adelante sin rehacer la interfaz.',
+      },
+    },
   },
   {
     part: 'base',
@@ -323,6 +394,28 @@ export const cases: Case[] = [
         },
       },
     ],
+    decision: {
+      title: {
+        en: 'Why it left WordPress for Nuxt',
+        es: 'Por qué pasó de WordPress a Nuxt',
+      },
+      problem: {
+        en: 'The WordPress site was slow and worked badly on phones. It depended on plugins and was hard to extend.',
+        es: 'El sitio en WordPress era lento y funcionaba mal en el teléfono. Dependía de plugins y era difícil de ampliar.',
+      },
+      considered: {
+        en: 'Improving the WordPress site, or using Vue without Nuxt.',
+        es: 'Mejorar el sitio en WordPress, o usar Vue sin Nuxt.',
+      },
+      why: {
+        en: 'We decided it as a team. We already knew Vue, and with Nuxt Google received each page already rendered on the server. Pages were faster, and search, profiles and landing pages could share components.',
+        es: 'Lo decidimos en equipo. Ya sabíamos Vue, y con Nuxt Google recibía cada página ya armada en el servidor. Las páginas eran más rápidas, y la búsqueda, los perfiles y las landings podían compartir componentes.',
+      },
+      cost: {
+        en: 'We lost the WordPress editor and had to build tools of our own.',
+        es: 'Perdimos el editor de WordPress y tuvimos que construir herramientas propias.',
+      },
+    },
   },
   {
     part: 'foot',
