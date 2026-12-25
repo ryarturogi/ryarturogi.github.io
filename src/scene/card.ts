@@ -3,7 +3,7 @@ import { live } from '../live/card';
 import { mix } from '../live/palette';
 import { blockPolish, buildBlock, buildPart } from './geometry';
 import { createGlass, createShadow, type Backdrop } from './optics';
-import { LOGO_CENTER, PARTS } from './parts';
+import { LOGO, LOGO_CENTER } from './parts';
 
 /** How far the glass reaches past the printed card on every side. */
 const RIM = 9;
@@ -24,8 +24,8 @@ export function createCard(scene: THREE.Scene, studio: { sharp: THREE.CubeTextur
   const shadow = createShadow(block, glass, true);
   const mark = new THREE.Group();
   const metal = new THREE.MeshPhysicalMaterial({ envMap: studio.blurred, metalness: 1, roughness: 0.16, envMapIntensity: 1.1 });
-  for (const spec of PARTS) {
-    const part = buildPart(spec);
+  for (const path of LOGO) {
+    const part = buildPart(path);
     const mesh = new THREE.Mesh(part.geometry, metal);
     mesh.position.set(part.center.x - LOGO_CENTER[0], LOGO_CENTER[1] - part.center.y, 0);
     mark.add(mesh);

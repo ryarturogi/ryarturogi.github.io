@@ -2,13 +2,13 @@ import type { Lang } from '../i18n/content';
 
 /** What the title said before; the editor corrects it in front of the visitor. */
 export const OLD_TITLE = 'Front-End Engineer';
-export const TITLE = 'Product / AI Engineer';
+export const TITLE = 'Web Platform Engineer';
 
 const text = {
   en: {
     motto: 'Expert in TypeScript, React, TailwindCSS, Storybook, and Design Systems',
     story: 'My story',
-    first: '10+ years engineering web applications, from WordPress to design systems and AI tools.',
+    first: '10+ years engineering web applications, from WordPress to edge platforms and AI workflows.',
     second: 'I mentor developers and work with global teams, in multinational companies and in startups.',
     skills: 'Skills',
     web: 'Web Development:',
@@ -18,7 +18,7 @@ const text = {
   es: {
     motto: 'Experto en TypeScript, React, TailwindCSS, Storybook y Design Systems',
     story: 'Mi historia',
-    first: 'Más de 10 años construyendo aplicaciones web, de WordPress a design systems y herramientas de IA.',
+    first: 'Más de 10 años construyendo aplicaciones web, de WordPress a plataformas edge y flujos con IA.',
     second: 'Soy mentor de developers y trabajo con equipos globales, en multinacionales y en startups.',
     skills: 'Habilidades',
     web: 'Desarrollo web:',
@@ -59,7 +59,7 @@ export function cardHtml(lang: Lang): string {
 
     <section class="skills">
       <h3>${t.skills}</h3>
-      <p><strong>${t.web}</strong> React, Next.js, Vue.js, Nuxt.js, Node.js, TailwindCSS, Figma, Vite</p>
+      <p><strong>${t.web}</strong> Astro, Cloudflare Workers, React, Next.js, Vue.js, Nuxt.js, Node.js</p>
       <p><strong>${t.data}</strong> MongoDB, MySQL, PostgreSQL, GraphQL, Supabase</p>
     </section>
   </div>

@@ -3,19 +3,32 @@ import { Image } from 'astro:assets';
 import avatar from '../assets/avatar.png';
 import Base from '../layouts/Base.astro';
 import Alayacare from '../cases/Alayacare.astro';
+import Carbonweb from '../cases/Carbonweb.astro';
 import Contrata from '../cases/Contrata.astro';
 import Credicomer from '../cases/Credicomer.astro';
+import Doble from '../cases/Doble.astro';
+import Mercandu from '../cases/Mercandu.astro';
+import Moonrate from '../cases/Moonrate.astro';
 import Pcrecruiter from '../cases/Pcrecruiter.astro';
-import { worldVars } from '../live/palette';
-import { DOCK_AREAS, PARTS } from '../scene/parts';
+import { WORLDS, worldVars } from '../live/palette';
+import { DOCK_AREAS, DOCK_VIEW, LOGO, PARTS, type PartId } from '../scene/parts';
 import { cardBase, cardCss, cardHtml, scoped } from '../live/source';
-import { cases, jobs, links, repos, ui, type Lang } from '../i18n/content';
+import { cases, jobs, links, seeCase, ui, type Lang } from '../i18n/content';
+import { articles, newsletter, quotes, relations, studies, type Article } from '../i18n/profile';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const cvUrl = `/cv/ricardo-guillen-cv-${lang}.pdf`;
 const otherUrl = lang === 'en' ? '/es/' : '/';
 const otherLang = lang === 'en' ? 'es' : 'en';
+const pieceOf = (id: PartId) => PARTS.find((part) => part.id === id)!;
+const front = articles.filter((article) => article.text);
+const editions = articles.filter((article) => article.cover && !article.text);
+const earlier = articles.filter((article) => !article.cover);
+const covers = import.meta.glob<{ default: ImageMetadata }>('../assets/covers/*.webp', { eager: true });
+const coverOf = (article: Article) => covers[`../assets/covers/${article.cover}.webp`]!.default;
+const month = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}-01`))}, ${minutes} ${ui.minutes[lang]}`;
 ---
 <Base lang={lang}>
   <a class="skip" href="#work">{ui.skip[lang]}</a>
@@ -24,12 +37,12 @@ const otherLang = lang === 'en' ? 'es' : 'en';
   <header class="hero" data-section="hero" style="--ground:var(--ground-hero);--ink:var(--ink-hero)">
     <div class="hero-bar">
       <a class="brand" href={lang === 'en' ? '/' : '/es/'}>
-        <svg viewBox="0 0 377 512" aria-hidden="true">{PARTS.map((part) => <path d={part.path} />)}</svg>
+        <svg viewBox="0 0 377 512" aria-hidden="true">{LOGO.map((path) => <path d={path} />)}</svg>
         Ricardo Guillen
       </a>
       <nav aria-label={ui.nav[lang]}>
         <a href="#work">{ui.work[lang]}</a>
-        <a href="#open">{ui.open[lang]}</a>
+        <a href="#writing">{ui.writing[lang]}</a>
         <a href="#career">{ui.career[lang]}</a>
         <a href={otherUrl} hreflang={otherLang} lang={otherLang}>{ui.other[lang]}</a>
       </nav>
@@ -67,12 +80,12 @@ const otherLang = lang === 'en' ? 'es' : 'en';
 
   <nav class="dock" data-dock data-solid aria-label={ui.pieces[lang]}>
     <canvas aria-hidden="true"></canvas>
-    <svg viewBox="-94 -90 536 692">
-      {cases.map((item) => (
-        <a href={`#${item.slug}`} data-piece={item.part} aria-label={`${item.number}. ${item.company}`}>
+    <svg viewBox={DOCK_VIEW.join(' ')}>
+      {cases.map((item, i) => (
+        <a href={`#${item.slug}`} data-piece={item.part} aria-label={`${i + 1}. ${item.company}`}>
           <title>{item.company}</title>
           <path class="dock-hit" d={DOCK_AREAS[item.part]} />
-          <path class="dock-piece" d={PARTS.find((part) => part.id === item.part)!.path} />
+          <path class="dock-piece" style={`--piece:${WORLDS[item.slug].glass}`} d={pieceOf(item.part).path} transform={`translate(${pieceOf(item.part).apart.join(' ')})`} />
         </a>
       ))}
     </svg>
@@ -82,6 +95,10 @@ const otherLang = lang === 'en' ? 'es' : 'en';
     <div id="work">
       {cases.map((item) => (
         <section id={item.slug} class={`case ${item.slug}`} data-section={item.slug} style={worldVars(item.slug)} aria-labelledby={`${item.slug}-title`}>
+          {item.slug === 'carbonweb' && <Carbonweb item={item} lang={lang} />}
+          {item.slug === 'moonrate' && <Moonrate item={item} lang={lang} />}
+          {item.slug === 'mercandu' && <Mercandu item={item} lang={lang} />}
+          {item.slug === 'doble' && <Doble item={item} lang={lang} />}
           {item.slug === 'pcrecruiter' && <Pcrecruiter item={item} lang={lang} />}
           {item.slug === 'credicomer' && <Credicomer item={item} lang={lang} />}
           {item.slug === 'alayacare' && <Alayacare item={item} lang={lang} />}
@@ -91,29 +108,68 @@ const otherLang = lang === 'en' ? 'es' : 'en';
       ))}
     </div>
 
-    <section id="open" class="open" data-section="open" style="--ground:var(--ground-open);--ink:var(--ink-open)" aria-labelledby="open-title">
-      <h2 id="open-title">{ui.openTitle[lang]}</h2>
-      <ul>
-        {repos.map((repo) => (
-          <li><a href={repo.url}><strong>{repo.name}</strong><span>{repo.text[lang]}</span></a></li>
+    <section id="writing" class="writing" data-section="light" style="--ground:var(--ground-light);--ink:var(--ink-light)" aria-labelledby="writing-title">
+      <h2 id="writing-title">{ui.writingTitle[lang]}</h2>
+      <div class="writing-intro">
+        <p>{ui.writingIntro[lang]}</p>
+        <a class="button" href={newsletter.url}>{ui.subscribe[lang]}</a>
+      </div>
+      <div class="front">
+        {front.map((article) => (
+          <article>
+            <Image src={coverOf(article)} alt="" widths={[400, 640, 960, 1279]} sizes="(max-width: 760px) 92vw, (max-width: 1080px) 92vw, 45vw" />
+            <h3 lang="en"><a href={article.url}>{article.title}</a></h3>
+            <p>{article.text![lang]}</p>
+            <p class="byline">{byline(article)}</p>
+          </article>
         ))}
+      </div>
+      <ul class="articles editions">
+        {editions.map((article) => <li><Image src={coverOf(article)} alt="" width={176} height={99} densities={[1, 2]} /><a href={article.url} lang="en">{article.title}</a><span class="byline">{byline(article)}</span></li>)}
       </ul>
+      <details class="earlier">
+        <summary>{earlier.length} {ui.earlier[lang]}</summary>
+        <ul class="articles">
+          {earlier.map((article) => <li><a href={article.url} lang="en">{article.title}</a><span class="byline">{byline(article)}</span></li>)}
+        </ul>
+      </details>
     </section>
 
-    <section id="career" class="career" data-section="open" style="--ground:var(--ground-open);--ink:var(--ink-open)" aria-labelledby="career-title">
+    <section id="career" class="career" data-section="light" style="--ground:var(--ground-light);--ink:var(--ink-light)" aria-labelledby="career-title">
       <div class="career-lead">
         <Image src={avatar} alt={ui.portrait[lang]} width={220} height={220} densities={[1, 2]} class="portrait" />
         <h2 id="career-title">{ui.careerTitle[lang]}</h2>
         <p>{ui.careerIntro[lang]}</p>
       </div>
+      <div class="studies">
+        <h3>{ui.studies[lang]}</h3>
+        <ul>
+          {studies.map(({ name, by, url }) => <li>{url ? <a href={url}>{name[lang]}</a> : <strong>{name[lang]}</strong>}<span>{by[lang]}</span></li>)}
+        </ul>
+      </div>
       <ol>
         {jobs.map((job) => (
           <li>
             <span class="career-when">{job.when[lang]}</span>
-            <div><h3>{job.company}</h3><p>{job.role}. {job.text[lang]}</p></div>
+            <div><h3>{job.company}</h3><p>{job.role}. {job.text[lang]}</p>
+              <p class="career-cases">{job.cases.map((slug) => <a href={`#${slug}`}>{seeCase[lang](cases.find((item) => item.slug === slug)!.company)}</a>)}</p>
+            </div>
           </li>
         ))}
       </ol>
+    </section>
+
+    <section id="words" class="words" data-section="contact" style="--ground:var(--ground-contact);--ink:var(--ink-contact)" aria-labelledby="words-title">
+      <h2 id="words-title">{ui.wordsTitle[lang]}</h2>
+      <div class="quotes">
+        {quotes.map((quote) => (
+          <figure>
+            <blockquote><p>{quote.text[lang]}</p></blockquote>
+            <figcaption><a href={quote.url}>{quote.name}</a> {quote.job[lang]}, {relations[quote.relation][lang]}, {quote.year}{quote.original !== lang && ` (${ui.translated[lang]})`}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <p class="words-more"><a href={`${links.linkedin}details/recommendations/`}>{ui.wordsMore[lang]}</a></p>
     </section>
   </main>
 
@@ -140,6 +196,16 @@ const otherLang = lang === 'en' ? 'es' : 'en';
 
 <script>
   import '../scene/boot';
+
+  // A link followed while the page still glides can leave it standing short of the section: Chrome changes the address and drops the scroll.
+  let target: Element | null = null;
+  addEventListener('hashchange', () => { target = document.getElementById(location.hash.slice(1)); });
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, () => { target = null; }, { capture: true, passive: true });
+  addEventListener('scrollend', () => {
+    const goal = target;
+    target = null;
+    if (goal && Math.abs(goal.getBoundingClientRect().top) > innerHeight / 2) goal.scrollIntoView();
+  });
 
   // The corner R: a piece counts as collected once its case is behind the reader.
   const pieces = [...document.querySelectorAll<SVGAElement>('[data-piece]')].map((link) => ({ link, section: document.querySelector(link.getAttribute('href')!)! }));

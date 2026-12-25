@@ -12,9 +12,9 @@ const { item, lang, logo, height } = Astro.props;
   <h2 id={`${item.slug}-title`}><span>{item.title[lang]}</span></h2>
   <div class="case-text">
     <p>{item.context[lang]} {item.body[lang]}</p>
-    <p class="case-role">{item.role[lang]}. {ui.builtWith[lang]} {item.tools}.</p>
+    <p class="case-role">{item.role[lang]}. {(item.current ? ui.buildingWith : ui.builtWith)[lang]} {item.tools}.</p>
     <p class="case-links">
-      <a href={item.site}>{new URL(item.site).hostname.replace('www.', '')}</a>
+      <a href={item.site}>{item.siteLabel?.[lang] ?? new URL(item.site).hostname.replace('www.', '')}</a>
       {item.sources.map((source) => <a href={source.url}>{source.label[lang]}</a>)}
     </p>
   </div>
