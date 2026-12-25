@@ -97,7 +97,7 @@ const VERTEX = /* glsl */ `
 const FRAGMENT = /* glsl */ `
   varying vec3 vSpot; varying vec3 vEye;
   uniform mat4 modelMatrix; uniform mat4 projectionMatrix;
-  uniform samplerCube uStudio; uniform vec3 uTint; uniform float uReach; uniform float uWhite; uniform vec3 uSun; uniform int uLooks;
+  uniform samplerCube uStudio; uniform vec3 uTint; uniform float uReach; uniform float uWhite; uniform float uClear; uniform vec3 uSun; uniform int uLooks;
   #ifdef BLOCK
     uniform vec4 uPrint; uniform vec3 uPrintTop; uniform vec3 uPrintBottom; // half width, half height, corner radius, z
   #endif
@@ -202,6 +202,12 @@ const FRAGMENT = /* glsl */ `
     toWorld = mat3(normalize(modelMatrix[0].xyz), normalize(modelMatrix[1].xyz), normalize(modelMatrix[2].xyz));
     // Edges inside the glass are finer than a pixel, so each pixel looks in several places.
     vec3 across = dFdx(vSpot), along = dFdy(vSpot), color = vec3(0.);
+    // A piece that opens into the page clears from its middle, and its polished rim goes last.
+    float clear = 0.;
+    #ifndef BLOCK
+      clear = smoothstep(0., 1., uClear * 2. - smoothstep(-26., -1., flatDistance(vSpot.xy)));
+      if (clear > .995) { gl_FragColor = vec4(0.); return; }
+    #endif
     for (int i = 0; i < uLooks; i++) {
       vec2 at = uLooks == 1 ? vec2(0.) : fract(vec2(float(i) * .7548777 + .37, float(i) * .5698403 + .16)) - .5;
       color += trace(vSpot + across * at.x + along * at.y);
@@ -209,6 +215,7 @@ const FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(color / float(uLooks), 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    gl_FragColor *= 1. - clear;
   }`;
 
 export interface GlassUniforms {
@@ -217,6 +224,8 @@ export interface GlassUniforms {
   uReach: { value: number };
   /** 1 when the paper behind lights the glass in white, which shows the tint as it is; 0 when in the paper's own color. */
   uWhite: { value: number };
+  /** 0 is glass, 1 is an open window onto the page under the canvas. */
+  uClear: { value: number };
   /** A small sheet of this color with its own lamp, instead of the page's backdrop, when alpha is 1. */
   uPlain: { value: THREE.Vector4 };
   uBlock: { value: THREE.Vector4 };
@@ -235,6 +244,8 @@ export const SUN = new THREE.Vector3(-0.42, 0.56, 1).normalize();
 export interface Outline {
   texture: THREE.Texture;
   frame: THREE.Vector4;
+  /** The point farthest from every edge, and how far that is: where a reader fits through. */
+  heart: { at: THREE.Vector2; room: number };
 }
 
 /** Distance to the outline, inside negative, in a texture small enough to build while the page loads. */
@@ -246,6 +257,7 @@ export function measureOutline(outline: THREE.Vector2[]): Outline {
   const w = Math.ceil(size.x / step);
   const h = Math.ceil(size.y / step);
   const data = new Uint16Array(w * h);
+  const heart = { at: new THREE.Vector2(), room: 0 };
   for (let j = 0; j < h; j++) {
     for (let i = 0; i < w; i++) {
       const x = box.min.x + (i + 0.5) * step;
@@ -263,13 +275,18 @@ export function measureOutline(outline: THREE.Vector2[]): Outline {
         near = Math.min(near, (wx - ex * t) ** 2 + (wy - ey * t) ** 2);
         if (a.y > y !== b.y > y && x < (ex * (y - a.y)) / ey + a.x) sign = -sign;
       }
-      data[j * w + i] = THREE.DataUtils.toHalfFloat(sign * Math.sqrt(near));
+      const distance = sign * Math.sqrt(near);
+      if (-distance > heart.room) {
+        heart.room = -distance;
+        heart.at.set(x, y);
+      }
+      data[j * w + i] = THREE.DataUtils.toHalfFloat(distance);
     }
   }
   const texture = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.HalfFloatType);
   texture.minFilter = texture.magFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
-  return { texture, frame: new THREE.Vector4(box.min.x, box.min.y, w * step, h * step) };
+  return { texture, frame: new THREE.Vector4(box.min.x, box.min.y, w * step, h * step), heart };
 }
 
 export const looks = { value: 4 };
@@ -288,6 +305,7 @@ export function createGlass(studio: THREE.CubeTexture, backdrop: Backdrop, outli
       uTint: { value: new THREE.Color() },
       uReach: { value: DEPTH },
       uWhite: { value: 0 },
+      uClear: { value: 0 },
       uPlain: { value: new THREE.Vector4(0, 0, 0, 0) },
       uBlock: { value: new THREE.Vector4() },
       uPrint: { value: new THREE.Vector4() },

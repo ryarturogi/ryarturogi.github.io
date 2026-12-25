@@ -46,15 +46,3 @@ export const PARTS: PartSpec[] = [
   { id: 'leg', path: 'M269.91 309.57L311.4 372L259.7 406.3L204.54 323.36C227.67 322.96 249.74 318.09 269.91 309.57z', apart: [0, 41], rest: [-0.4, -0.66, 0.2] },
   { id: 'foot', path: 'M315.3 377.9L372.26 463.78C381.73 478.05 377.83 497.35 363.57 506.82C358.46 510.21 352.53 512 346.44 512C335.99 512 326.3 506.81 320.53 498.12L263.6 412.2z', apart: [6, 50], rest: [-0.36, 0.62, 0.24] },
 ];
-
-/** Click areas of the corner R. Together they fill its tile, because most pieces alone are too thin to press. */
-export const DOCK_AREAS: Record<PartId, string> = {
-  arm: 'M-95 -89H165V82H-95z',
-  crown: 'M165 -89H478V163H165z',
-  bend: 'M165 163H478V338H165z',
-  cap: 'M-95 82H165V246H-95z',
-  base: 'M-95 246H165V345H-95z',
-  stem: 'M-95 345H186V651H-95z',
-  leg: 'M165 338H478V437H186V345H165z',
-  foot: 'M186 437H478V651H186z',
-};

@@ -486,25 +486,125 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   });
 }
 
-test('corner R: it fills as cases go by, and each piece leads to its case', async ({ page }) => {
-  await page.goto('/');
+const corner = (page: Page) => page.getByRole('button', { name: 'Open the menu' });
+const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' });
+const ready = async (page: Page, path = '/') => {
+  await page.goto(path);
   await page.waitForSelector('html.gl, html:not(.has-gl)');
-  const dock = page.getByRole('navigation', { name: 'Case studies' });
+};
+const headingOf = (page: Page, slug: string) => page.locator(`#${slug} h2`).first();
+
+test('corner R: it fills as cases go by, and says where the reader is', async ({ page }) => {
+  await ready(page);
+  const dock = page.locator('.dock');
   await expect(dock).toBeInViewport({ ratio: 1 });
+  await expect(dock).toHaveAccessibleName('Open the menu: Menu');
   await expect(dock.locator('[data-collected]')).toHaveCount(0);
   const colors = await dock.locator('.dock-piece').evaluateAll((pieces) => pieces.map((piece) => getComputedStyle(piece).getPropertyValue('--piece')));
   expect(new Set(colors).size).toBe(8);
 
-  await dock.getByRole('link', { name: '5. AlayaCare' }).click();
-  await expect(page).toHaveURL(/#alayacare$/);
-  await expect(page.locator('#alayacare h2')).toBeInViewport({ ratio: 1 });
+  await page.locator('#alayacare').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }));
+  await expect(dock).toHaveAccessibleName('Open the menu: AlayaCare');
   await expect(dock.locator('[data-collected]')).toHaveCount(4);
-  await expect(dock.locator('[aria-current]')).toHaveAttribute('data-piece', 'stem');
+  await expect(dock.locator('[data-here]')).toHaveAttribute('data-piece', 'stem');
   await expect(dock).toBeInViewport({ ratio: 1 });
+});
 
-  await dock.getByRole('link', { name: '1. CarbonWeb' }).press('Enter');
-  await expect(page.locator('#carbonweb h2')).toBeInViewport({ ratio: 1 });
-  await expect(dock.locator('[data-collected]')).toHaveCount(0);
+test('menu: a name leads to its case, and the page is free again', async ({ page }) => {
+  await ready(page);
+  await corner(page).click();
+  await expect(menu(page).getByRole('listitem').getByRole('link')).toHaveCount(12);
+  await menu(page).getByRole('link', { name: 'AlayaCare' }).click();
+  await expect(menu(page)).toBeHidden();
+  await expect(page).toHaveURL(/#alayacare$/);
+  await expect(headingOf(page, 'alayacare')).toBeInViewport({ ratio: 1 });
+  await expect(headingOf(page, 'alayacare')).toBeFocused();
+  await expect(page.locator('html')).not.toHaveClass(/map-open/);
+
+  await corner(page).click();
+  await expect(menu(page).locator('[aria-current]')).toHaveAttribute('href', '#alayacare');
+  await menu(page).getByRole('link', { name: 'Writing' }).click();
+  await expect(menu(page)).toBeHidden();
+  await expect(page.locator('#writing-title')).toBeInViewport({ ratio: 1 });
+
+  await page.goBack();
+  await expect(headingOf(page, 'alayacare')).toBeInViewport({ ratio: 1 });
+});
+
+test('menu: a piece of the R leads to its case', async ({ page }) => {
+  await ready(page);
+  await corner(page).click();
+  const stage = page.locator('.map-stage');
+  await expect(stage).toBeVisible();
+  await page.waitForTimeout(2200);
+  // The stem is the lower left of the R, with a GPU and without one.
+  const box = (await stage.boundingBox())!;
+  const unit = Math.min(box.width / (R_SIZE[0] * 1.13 + 110), box.height / (R_SIZE[1] * 1.13 + 130));
+  await page.mouse.click(box.x + box.width / 2 - 165 * unit, box.y + box.height / 2 + 200 * unit);
+  await expect(menu(page)).toBeHidden();
+  await expect(page).toHaveURL(/#alayacare$/);
+  await expect(headingOf(page, 'alayacare')).toBeInViewport({ ratio: 1 });
+});
+
+test('menu: it works from the keyboard, and Escape gives the page back', async ({ page }) => {
+  await ready(page);
+  await corner(page).focus();
+  await page.keyboard.press('Enter');
+  const links = menu(page).getByRole('link');
+  await expect(links.filter({ hasText: 'Start' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(links.filter({ hasText: 'Writing' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu(page)).toBeHidden();
+  await expect(corner(page)).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+
+  await page.keyboard.press('Enter');
+  await links.filter({ hasText: 'AlayaCare' }).focus();
+  await expect(menu(page).locator('.map-cases [data-active]')).toHaveAttribute('href', '#alayacare');
+  await page.keyboard.press('Enter');
+  await expect(menu(page)).toBeHidden();
+  await expect(headingOf(page, 'alayacare')).toBeInViewport({ ratio: 1 });
+});
+
+for (const [name, scene] of [['with less motion', true], ['without WebGL', false]] as const) {
+  test(`menu: complete and accessible ${name}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    if (!scene) await page.addInitScript(() => delete (window as { WebGL2RenderingContext?: unknown }).WebGL2RenderingContext);
+    await ready(page, '/es/');
+    await page.getByRole('button', { name: 'Abrir el menú' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Menú' });
+    await expect(dialog.getByRole('link', { name: 'Credicomer' })).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button', { name: 'Cerrar' })).toBeInViewport({ ratio: 1 });
+    expect(await dialog.evaluate((element) => element.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+    const axe = new AxeBuilder({ page }).include('.map');
+    if (await page.locator('html.gl').count()) axe.disableRules('color-contrast');
+    expect((await axe.analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+    await dialog.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'Abrir el menú' }).click();
+    await dialog.getByRole('link', { name: 'Escríbeme' }).click();
+    await expect(page.locator('#contact h2')).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test('menu: opened before the scene arrives, it takes the scene in', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/stage\.[^/]*js/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/');
+  await corner(page).click();
+  await expect(menu(page)).toBeVisible();
+  release();
+  await page.waitForSelector('html.gl, html:not(.has-gl)');
+  test.skip((await page.locator('html.gl').count()) === 0, 'Needs a GPU');
+  await expect(page.locator('html')).toHaveClass(/map-open/);
+  await menu(page).getByRole('button', { name: 'Close' }).click();
+  await expect(menu(page)).toBeHidden();
+  await expect(page.locator('html')).not.toHaveClass(/map-open/);
 });
 
 test('both R: the pieces stay apart, however the R is turned', async ({ page }) => {

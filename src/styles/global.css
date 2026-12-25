@@ -46,20 +46,85 @@ canvas[data-scene] { position: fixed; inset: 0; width: 100%; height: 100vh; z-in
 .can-grab { cursor: grab; }
 .is-grabbing, .is-grabbing * { cursor: grabbing !important; user-select: none; }
 
-/* The R in the corner: one place per case study, filled as the reader passes it */
+/* The R in the corner: one place per case study, filled as the reader passes it. It is also the menu. */
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-.dock { position: fixed; z-index: 5; right: clamp(.75rem, 1.6vw, 1.75rem); bottom: clamp(.75rem, 1.6vw, 1.75rem); width: 6.6rem; aspect-ratio: 573 / 740; border-radius: 1.5rem; background: var(--ground-contact); box-shadow: 0 0 0 1px color-mix(in srgb, var(--from) 38%, var(--ground-contact)), 0 1px 2px color-mix(in srgb, var(--deep) 30%, transparent), 0 18px 36px -12px color-mix(in srgb, var(--deep) 55%, transparent); transition: opacity .35s, visibility .35s; }
-.dock canvas, .dock svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+canvas[data-still] { position: fixed; inset: 0; width: 100%; height: 100vh; z-index: -1; display: none; pointer-events: none; }
+.map-open canvas[data-still] { display: block; }
+.map-open canvas[data-scene] { z-index: 6; }
+[tabindex='-1']:focus { outline: none; }
+.dock { position: fixed; z-index: 5; right: clamp(.75rem, 1.6vw, 1.75rem); bottom: clamp(.75rem, 1.6vw, 1.75rem); width: 6.6rem; padding: 0; border: 0; border-radius: 1.5rem; background: var(--ground-contact); color: var(--ink-contact); cursor: pointer; box-shadow: 0 0 0 1px color-mix(in srgb, var(--from) 38%, var(--ground-contact)), 0 1px 2px color-mix(in srgb, var(--deep) 30%, transparent), 0 18px 36px -12px color-mix(in srgb, var(--deep) 55%, transparent); transition: opacity .35s, visibility .35s, translate .5s var(--out), box-shadow .5s var(--out); }
+.dock-r { display: block; position: relative; aspect-ratio: 573 / 740; }
+.dock-r > * { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 1.5rem 1.5rem 0 0; }
 .dock canvas { display: none; } .gl .dock canvas { display: block; }
-.dock a { cursor: pointer; outline: none; }
-.dock-hit { fill: transparent; }
+.dock-r canvas { mask-image: linear-gradient(#000 82%, transparent); }
+.dock-name { display: block; padding: .3rem .2rem .6rem; font-size: .84rem; font-weight: 650; line-height: 1.2; }
 .dock-piece { fill: color-mix(in srgb, var(--piece) 30%, transparent); transition: fill .4s; }
-.dock a[data-collected] .dock-piece, .dock a:hover .dock-piece { fill: var(--piece); }
-.gl .dock a .dock-piece { fill: transparent; }
-.dock a[aria-current] .dock-piece { stroke: var(--piece); stroke-width: 9; }
-.dock a:focus-visible .dock-piece { stroke: #fff; stroke-width: 20; }
+.dock-piece[data-collected], .dock:is(:hover, :focus-visible) .dock-piece { fill: var(--piece); }
+.gl .dock .dock-piece { fill: transparent; }
+.dock-piece[data-here] { stroke: var(--piece); stroke-width: 9; }
+.dock:focus-visible { outline: 3px solid var(--ink-contact); outline-offset: 3px; box-shadow: 0 0 0 9px var(--ground-contact); }
+@media (hover: hover) { .dock:hover { translate: 0 -.3rem; box-shadow: 0 0 0 1px color-mix(in srgb, var(--from) 70%, var(--ground-contact)), 0 2px 4px color-mix(in srgb, var(--deep) 30%, transparent), 0 28px 44px -14px color-mix(in srgb, var(--deep) 65%, transparent); } }
 /* The pieces have left for the last section, where they form the large R. */
 .dock[data-away] { opacity: 0; visibility: hidden; }
+
+/* The menu: the R again, as large as the screen. With a GPU its pieces are drawn on the canvas under this dialog. */
+.map { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden auto; overscroll-behavior: contain; background: var(--ground-contact); color: var(--ink-contact); --quiet: color-mix(in oklab, var(--ink-contact) 74%, var(--ground-contact)); }
+.map::backdrop { background: none; }
+.gl .map { background: none; }
+.map[open] { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.map-stage { position: sticky; top: 0; height: 100dvh; padding: 4vh 0; }
+.map-stage svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.gl .map-stage svg { display: none; }
+.map-stage path { fill: var(--piece); cursor: pointer; transition: opacity .3s; }
+.map[data-choosing] .map-stage path:not([data-active]) { opacity: .28; }
+.map nav { display: flex; flex-direction: column; justify-content: center; padding: 3rem var(--gutter) 3rem 0; }
+.map-cases { position: relative; padding-bottom: 5.4rem; }
+.map-cases a { display: block; width: fit-content; padding: .1em 0; font-family: var(--display); font-weight: 640; font-size: clamp(1.5rem, min(2.9vw, 5.1vh), 3.1rem); line-height: 1.24; letter-spacing: -.04em; text-decoration: none; transition: color .3s; }
+.map-name { display: inline-block; transition: translate .45s var(--out); }
+.map-cases a[data-active] { color: color-mix(in oklab, var(--piece) 55%, #fff); }
+.map-cases a[data-active] .map-name { translate: .6rem 0; }
+.map[data-choosing] .map-cases a:not([data-active]) { color: var(--quiet); }
+.map-cases a[aria-current] .map-name::after { content: ''; display: inline-block; width: .3em; height: .3em; margin-left: .35em; border-radius: 50%; background: var(--piece); vertical-align: .18em; }
+.map-about, .map-hint { position: absolute; left: 0; right: 0; bottom: 0; height: 4.2rem; max-width: 34ch; font: 500 1.12rem/1.45 'Montserrat Variable', 'Helvetica Neue', Arial, sans-serif; letter-spacing: 0; color: var(--ink-contact); transition: opacity .25s; }
+.map-about { opacity: 0; pointer-events: none; }
+a[data-active] .map-about { opacity: 1; }
+.map[data-choosing] .map-hint { opacity: 0; }
+.map-more { display: flex; flex-wrap: wrap; gap: .2rem 1.7rem; margin-top: 1.4rem; }
+.map-more a { display: block; padding: .65rem 0; font-weight: 600; text-decoration: none; }
+.map-more a:is(:hover, [aria-current]) { text-decoration: underline; text-decoration-thickness: 2px; }
+.map :focus-visible { outline-color: var(--ink-contact); }
+.map-close { position: fixed; right: clamp(.75rem, 1.6vw, 1.75rem); bottom: clamp(.75rem, 1.6vw, 1.75rem); min-width: 6.6rem; min-height: 3rem; padding: .5rem 1.2rem; border: 0; border-radius: var(--round); background: var(--ink-contact); color: var(--ground-contact); font-weight: 650; cursor: pointer; }
+.map-close:hover { background: var(--from); color: var(--on-from); }
+.map-line { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+.gl .map[data-choosing] .map-line { display: block; }
+.map-line path { fill: none; stroke: var(--ink-contact); stroke-width: 1.5; stroke-dasharray: 1; }
+.map-line circle { fill: var(--ink-contact); }
+/* The words come in once the R has left its corner, and go before it does. */
+.map nav, .map-close { transition: opacity .3s; }
+.gl .map:is([data-state='closing'], [data-state='leaving']) :is(nav, .map-close) { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .map[data-state='open'] :is(.map-cases li, .map-more, .map-close) { animation: map-in .8s var(--out) backwards; animation-delay: calc(.55s + var(--turn, 9) * .045s); }
+  .map-cases li:nth-child(1) { --turn: 0; } .map-cases li:nth-child(2) { --turn: 1; } .map-cases li:nth-child(3) { --turn: 2; } .map-cases li:nth-child(4) { --turn: 3; }
+  .map-cases li:nth-child(5) { --turn: 4; } .map-cases li:nth-child(6) { --turn: 5; } .map-cases li:nth-child(7) { --turn: 6; } .map-cases li:nth-child(8) { --turn: 7; }
+  html:not(.gl) .map[open] { animation: map-grow .7s var(--out); }
+}
+/* Taller than wide: the R above, the names below in two columns. */
+@media (max-width: 760px), (max-aspect-ratio: 1) {
+  .map[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(15rem, 1fr) auto; }
+  .map-stage { position: static; min-height: 0; height: 100%; padding: 1.2rem 0 0; }
+  .map nav { padding: .5rem var(--gutter) 5rem; }
+  .map-cases { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(4, auto); gap: 0 1rem; padding: 0; }
+  .map-cases a { padding: .62rem 0; font-size: clamp(1rem, 4.7vw, 2.1rem); }
+  .map-about, .map-hint, .gl .map[data-choosing] .map-line { display: none; }
+  .map-more { gap: 0 .8rem; margin-top: .5rem; justify-content: space-between; font-size: .97rem; } .map-more a { padding: .7rem 0; }
+}
+/* A phone on its side. */
+@media (max-height: 30rem) and (min-aspect-ratio: 1) {
+  .map nav { padding-block: .5rem; } .map-cases { padding: 0; } .map-more { margin-top: .2rem; } .map-about, .map-hint { display: none; }
+  .map-close { top: .75rem; bottom: auto; }
+}
+@keyframes map-in { from { opacity: 0; transform: translateY(1.2rem); } }
+@keyframes map-grow { from { clip-path: inset(calc(100% - 11rem) 1.6vw 1.6vw calc(100% - 8rem) round 1.5rem); } to { clip-path: inset(0 round 0); } }
 
 /* Buttons */
 .button { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: .55rem 1.5rem; border: 0; border-radius: var(--round); background: var(--ink); color: var(--ground); font-weight: 650; text-decoration: none; cursor: pointer; transition: background .25s, color .25s, box-shadow .25s; }
@@ -227,7 +292,8 @@ html:not(.has-gl) .finale-stage { display: none; } html:not(.has-gl) .finale-cop
   .hero-bar nav { order: 3; width: 100%; gap: 0 .5rem; justify-content: space-between; font-size: .95rem; flex-wrap: wrap; }
   .card-slot { height: 37rem; } .editor { margin-right: 0; border-radius: 1.6rem 1.6rem 0 0; }
   .editor-bar button { padding: 0 .9rem; }
-  .dock { width: 4.6rem; border-radius: 1.1rem; }
+  .dock { width: 4.8rem; border-radius: 1.1rem; } .dock-r > * { border-radius: 1.1rem 1.1rem 0 0; } .dock-name { font-size: .72rem; padding: .15rem 0 .45rem; }
+  .map-close { min-width: 4.8rem; }
   .case { display: flex; flex-direction: column; padding-block: 4rem; }
   .case .case-slot { min-height: 0; height: 38vh; order: -1; margin: 0 0 1rem; }
   .chapter, .decision, .quotes { margin-top: 4rem; }
