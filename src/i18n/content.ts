@@ -1,4 +1,4 @@
-import type { SectionId } from '../live/palette';
+import type { CaseId } from '../live/palette';
 import type { PartId } from '../scene/parts';
 
 export type Lang = 'en' | 'es';
@@ -34,15 +34,16 @@ export const ui = {
   },
   editor: { en: 'Editor for the contact card', es: 'Editor de la tarjeta de contacto' },
   paint: { en: 'Change the colors', es: 'Cambiar los colores' },
-  paintNote: { en: 'Two of them paint this whole page.', es: 'Dos de ellos pintan toda la página.' },
+  paintNote: { en: 'Two of them paint the page. Each case keeps its own.', es: 'Dos de ellos pintan la página. Cada caso conserva los suyos.' },
   reset: { en: 'Reset', es: 'Restablecer' },
   resetDone: { en: 'Card restored', es: 'Tarjeta restablecida' },
   flip: { en: 'Turn the card over', es: 'Girar la tarjeta' },
   recreation: {
-    en: 'Recreated for this site with invented data. It is not the company’s product or code.',
-    es: 'Recreado para este sitio con datos inventados. No es el producto ni el código de la empresa.',
+    en: 'Recreated for this site with invented data. It is not the company’s product or code. The name and logo belong to the company.',
+    es: 'Recreado para este sitio con datos inventados. No es el producto ni el código de la empresa. El nombre y el logo le pertenecen a ella.',
   },
   builtWith: { en: 'Worked with', es: 'Trabajé con' },
+  visit: { en: 'Visit', es: 'Visitar' },
   openTitle: { en: 'Code you can read', es: 'Código que puedes leer' },
   careerTitle: { en: 'Where I’ve worked', es: 'Dónde he trabajado' },
   careerIntro: {
@@ -61,19 +62,23 @@ export const ui = {
   home: { en: 'Back to the home page', es: 'Volver al inicio' },
 } satisfies Record<string, Text>;
 
+export interface Chapter { title: Text; text: Text }
 export interface Case {
   number: number;
   part: PartId;
-  slug: SectionId;
+  slug: CaseId;
   company: string;
+  site: string;
+  /** Public pages about the product, beyond the company's home page. */
+  sources: { label: Text; url: string }[];
   role: Text;
   title: Text;
   body: Text;
+  /** What the company or its product is, from its own public pages. */
+  context: Text;
   tools: string;
+  chapters: Chapter[];
 }
-
-/** The CV lists these for the whole job, not per client, so both cases share them. */
-const elaniinTools = 'Vue, Nuxt, React, Next.js, TypeScript, Tailwind CSS';
 
 export const cases: Case[] = [
   {
@@ -81,52 +86,140 @@ export const cases: Case[] = [
     part: 'bowl',
     slug: 'pcrecruiter',
     company: 'PCRecruiter',
+    site: 'https://www.pcrecruiter.com',
+    sources: [],
     role: { en: 'UI Engineer at Main Sequence Technology, 2023 to 2024', es: 'UI Engineer en Main Sequence Technology, 2023 a 2024' },
-    title: { en: 'A component with its documentation built in', es: 'Un componente con la documentación incluida' },
+    title: { en: 'One component for two versions of the product', es: 'Un componente para dos versiones del producto' },
+    context: {
+      en: 'PCRecruiter is a CRM and applicant tracking system for recruiting agencies.',
+      es: 'PCRecruiter es un CRM y sistema de seguimiento de candidatos para agencias de reclutamiento.',
+    },
     body: {
-      en: 'I led the design and build of UI components for PCRecruiter, looked after its design system, and wrote the Storybook that documents it across PCR9 and PCR10. Change the props below and the markup follows.',
-      es: 'Lideré el diseño y la construcción de componentes para PCRecruiter, mantuve su design system y escribí el Storybook que lo documenta en PCR9 y PCR10. Cambia las props y el código te sigue.',
+      en: 'I led its UI components and looked after the design system that PCR9 and PCR10 shared: the tokens, the React components, and the Storybook that documents them.',
+      es: 'Lideré sus componentes y mantuve el design system que compartían PCR9 y PCR10: los tokens, los componentes en React y el Storybook que los documenta.',
     },
     tools: 'React, TypeScript, MobX, UnoCSS, Storybook, Jest',
+    chapters: [
+      {
+        title: { en: 'Same code, two looks', es: 'El mismo código, dos estilos' },
+        text: {
+          en: 'The two versions needed the same component with different styling. Here the whole difference lives in tokens. Pick a version, move its values, and the code stays the same.',
+          es: 'Las dos versiones necesitaban el mismo componente con otro estilo. Aquí toda la diferencia vive en los tokens. Elige una versión, mueve sus valores y el código no cambia.',
+        },
+      },
+      {
+        title: { en: 'Old screens, moved to React', es: 'Pantallas antiguas, ahora en React' },
+        text: {
+          en: 'I replaced older interfaces with components from the system. Drag the edge to see the same three candidates before and after.',
+          es: 'Reemplacé interfaces antiguas por componentes del sistema. Arrastra el borde para ver a los mismos tres candidatos antes y después.',
+        },
+      },
+    ],
   },
   {
     number: 2,
     part: 'cap',
     slug: 'credicomer',
     company: 'Credicomer',
+    site: 'https://www.credicomer.com.sv',
+    sources: [
+      { label: { en: 'Elaniin’s case study', es: 'El caso contado por Elaniin' }, url: 'https://www.elaniin.com/work/credicomer' },
+      { label: { en: 'The app on the App Store', es: 'La app en el App Store' }, url: 'https://apps.apple.com/sv/app/credicomer-digital/id1580984649' },
+    ],
     role: { en: 'Senior Frontend Developer at Elaniin, 2021 to 2022', es: 'Senior Frontend Developer en Elaniin, 2021 a 2022' },
-    title: { en: 'A transfer you can’t send by accident', es: 'Una transferencia que no se envía por error' },
-    body: {
-      en: 'I led frontend development of Credicomer’s digital banking system. This is the moment that matters most in a banking interface: checking the amount, holding to confirm, and moving the money exactly once.',
-      es: 'Lideré el frontend de la banca digital de Credicomer. Este es el momento más delicado de una interfaz bancaria: revisar el monto, mantener pulsado para confirmar y mover el dinero una sola vez.',
+    title: { en: 'Online banking, from the first code to the last cent', es: 'Banca en línea, del primer código al último centavo' },
+    context: {
+      en: 'Credicomer is a savings and credit institution in El Salvador. Elaniin rebuilt its online banking in 16 months, replacing one large application with a new architecture.',
+      es: 'Credicomer es una sociedad de ahorro y crédito de El Salvador. Elaniin reconstruyó su banca en línea en 16 meses y cambió una sola aplicación enorme por una arquitectura nueva.',
     },
-    tools: elaniinTools,
+    body: {
+      en: 'I led the frontend: access and verification, accounts and movements, transfers and payments.',
+      es: 'Lideré el frontend: acceso y verificación, cuentas y movimientos, transferencias y pagos.',
+    },
+    tools: 'Vue, Nuxt, Tailwind CSS',
+    chapters: [
+      {
+        title: { en: 'Sign in, send, and find it in the statement', es: 'Entra, envía y encuéntralo en el estado de cuenta' },
+        text: {
+          en: 'The seal is drawn from the payee and the amount. Change one cent and it becomes another, so what you approve and what gets recorded are easy to compare.',
+          es: 'El sello se dibuja con el destinatario y el monto. Cambia un centavo y sale otro, así es fácil comparar lo que apruebas con lo que queda registrado.',
+        },
+      },
+    ],
   },
   {
     number: 3,
     part: 'stem',
     slug: 'alayacare',
     company: 'AlayaCare',
+    site: 'https://alayacare.com',
+    sources: [],
     role: { en: 'Senior Frontend Developer at Elaniin, 2021 to 2022', es: 'Senior Frontend Developer en Elaniin, 2021 a 2022' },
     title: { en: 'A conversation that survives a bad connection', es: 'Una conversación que aguanta una mala conexión' },
-    body: {
-      en: 'I worked on AlayaCare’s conversational platform and set a consistent visual style for it. Turn the connection off, keep writing, then turn it back on and watch the queue go out in order.',
-      es: 'Trabajé en la plataforma conversacional de AlayaCare y le di un estilo visual consistente. Apaga la conexión, sigue escribiendo y vuelve a encenderla: los mensajes salen en orden.',
+    context: {
+      en: 'AlayaCare makes software for organizations that care for people at home.',
+      es: 'AlayaCare hace software para organizaciones que cuidan a personas en su casa.',
     },
-    tools: elaniinTools,
+    body: {
+      en: 'On its conversational platform I worked on the chat screen, the tool for designing conversation flows, and the component library behind its visual style.',
+      es: 'En su plataforma conversacional trabajé en la pantalla de chat, en la herramienta para diseñar los flujos y en la librería de componentes detrás de su estilo visual.',
+    },
+    tools: 'Vue, Nuxt, React, Next.js, TypeScript, Tailwind CSS',
+    chapters: [
+      {
+        title: { en: 'Write the flow, then talk to it', es: 'Escribe el flujo y conversa con él' },
+        text: {
+          en: 'Edit any step and the chat uses it right away. Turn the connection off and keep writing: your messages wait, then leave in order.',
+          es: 'Edita cualquier paso y el chat lo usa al momento. Apaga la conexión y sigue escribiendo: tus mensajes esperan y salen en orden.',
+        },
+      },
+      {
+        title: { en: 'The pieces behind the chat', es: 'Las piezas detrás del chat' },
+        text: {
+          en: 'These are the same components the conversation uses, in every state they can be in.',
+          es: 'Son los mismos componentes que usa la conversación, en todos sus estados.',
+        },
+      },
+    ],
   },
   {
     number: 4,
     part: 'leg',
     slug: 'contrata',
     company: 'Contrata.com',
+    site: 'https://contrata.com',
+    sources: [],
     role: { en: 'Frontend Developer, 2016 to 2021', es: 'Frontend Developer, 2016 a 2021' },
-    title: { en: 'A landing page you assemble from blocks', es: 'Una landing que armas con bloques' },
+    title: { en: 'From a Google search to a job request', es: 'De Google a la solicitud enviada' },
+    context: {
+      en: 'Contrata.com connects people in the Dominican Republic with technicians and home service companies.',
+      es: 'Contrata.com conecta a personas en República Dominicana con técnicos y empresas de servicios para el hogar.',
+    },
     body: {
-      en: 'I moved Contrata.com from WordPress to Nuxt, then built its landing page builder and its inquiry management. Add, reorder and edit blocks to see how the builder behaves.',
-      es: 'Migré Contrata.com de WordPress a Nuxt y construí su editor de landings y su gestión de solicitudes. Añade, reordena y edita bloques para ver cómo se comporta el editor.',
+      en: 'Over five years I moved it from WordPress to Nuxt and built its search and profiles, its landing page builder, its inquiry management, and part of the API in Node and MongoDB.',
+      es: 'Durante cinco años lo migré de WordPress a Nuxt y construí la búsqueda y los perfiles, el editor de landings, la gestión de solicitudes y parte de la API en Node y MongoDB.',
     },
     tools: 'Vue, Nuxt, Vuex, Node.js, MongoDB, WordPress',
+    chapters: [
+      {
+        title: { en: 'Move the site, keep the addresses', es: 'Mudar el sitio sin perder las direcciones' },
+        text: {
+          en: 'Google and old bookmarks still point at the WordPress addresses. Try one and see where it lands.',
+          es: 'Google y los favoritos siguen apuntando a las direcciones de WordPress. Prueba una y mira a dónde llega.',
+        },
+      },
+      {
+        title: { en: 'Build the page', es: 'Armar la página' },
+        text: { en: 'Add, reorder and edit blocks. No code, no waiting for a developer.', es: 'Añade, reordena y edita bloques. Sin código y sin esperar a un developer.' },
+      },
+      {
+        title: { en: 'Find someone and ask', es: 'Encontrar a alguien y pedir' },
+        text: {
+          en: 'Search a trade, take a tab from a flyer and send the request. It arrives in the inbox as the document the API would store.',
+          es: 'Busca un oficio, arranca una tira del volante y envía la solicitud. Llega a la bandeja como el documento que guardaría la API.',
+        },
+      },
+    ],
   },
 ];
 

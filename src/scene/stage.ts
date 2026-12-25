@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { live, onCardChange } from '../live/card';
-import type { SectionId } from '../live/palette';
+import { mix, WORLDS, type CaseId, type SectionId } from '../live/palette';
 import { createCard } from './card';
 import { createDock, DOCK_TURN, gradientAt } from './dock';
 import { buildPart } from './geometry';
@@ -24,6 +24,8 @@ interface Piece {
   center: THREE.Vector2;
   size: THREE.Vector2;
   slot: HTMLElement | null;
+  /** The color of its case, which it loses on the way to the R. */
+  world: string;
   /** From its place beside the case (0) to its place in the corner R (1). */
   flight: number;
   /** Rotation added by the visitor's hand, and its speed. */
@@ -39,6 +41,8 @@ const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 const during = (t: number, from: number, to: number) => ease(clamp((t - from) / (to - from)));
 /** Seconds the corner R takes to become the large one. */
 const GATHER = 1.7;
+/** The lamp behind the one case that takes place at night. */
+const LAMP = '#b8620c';
 
 export function startStage(canvas: HTMLCanvasElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -60,7 +64,7 @@ export function startStage(canvas: HTMLCanvasElement) {
   const finale = document.querySelector<HTMLElement>('[data-stage="finale"]')!;
   const closingSection = finale.closest<HTMLElement>('[data-section]')!;
   const chapters = [...document.querySelectorAll<HTMLElement>('[data-section]')].slice(0, MAX_STOPS);
-  const lit = [...document.querySelectorAll<HTMLElement>('[data-slot="stem"], [data-slot="leg"], [data-stage="finale"]')].slice(0, MAX_SPOTS);
+  const lit = [...document.querySelectorAll<HTMLElement>('[data-slot="stem"], [data-stage="finale"]')].slice(0, MAX_SPOTS);
   const card = createCard(scene, studio, backdrop);
 
   const parts = PARTS.map((spec) => ({ spec, ...buildPart(spec) }));
@@ -70,6 +74,7 @@ export function startStage(canvas: HTMLCanvasElement) {
     const body = new THREE.Mesh(part.geometry, glass);
     const shadow = createShadow(body, glass);
     scene.add(body, shadow.mesh);
+    const slot = document.querySelector<HTMLElement>(`[data-slot="${spec.id}"]`);
     return {
       spec,
       body,
@@ -77,7 +82,8 @@ export function startStage(canvas: HTMLCanvasElement) {
       shadow,
       center: part.center,
       size: part.size,
-      slot: document.querySelector<HTMLElement>(`[data-slot="${spec.id}"]`),
+      slot,
+      world: WORLDS[slot!.closest<HTMLElement>('[data-section]')!.dataset['section'] as CaseId].glass,
       flight: 0,
       spin: new THREE.Vector2(),
       velocity: new THREE.Vector2(),
@@ -113,6 +119,7 @@ export function startStage(canvas: HTMLCanvasElement) {
       backdrop.uColors.value[i]!.set(palette.sections[chapter.dataset['section'] as SectionId].ground);
     });
     backdrop.uSpotColor.value.set(palette.glow);
+    lit.forEach((slot, i) => backdrop.uSpotColors.value[i]!.set(slot === finale ? palette.glow : LAMP));
     wake();
   }
 
@@ -188,7 +195,6 @@ export function startStage(canvas: HTMLCanvasElement) {
       const rotation = new THREE.Quaternion().setFromEuler(euler.set(spec.rest[0] + twist * 0.3 + lean.y * 0.12, spec.rest[1] + twist + lean.x * 0.2, spec.rest[2]));
       const position = place(slot.left + slot.width / 2, middle);
       let scale = Math.min(slot.width / (piece.size.x + 110), slot.height / (piece.size.y + 110));
-      let at = spec.tint;
 
       if (flight > 0) {
         // It moves to the edge first, so it passes beside the text and not behind it.
@@ -198,7 +204,6 @@ export function startStage(canvas: HTMLCanvasElement) {
         rotation.slerp(corner.rotation, ease(flight));
         scale = lerp(scale, dock.unit, during(flight, 0, 0.75));
         position.x += Math.sin(flight * Math.PI) * piece.size.x * scale * 0.55;
-        at = lerp(at, gradientAt(piece.center.y), ease(flight));
       }
       if (large > 0) {
         // Out of the corner and into the large R, small until it is clear of the text.
@@ -230,8 +235,8 @@ export function startStage(canvas: HTMLCanvasElement) {
       body.quaternion.copy(hand.multiply(rotation));
       body.scale.setScalar(scale);
 
-      piece.glass.uniforms.uTint.value.set(live.palette.glass(at));
-      piece.glass.uniforms.uReach.value = DEPTH * (spec.id === 'stem' || spec.id === 'leg' ? 2.6 : lerp(1.6, 2.6, flight));
+      piece.glass.uniforms.uTint.value.set(mix(piece.world, live.palette.glass(gradientAt(piece.center.y)), ease(flight)));
+      piece.glass.uniforms.uReach.value = DEPTH * (spec.id === 'stem' ? 2.6 : lerp(1.6, 2.6, flight));
       piece.shadow.follow(backdrop.uPaperZ.value, Math.hypot(piece.size.x, piece.size.y) * scale * 1.15);
     }
     if (dock.update(delta, landed)) moving = true;

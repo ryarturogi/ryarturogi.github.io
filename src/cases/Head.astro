@@ -1,0 +1,21 @@
+---
+import type { ImageMetadata } from 'astro';
+import { ui, type Case, type Lang } from '../i18n/content';
+
+interface Props { item: Case; lang: Lang; logo: ImageMetadata; height: number }
+const { item, lang, logo, height } = Astro.props;
+---
+<div class="case-copy">
+  <a class="case-logo" href={item.site}>
+    <img src={logo.src} alt={`${ui.visit[lang]} ${item.company}`} width={Math.round((logo.width / logo.height) * height)} height={height} loading="lazy" />
+  </a>
+  <h2 id={`${item.slug}-title`}><span>{item.title[lang]}</span></h2>
+  <div class="case-text">
+    <p>{item.context[lang]} {item.body[lang]}</p>
+    <p class="case-role">{item.role[lang]}. {ui.builtWith[lang]} {item.tools}.</p>
+    <p class="case-links">
+      <a href={item.site}>{new URL(item.site).hostname.replace('www.', '')}</a>
+      {item.sources.map((source) => <a href={source.url}>{source.label[lang]}</a>)}
+    </p>
+  </div>
+</div>

@@ -38,7 +38,7 @@ export default function Builder({ lang }: { lang: Lang }) {
   }
 
   return (
-    <div className="builder">
+    <div className="builder" data-solid>
       <div className="builder-tools">
         <p>{t.add}</p>
         <div className="builder-kinds">

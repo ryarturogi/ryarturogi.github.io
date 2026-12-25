@@ -1,0 +1,31 @@
+---
+import '@fontsource-variable/gabarito/wght.css';
+import '../styles/cases/alayacare.css';
+import logo from '../assets/logos/alayacare.svg';
+import type { Case, Lang } from '../i18n/content';
+import Care, { Bubble, Reply, Typing } from './Care';
+import Head from './Head.astro';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [flow, kit] = item.chapters;
+const kitText = {
+  en: { them: 'Good morning. How is everything today?', mine: 'Confirm the visit', states: ['Waiting for connection', 'Sending', 'Delivered'], reply: 'Change the time' },
+  es: { them: 'Buenos días. ¿Cómo va todo hoy?', mine: 'Confirmar la visita', states: ['Esperando conexión', 'Enviando', 'Entregado'], reply: 'Cambiar la hora' },
+}[lang];
+---
+<Head item={item} lang={lang} logo={logo} height={52} />
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{flow!.title[lang]}</h3><p>{flow!.text[lang]}</p></div>
+  <Care client:visible lang={lang} />
+</div>
+<div class="chapter chapter-kit">
+  <div class="chapter-head"><h3>{kit!.title[lang]}</h3><p>{kit!.text[lang]}</p></div>
+  <ul class="kit">
+    <li><Bubble mine={false}>{kitText.them}</Bubble></li>
+    <li><Typing /></li>
+    <li><Reply inert>{kitText.reply}</Reply></li>
+    {(['waiting', 'sending', 'delivered'] as const).map((status, i) => <li><Bubble mine status={status} note={kitText.states[i]}>{kitText.mine}</Bubble></li>)}
+  </ul>
+</div>

@@ -1,0 +1,49 @@
+/* AlayaCare: night at home. The company's navy, its orange as the only lamp, and the talk itself as the layout. */
+.alayacare { --display: 'Gabarito Variable', 'Trebuchet MS', sans-serif; --panel: #1b2670; --panel-high: #27348c; --hair: #4a58b8; --quiet: #c3cbf5; --error: #ffb4a0; }
+.alayacare .case-slot { grid-column: 1 / 6; grid-row: 1; min-height: 34rem; }
+.alayacare .case-copy { grid-column: 6 / 13; grid-row: 1; align-self: center; }
+.alayacare h2 { font-size: clamp(2.3rem, 5vw, 5.4rem); font-weight: 760; line-height: 1; letter-spacing: -.03em; word-spacing: 0; }
+.alayacare h3 { font-weight: 720; font-size: clamp(1.7rem, 2.8vw, 2.8rem); letter-spacing: -.02em; }
+.alayacare ::selection { background: var(--from); color: #1a0d02; }
+
+.care { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+.node { display: block; position: relative; background: var(--panel); border-radius: 1.4rem; padding: 1rem 1.2rem; transition: background .4s, box-shadow .4s; }
+.node[data-active='true'] { background: var(--panel-high); box-shadow: 0 14px 40px -14px color-mix(in srgb, var(--from) 75%, transparent); }
+.node span { display: block; font-size: .9rem; color: var(--quiet); }
+.node label + label { display: block; margin-top: .5rem; }
+.node :is(input, textarea) { display: block; width: 100%; border: 0; border-radius: .5rem; background: none; color: inherit; padding: .25rem .4rem; margin-inline: -.4rem; resize: none; line-height: 1.4; field-sizing: content; }
+.node input, .node-start textarea { font: 650 1.15rem/1.35 var(--display); }
+.node :is(input, textarea):hover { background: color-mix(in srgb, #fff 9%, transparent); } .node :is(input, textarea):focus { background: #0b1240; }
+.alayacare :is(input, textarea) { caret-color: var(--from); }
+.flow ol { display: grid; gap: .9rem; padding: .9rem 0 0 3.4rem; }
+.flow li::before { content: ''; position: absolute; left: -2rem; width: 2rem; top: -1rem; height: calc(50% + 1rem); border: 2px solid var(--hair); border-width: 0 0 2px 2px; border-radius: 0 0 0 1.1rem; transition: border-color .4s; }
+.flow li:not(:last-child)::after { content: ''; position: absolute; left: -2rem; top: 0; bottom: -1rem; width: 2px; background: var(--hair); }
+.flow li[data-active='true']::before { border-color: var(--from); z-index: 1; }
+.node-other { background: none; box-shadow: inset 0 0 0 2px var(--hair); } .node-other p { margin-top: .1rem; }
+
+.chat { display: flex; flex-direction: column; background: #0b1240; border-radius: 2.4rem; padding: clamp(1rem, 2.2vw, 2rem); box-shadow: 0 50px 90px -40px #050824; position: sticky; top: 1.5rem; }
+.alayacare .switch input { background: var(--hair); } .alayacare .switch input:checked { background: var(--from); } .alayacare .switch input:checked::after { background: #fff; }
+.chat-bar { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem 1.25rem; padding: 0 .5rem .8rem; }
+.chat-bar strong { font: 700 1.35rem/1.2 var(--display); margin-right: auto; }
+.chat-queue { font-weight: 600; color: #ffb37f; }
+.chat-log { height: 25rem; overflow-y: auto; overscroll-behavior: contain; padding: 1rem .5rem; scrollbar-color: var(--hair) transparent; border-radius: 1rem; }
+.chat-log ol { min-height: 100%; display: flex; flex-direction: column; gap: .8rem; } .chat-log li:first-child { margin-top: auto; }
+.bubble { width: fit-content; max-width: min(84%, 30rem); }
+.bubble p { font-size: 1.12rem; line-height: 1.42; background: var(--panel-high); padding: .8rem 1.25rem; border-radius: 1.6rem 1.6rem 1.6rem .4rem; overflow-wrap: anywhere; }
+.bubble[data-mine='true'] { margin-left: auto; text-align: right; }
+.bubble[data-mine='true'] p { text-align: left; background: var(--from); color: #1a0d02; font-weight: 560; border-radius: 1.6rem 1.6rem .4rem 1.6rem; transition: background .45s, color .45s, box-shadow .45s; }
+.bubble[data-mine='true']:is([data-status='waiting'], [data-status='sending']) p { background: transparent; color: #ffc9a6; box-shadow: inset 0 0 0 2px var(--from); }
+.bubble small { display: block; margin-top: .25rem; font-size: .875rem; color: var(--quiet); }
+.typing p { display: flex; gap: .4rem; align-items: center; min-height: 3.2rem; } .typing i { width: .55rem; aspect-ratio: 1; border-radius: 50%; background: var(--quiet); animation: hop 1.1s ease-in-out infinite; } .typing i:nth-of-type(2) { animation-delay: .14s; } .typing i:nth-of-type(3) { animation-delay: .28s; }
+@keyframes hop { 30% { transform: translateY(-.4rem); } 60%, 100% { transform: none; } }
+.chat-suggestions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: .8rem .5rem 1.1rem; }
+.reply { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .3rem 1.2rem; border: 0; border-radius: var(--round); background: #ffe2cf; color: #4a1c00; font-weight: 640; }
+button.reply { cursor: pointer; transition: background .2s; } button.reply:hover { background: #fff; }
+.chat-form { display: flex; gap: .6rem; }
+.chat-form input { flex: 1; min-width: 0; min-height: 3.2rem; border: 0; border-radius: var(--round); background: var(--panel); color: inherit; padding: 0 1.4rem; } .chat-form input::placeholder { color: var(--quiet); }
+.chat-form .button { background: var(--from); color: #1a0d02; min-height: 3.2rem; } .chat-form .button:hover:not(:disabled) { background: #ffa36c; color: #1a0d02; } .chat-form .button:disabled { background: var(--panel); color: var(--quiet); }
+.kit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.6rem 2rem; align-items: center; }
+.kit .bubble { margin-inline: 0; max-width: none; text-align: left; }
+
+@media (max-width: 1080px) { .care { grid-template-columns: minmax(0, 1fr); } .chat { order: -1; position: relative; top: 0; } }
+@media (max-width: 760px) { .flow ol { padding-left: 2rem; } .flow li::before, .flow li:not(:last-child)::after { left: -1.2rem; } .flow li::before { width: 1.2rem; } .alayacare .chat { margin-inline: -.6rem; border-radius: 1.8rem; } .kit { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem 1rem; } .alayacare .case-slot { min-height: 0; } }

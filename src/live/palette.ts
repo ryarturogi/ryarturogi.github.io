@@ -1,5 +1,5 @@
 /**
- * The whole page is painted from the two colors of the card's gradient. The
+ * The page around the cases is painted from the two colors of the card's gradient. The
  * glass keeps them strong; the paper behind takes only a trace of them, light
  * in the first half of the page and dark in the second. Text color is chosen by
  * contrast, so any pair a visitor types stays readable.
@@ -12,14 +12,23 @@ export const DEFAULT_TO = '#04332B';
 /** The paper of each section: which color stains it, how light it is, and how much stain it takes. */
 export const PAPERS = {
   hero: ['from', 0.93, 0.014],
-  pcrecruiter: ['from', 0.9, 0.022],
-  credicomer: ['from', 0.86, 0.034],
-  alayacare: ['to', 0.3, 0.05],
-  contrata: ['to', 0.25, 0.045],
   open: ['from', 0.93, 0.014],
   contact: ['to', 0.2, 0.04],
 } as const;
-export type SectionId = keyof typeof PAPERS;
+
+/**
+ * Each case study keeps its own colors, taken from that company's logo or site,
+ * whatever the visitor types in the editor. `glass` tints its piece of the R
+ * until the piece leaves for the corner.
+ */
+export const WORLDS = {
+  pcrecruiter: { ground: '#e3e4f1', ink: '#14172c', from: '#3b5bdb', to: '#1c2a78', glass: '#5b7cf7' },
+  credicomer: { ground: '#a5ddd0', ink: '#00332b', from: '#d3af12', to: '#006957', glass: '#f59a1b' },
+  alayacare: { ground: '#121b58', ink: '#f1f4ff', from: '#f37021', to: '#121b58', glass: '#ff7a2e' },
+  contrata: { ground: '#ffc107', ink: '#03045e', from: '#ffc107', to: '#03045e', glass: '#ff5a26' },
+} as const;
+export type CaseId = keyof typeof WORLDS;
+export type SectionId = keyof typeof PAPERS | CaseId;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -124,6 +133,7 @@ export function makePalette(from: string, to: string): Palette {
       return [id, { ground, ink: inkFor(ground) }];
     }),
   ) as Palette['sections'];
+  for (const [id, { ground, ink }] of Object.entries(WORLDS)) sections[id as CaseId] = { ground, ink };
   const glass = (at: number) => {
     const [L, a, b] = lab(mix(from, to, at * 0.6));
     const chroma = Math.hypot(a, b);
@@ -150,4 +160,11 @@ export function paletteVars(palette: Palette): Record<string, string> {
     vars[`--ink-${id}`] = ink;
   }
   return vars;
+}
+
+/** What a case overrides, so shared controls inside it use its colors and not the card's. */
+export function worldVars(id: CaseId): string {
+  const { from, to, ground, ink } = WORLDS[id];
+  const { deep, pale, onFrom, onTo } = makePalette(from, to);
+  return Object.entries({ from, to, ground, ink, deep, pale, 'on-from': onFrom, 'on-to': onTo }).map(([name, value]) => `--${name}:${value}`).join(';');
 }

@@ -11,7 +11,7 @@ import { DEPTH } from './parts';
 /** Radius of the polished edge, in logo units. It has to stay below the radius of the corners, or the extruded face tears. */
 export const POLISH = 6.5;
 export const MAX_STOPS = 10;
-export const MAX_SPOTS = 3;
+export const MAX_SPOTS = 2;
 
 /** The backdrop as every shader sees it, so glass shows the same paper the page does. */
 export interface Backdrop {
@@ -21,6 +21,8 @@ export interface Backdrop {
   uPaperZ: { value: number };
   /** Lamps aimed at dark paper behind a piece: x, y, radius in CSS pixels. */
   uSpots: { value: THREE.Vector3[] };
+  uSpotColors: { value: THREE.Color[] };
+  /** The lamp of the last section, which the corner R shares. */
   uSpotColor: { value: THREE.Color };
 }
 
@@ -30,13 +32,14 @@ export const createBackdrop = (): Backdrop => ({
   uSize: { value: new THREE.Vector2(1, 1) },
   uPaperZ: { value: -120 },
   uSpots: { value: Array.from({ length: MAX_SPOTS }, () => new THREE.Vector3(0, 1e6, 1)) },
+  uSpotColors: { value: Array.from({ length: MAX_SPOTS }, () => new THREE.Color()) },
   uSpotColor: { value: new THREE.Color() },
 });
 
 /** One softbox at the top left lights a sheet of paper; each section is its own sheet, cut clean. */
 const BACKDROP = /* glsl */ `
   uniform vec3 uColors[${MAX_STOPS}]; uniform float uTops[${MAX_STOPS}]; uniform vec2 uSize; uniform float uPaperZ;
-  uniform vec3 uSpots[${MAX_SPOTS}]; uniform vec3 uSpotColor;
+  uniform vec3 uSpots[${MAX_SPOTS}]; uniform vec3 uSpotColors[${MAX_SPOTS}]; uniform vec3 uSpotColor;
   vec3 backdrop(vec2 px) {
     vec3 col = uColors[0];
     for (int i = 1; i < ${MAX_STOPS}; i++) col = mix(col, uColors[i], clamp(px.y - uTops[i] + .5, 0., 1.));
@@ -46,7 +49,7 @@ const BACKDROP = /* glsl */ `
     col *= mix(mix(.80, 1.05, light), mix(.55, 1.5, light), dark);
     for (int i = 0; i < ${MAX_SPOTS}; i++) {
       vec2 s = (px - uSpots[i].xy) / uSpots[i].z;
-      col += uSpotColor * dark * exp(-dot(s, s) * 2.6);
+      col += uSpotColors[i] * dark * exp(-dot(s, s) * 2.6);
     }
     return col;
   }`;
