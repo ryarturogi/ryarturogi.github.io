@@ -21,7 +21,7 @@ The personal site of **Ricardo Guillen**, Web Platform Engineer in Santo Domingo
 
 ## The work
 
-Eight case studies. Each one looks like the work it is about, with its own typeface, colors and layout, and each has demos you can operate. The demos are recreations made for this site with invented data. They are not the products or the code of the companies named, whose names and logos belong to them.
+Eight case studies. Each one looks like the work it is about, with its own typeface, colors and layout, and each has demos you can operate. The demos are recreations made for this site with invented data. They are not the products or the code of the companies named, whose names and logos belong to them. Four cases also tell a real technical decision: the problem, what was considered, why it was chosen and what it cost.
 
 <table>
   <tr>

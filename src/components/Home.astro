@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import avatar from '../assets/avatar.png';
 import Base from '../layouts/Base.astro';
 import Bar from './Bar.astro';
+import Decision from './Decision.astro';
 import Alayacare from '../cases/Alayacare.astro';
 import Carbonweb from '../cases/Carbonweb.astro';
 import Contrata from '../cases/Contrata.astro';
@@ -89,7 +90,9 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
           {item.slug === 'credicomer' && <Credicomer item={item} lang={lang} />}
           {item.slug === 'alayacare' && <Alayacare item={item} lang={lang} />}
           {item.slug === 'contrata' && <Contrata item={item} lang={lang} />}
+          {/* The note is about the demos above it. The decision is not a recreation, so it comes after. */}
           <p class="case-note">{ui.recreation[lang]}</p>
+          {item.decision && <Decision decision={item.decision} lang={lang} />}
         </section>
       ))}
     </div>

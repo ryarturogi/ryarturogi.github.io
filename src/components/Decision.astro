@@ -1,0 +1,11 @@
+---
+import { decisionLabels, type Decision, type Lang } from '../i18n/content';
+
+interface Props { decision: Decision; lang: Lang }
+const { decision, lang } = Astro.props;
+const rows = (['problem', 'considered', 'why', 'cost'] as const).filter((row) => decision[row]);
+---
+<div class="decision">
+  <h3>{decision.title[lang]}</h3>
+  <dl>{rows.map((row) => <div><dt>{decisionLabels[row][lang]}</dt><dd>{decision[row]![lang]}</dd></div>)}</dl>
+</div>

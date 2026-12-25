@@ -9,6 +9,7 @@
 .contrata .case-slot { grid-column: 8 / 13; grid-row: 2 / 4; min-height: 28rem; }
 /* The Spanish title is two long lines, so the glass goes below it. */
 .contrata:lang(es) .case-slot { grid-row: 3; min-height: 24rem; }
+.contrata .decision h3 { font-size: clamp(2.4rem, 4.2vw, 4rem); font-weight: 860; line-height: .9; letter-spacing: -.01em; text-transform: uppercase; }
 .contrata .chapter h3 { font-size: clamp(2.6rem, 6vw, 6rem); font-weight: 860; line-height: .88; letter-spacing: -.01em; text-transform: uppercase; }
 .contrata h4 { font: 860 2rem/.95 var(--display); text-transform: uppercase; }
 .contrata .button { border-radius: 0; background: var(--ink); color: var(--from); font: 800 1.35rem/1 var(--display); text-transform: uppercase; letter-spacing: .01em; } .contrata .button:hover { background: #1a1d8f; color: #fff; }

@@ -200,6 +200,19 @@ test('profile: articles, certificates and translated recommendations', async ({ 
   await expect(page.locator('.quotes figcaption', { hasText: 'translated from Spanish' })).toHaveCount(2);
 });
 
+test('decisions: four cases say what was considered and why, in both languages', async ({ page }) => {
+  for (const [path, why] of [['/', 'Why we chose it'], ['/es/', 'Por qué lo elegimos']] as const) {
+    await page.goto(path);
+    await expect(page.locator('.decision')).toHaveCount(4);
+    for (const slug of ['carbonweb', 'pcrecruiter', 'alayacare', 'contrata']) {
+      const decision = page.locator(`#${slug} .decision`);
+      await expect(decision.locator('dt', { hasText: why })).toHaveCount(1);
+      // Nobody named a cost for AlayaCare, so the page does not show one.
+      await expect(decision.locator('dt')).toHaveCount(slug === 'alayacare' ? 3 : 4);
+    }
+  }
+});
+
 test('articles: each edition has its own page', async ({ page }) => {
   await page.goto('/');
   const paths = await page.locator('.writing a[href^="/writing/"]').evaluateAll((all) => all.map((link) => link.getAttribute('href')!));
