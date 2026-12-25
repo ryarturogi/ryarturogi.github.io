@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { live, onCardChange } from '../live/card';
+import { map as menu } from '../live/map';
 import { WORLDS, type CaseId, type SectionId } from '../live/palette';
 import { createCard } from './card';
 import { createDock, REACH } from './dock';
+import { createMap } from './map';
 import { buildPart } from './geometry';
 import { createBackdrop, createGlass, createGround, createShadow, createStudio, looks, MAX_SPOTS, MAX_STOPS, SUN, type Glass, type Shadow } from './optics';
 import { DEPTH, DOCK_TURN, PARTS, R_CENTER, R_LEAN, R_SIZE, R_TURN, type PartSpec } from './parts';
@@ -47,8 +49,9 @@ const STAGGER = 0.36 / (PARTS.length - 1);
 const worldOf = (element: Element) => WORLDS[element.closest<HTMLElement>('[data-section]')!.dataset['section'] as CaseId] as (typeof WORLDS)[CaseId] | undefined;
 
 export function startStage(canvas: HTMLCanvasElement) {
+  const html = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping;
 
   const scene = new THREE.Scene();
@@ -78,6 +81,9 @@ export function startStage(canvas: HTMLCanvasElement) {
     return { spec, slot, world, tint: world.glass, ...part };
   });
   const dock = createDock(scene, studio.sharp, backdrop, parts);
+  const map = createMap(studio.sharp, backdrop, parts);
+  /** What the page's scene looked like when the menu took the canvas. It lies under the page meanwhile. */
+  const photo = document.querySelector<HTMLCanvasElement>('[data-still]')!;
   const pieces: Piece[] = parts.map(({ spec, slot, world, tint, ...part }) => {
     const glass = createGlass(studio.sharp, backdrop, part.distances);
     glass.uniforms.uTint.value.set(tint);
@@ -124,6 +130,7 @@ export function startStage(canvas: HTMLCanvasElement) {
   function repaint() {
     const { palette } = live;
     dock.repaint();
+    map.repaint();
     chapters.forEach((chapter, i) => {
       backdrop.uColors.value[i]!.set(palette.sections[chapter.dataset['section'] as SectionId].ground);
     });
@@ -148,6 +155,7 @@ export function startStage(canvas: HTMLCanvasElement) {
     backdrop.uPaperZ.value = -PAPER_GAP * clamp(width / 1240, 0.6, 1);
     backdrop.uSize.value.set(width, height);
     dock.resize();
+    if (map.busy) photograph();
     wake();
   }
 
@@ -168,7 +176,9 @@ export function startStage(canvas: HTMLCanvasElement) {
   const dockTurn = new THREE.Euler(...DOCK_TURN);
   /** 0 while the R lives in the corner, 1 once it stands in the last section. It runs on time, not on scroll. */
   let gathered = 0;
-  function pose(delta: number) {
+  let landed: number[] = PARTS.map(() => 0);
+  /** `settled` puts every piece where it was going, for a page that was moved out of sight. */
+  function pose(delta: number, settled = false) {
     const { height, width } = view;
     const finaleBox = finale.getBoundingClientRect();
     const dockBox = dock.element.getBoundingClientRect();
@@ -177,11 +187,12 @@ export function startStage(canvas: HTMLCanvasElement) {
     finalTurn.set(R_TURN[0] + lean.y * R_LEAN[0], R_TURN[1] + lean.x * R_LEAN[1], R_TURN[2]);
 
     const gathering = closingSection.getBoundingClientRect().top < height * 0.3 ? 1 : 0;
+    const still = reduced.matches || settled;
     const step = reduced.matches ? 1 : delta / GATHER;
     gathered = gathering ? Math.min(1, gathered + step) : Math.max(0, gathered - step * 1.4);
     let moving = gathered !== gathering;
-    dock.element.toggleAttribute('data-away', gathered > 0.3);
-    const landed: number[] = [];
+    dock.button.toggleAttribute('data-away', gathered > 0.3);
+    landed = [];
 
     for (const [order, piece] of pieces.entries()) {
       const { spec, body } = piece;
@@ -190,7 +201,7 @@ export function startStage(canvas: HTMLCanvasElement) {
 
       // As its case scrolls away, the piece leaves for the corner.
       const goal = reduced.matches ? Number(middle < 0) : clamp((height * 0.2 - middle) / (height * 0.4));
-      piece.flight = reduced.matches ? goal : piece.flight + (goal - piece.flight) * (1 - Math.exp(-delta * 6));
+      piece.flight = still ? goal : piece.flight + (goal - piece.flight) * (1 - Math.exp(-delta * 6));
       if (Math.abs(goal - piece.flight) < 0.002) piece.flight = goal;
       else moving = true;
       const { flight } = piece;
@@ -251,6 +262,18 @@ export function startStage(canvas: HTMLCanvasElement) {
     return moving;
   }
 
+  /** Draws the page's scene once and leaves the picture under the page, so the canvas is free for the menu. */
+  function photograph() {
+    layGround();
+    pose(0, true);
+    card.update(0, view, lean, false, false);
+    dock.draw(renderer);
+    renderer.render(scene, camera);
+    photo.width = canvas.width;
+    photo.height = canvas.height;
+    photo.getContext('2d')!.drawImage(canvas, 0, 0);
+  }
+
   let slow = 0;
   function frame(now: number) {
     const elapsed = now - last;
@@ -271,6 +294,20 @@ export function startStage(canvas: HTMLCanvasElement) {
     lean.x += (goalX - lean.x) * (1 - Math.exp(-delta * 4));
     lean.y += (goalY - lean.y) * (1 - Math.exp(-delta * 4));
     let moving = Math.abs(goalX - lean.x) + Math.abs(goalY - lean.y) > 0.002 || dragging !== null;
+
+    if (map.busy) {
+      const { button, element, unit } = dock;
+      const open = map.update(delta, view, lean, { tile: button.getBoundingClientRect(), box: element.getBoundingClientRect(), unit, landed }, canvas, reduced.matches);
+      if (open) {
+        renderer.render(map.scene, camera);
+        requestAnimationFrame(frame);
+        return;
+      }
+      html.classList.remove('map-open');
+      canvas.style.clipPath = '';
+      photo.width = photo.height = 0;
+      moving = true;
+    }
 
     layGround();
     if (pose(delta)) moving = true;
@@ -304,7 +341,6 @@ export function startStage(canvas: HTMLCanvasElement) {
     return pieces.find((piece) => piece.body === hit) ?? null;
   }
 
-  const html = document.documentElement;
   let previous = { x: 0, y: 0 };
   let travelled = 0;
   window.addEventListener('pointermove', (event) => {
@@ -386,4 +422,27 @@ export function startStage(canvas: HTMLCanvasElement) {
   resize();
   repaint();
   html.classList.add('gl');
+  menu.use({
+    open() {
+      photograph();
+      html.classList.add('map-open');
+      map.open();
+      wake();
+    },
+    shut(done) {
+      // The page may have been moved behind the menu.
+      photograph();
+      map.shut(done);
+      wake();
+    },
+    dive(part, arrive, done) {
+      map.dive(part, () => {
+        arrive();
+        photograph();
+      }, done);
+      wake();
+    },
+    at: (x, y) => map.at(x, y, view, camera),
+    wake,
+  });
 }

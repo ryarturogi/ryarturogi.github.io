@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { live } from '../live/card';
 import { mix } from '../live/palette';
 import { createGlass, createShadow, createTile, type Backdrop, type Glass, type Outline, type Shadow } from './optics';
-import { DEPTH, DOCK_TURN, DOCK_VIEW, R_CENTER, type PartId, type PartSpec } from './parts';
+import { DEPTH, DOCK_TURN, DOCK_VIEW, R_CENTER, type PartSpec } from './parts';
 
 /** The dock's objects share the scene, and so its lights and compiled shaders, but only the dock's camera sees this layer. */
 export const DOCK_LAYER = 1;
@@ -27,7 +27,6 @@ export interface DockSource {
 }
 
 interface DockPiece {
-  id: PartId;
   body: THREE.Mesh;
   glass: Glass;
   place: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMaterial>;
@@ -37,7 +36,6 @@ interface DockPiece {
   home: THREE.Vector3;
   /** 0 is an empty place, 1 is the piece set in it. */
   landed: number;
-  lift: number;
 }
 
 /**
@@ -46,7 +44,7 @@ interface DockPiece {
  * canvas of its own, and the scene is drawn over it.
  */
 export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: Backdrop, sources: DockSource[]) {
-  const element = document.querySelector<HTMLElement>('[data-dock]')!;
+  const element = document.querySelector<HTMLElement>('[data-dock] .dock-r')!;
   const canvas = element.querySelector('canvas')!;
   const context = canvas.getContext('2d')!;
   const camera = new THREE.PerspectiveCamera(24, 1, 1, 6000);
@@ -59,7 +57,7 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
   const tile: Backdrop = { ...page, uPaperZ: { value: PAPER } };
   scene.add(group, backdrop);
 
-  const pieces: DockPiece[] = sources.map(({ spec, geometry, outline, center, distances, tint }) => {
+  const pieces: DockPiece[] = sources.map(({ geometry, outline, center, distances, tint }) => {
     const home = new THREE.Vector3(center.x - R_CENTER[0], R_CENTER[1] - center.y, 0);
     geometry.computeBoundingSphere();
     const place = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(outline)), new THREE.MeshBasicMaterial({ toneMapped: false }));
@@ -74,22 +72,20 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
     scene.add(shadow.mesh);
     group.add(place, body);
     const span = geometry.boundingSphere!.radius * 2.3;
-    return { id: spec.id, body, glass, place, tint, shadow, span, home, landed: 0, lift: 0 };
+    return { body, glass, place, tint, shadow, span, home, landed: 0 };
   });
   for (const root of [group, backdrop]) root.traverse((object) => object.layers.set(DOCK_LAYER));
 
-  let hovered: PartId | null = null;
+  // Under the pointer the small R opens a little and turns, the way the menu will.
+  let near = 0;
+  let bloom = 0;
   let wake = () => {};
-  for (const link of element.querySelectorAll<SVGAElement>('[data-piece]')) {
-    const set = (id: PartId | null) => () => {
-      hovered = id;
+  const button = element.closest('button')!;
+  for (const [type, goal] of [['pointerenter', 1], ['pointerleave', 0], ['focus', 1], ['blur', 0]] as const) {
+    button.addEventListener(type, () => {
+      near = goal;
       wake();
-    };
-    const id = link.dataset['piece'] as PartId;
-    link.addEventListener('pointerenter', set(id));
-    link.addEventListener('pointerleave', set(null));
-    link.addEventListener('focus', set(id));
-    link.addEventListener('blur', set(null));
+    });
   }
 
   let stale = true;
@@ -99,6 +95,7 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
 
   return {
     element,
+    button,
     /** Size of one logo unit in CSS pixels. */
     get unit() {
       return unit;
@@ -128,21 +125,22 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
     },
     /** Moves the small pieces; true while something is still moving. */
     update(delta: number, landed: number[]) {
-      let moving = false;
+      const moving = bloom !== near;
+      if (moving) {
+        stale = true;
+        bloom += (near - bloom) * (1 - Math.exp(-delta * 9));
+        if (Math.abs(near - bloom) < 0.004) bloom = near;
+        group.rotation.y = DOCK_TURN[1] - bloom * 0.72;
+      }
       pieces.forEach((piece, i) => {
-        const lift = hovered === piece.id ? 1 : 0;
-        if (piece.landed !== landed[i] || piece.lift !== lift) stale = true;
+        if (piece.landed !== landed[i]) stale = true;
         piece.landed = landed[i]!;
-        piece.lift += (lift - piece.lift) * (1 - Math.exp(-delta * 12));
-        if (Math.abs(lift - piece.lift) < 0.004) piece.lift = lift;
-        else moving = true;
         const above = 1 - piece.landed;
         piece.body.visible = piece.shadow.mesh.visible = piece.landed > 0;
         piece.place.visible = piece.landed < 1;
         // It drops in from just above the tile.
-        piece.body.position.copy(piece.home).multiplyScalar(1 + piece.lift * 0.05).setZ(above * 900 + piece.lift * 60);
+        piece.body.position.copy(piece.home).multiplyScalar(1 + bloom * 0.09).setZ(above * 900 + bloom * (i % 2 ? 70 : 10));
         piece.body.rotation.set(above * -0.7, above * 0.9, above * 0.5);
-        piece.body.scale.setScalar(1 + piece.lift * 0.05);
         if (piece.body.visible) piece.shadow.follow(PAPER, piece.span);
       });
       return moving;

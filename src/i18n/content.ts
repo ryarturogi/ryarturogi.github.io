@@ -21,7 +21,12 @@ export const ui = {
   },
   skip: { en: 'Skip to the work', es: 'Saltar al trabajo' },
   nav: { en: 'Main', es: 'Principal' },
-  pieces: { en: 'Case studies', es: 'Casos' },
+  menu: { en: 'Menu', es: 'Menú' },
+  /** Read out before the name on the corner tile. */
+  openMap: { en: 'Open the menu:', es: 'Abrir el menú:' },
+  mapHint: { en: 'Every piece is a project. Choose one and go through it.', es: 'Cada pieza es un proyecto. Elige una y atraviésala.' },
+  close: { en: 'Close', es: 'Cerrar' },
+  start: { en: 'Start', es: 'Inicio' },
   work: { en: 'Work', es: 'Trabajo' },
   writing: { en: 'Writing', es: 'Artículos' },
   career: { en: 'Career', es: 'Trayectoria' },

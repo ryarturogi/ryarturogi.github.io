@@ -4,6 +4,7 @@ import avatar from '../assets/avatar.png';
 import Base from '../layouts/Base.astro';
 import Bar from './Bar.astro';
 import Decision from './Decision.astro';
+import Map from './Map.astro';
 import Quotes from './Quotes.astro';
 import Alayacare from '../cases/Alayacare.astro';
 import Carbonweb from '../cases/Carbonweb.astro';
@@ -13,8 +14,7 @@ import Doble from '../cases/Doble.astro';
 import Mercandu from '../cases/Mercandu.astro';
 import Moonrate from '../cases/Moonrate.astro';
 import Pcrecruiter from '../cases/Pcrecruiter.astro';
-import { WORLDS, worldVars } from '../live/palette';
-import { DOCK_AREAS, DOCK_VIEW, PARTS, type PartId } from '../scene/parts';
+import { worldVars } from '../live/palette';
 import { cardBase, cardCss, cardHtml, scoped } from '../live/source';
 import { cases, jobs, links, seeCase, ui, type Lang } from '../i18n/content';
 import { coverOf, pageOf } from '../i18n/covers';
@@ -23,7 +23,6 @@ import { articles, newsletter, studies, type Article } from '../i18n/profile';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const cvUrl = `/cv/ricardo-guillen-cv-${lang}.pdf`;
-const pieceOf = (id: PartId) => PARTS.find((part) => part.id === id)!;
 const front = articles.filter((article) => article.text);
 const editions = articles.filter((article) => article.slug && !article.text);
 const earlier = articles.filter((article) => !article.slug);
@@ -34,7 +33,7 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
   <a class="skip" href="#work">{ui.skip[lang]}</a>
   <canvas data-scene aria-hidden="true"></canvas>
 
-  <header class="hero" data-section="hero" style="--ground:var(--ground-hero);--ink:var(--ink-hero)">
+  <header id="top" class="hero" data-section="hero" style="--ground:var(--ground-hero);--ink:var(--ink-hero)">
     <Bar lang={lang} otherUrl={lang === 'en' ? '/es/' : '/'} />
     <div class="hero-copy">
       <h1>{ui.headline[lang]}</h1>
@@ -66,18 +65,8 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
     </div>
   </header>
 
-  <nav class="dock" data-dock data-solid aria-label={ui.pieces[lang]}>
-    <canvas aria-hidden="true"></canvas>
-    <svg viewBox={DOCK_VIEW.join(' ')}>
-      {cases.map((item, i) => (
-        <a href={`#${item.slug}`} data-piece={item.part} aria-label={`${i + 1}. ${item.company}`}>
-          <title>{item.company}</title>
-          <path class="dock-hit" d={DOCK_AREAS[item.part]} />
-          <path class="dock-piece" style={`--piece:${WORLDS[item.slug].glass}`} d={pieceOf(item.part).path} transform={`translate(${pieceOf(item.part).apart.join(' ')})`} />
-        </a>
-      ))}
-    </svg>
-  </nav>
+  <canvas data-still aria-hidden="true"></canvas>
+  <Map lang={lang} />
 
   <main>
     <div id="work">
@@ -174,6 +163,7 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
 </Base>
 
 <script>
+  import '../live/map';
   import '../scene/boot';
 
   // A link followed while the page still glides can leave it standing short of the section: Chrome changes the address and drops the scroll.
@@ -185,21 +175,6 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
     target = null;
     if (goal && Math.abs(goal.getBoundingClientRect().top) > innerHeight / 2) goal.scrollIntoView();
   });
-
-  // The corner R: a piece counts as collected once its case is behind the reader.
-  const pieces = [...document.querySelectorAll<SVGAElement>('[data-piece]')].map((link) => ({ link, section: document.querySelector(link.getAttribute('href')!)! }));
-  const collect = () => {
-    for (const { link, section } of pieces) {
-      const { top, bottom } = section.getBoundingClientRect();
-      const middle = innerHeight / 2;
-      link.toggleAttribute('data-collected', bottom < middle);
-      if (top <= middle && bottom >= middle) link.setAttribute('aria-current', 'true');
-      else link.removeAttribute('aria-current');
-    }
-  };
-  addEventListener('scroll', collect, { passive: true });
-  addEventListener('resize', collect);
-  collect();
 
   const status = document.querySelector<HTMLElement>('[data-copy-status]');
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {

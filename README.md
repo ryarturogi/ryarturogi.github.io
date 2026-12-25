@@ -17,7 +17,10 @@ The personal site of **Ricardo Guillen**, Web Platform Engineer in Santo Domingo
 1. Press **Change the colors** and pick two new ones. They repaint the page around the cases.
 2. Drag the card to turn it over.
 3. Click any part of the card to jump to its line of code.
-4. Watch the R in the corner. Each case study you pass adds its glass piece, and clicking a piece takes you back to its case. The last section puts the eight together, each in the color of its project.
+4. Watch the R in the corner. Each case study you pass adds its glass piece. The last section puts the eight together, each in the color of its project.
+5. Press that R. It opens into the menu, and the piece you choose becomes a window: you go through the glass and land in its case.
+
+<img src="docs/images/menu.webp" width="100%" alt="The R leaves its corner and fills the screen in eight pieces of colored glass. A line joins each name to its piece. The view then flies through one piece, and the case study appears inside it" />
 
 ## The work
 
@@ -54,6 +57,8 @@ The ten editions of the Front-End Engineer Thoughts newsletter, each on its own 
 
 **The glass is traced.** [`optics.ts`](src/scene/optics.ts) follows each ray through the piece, wall to wall, until it leaves toward the studio lights or the page behind. A piece is a flat outline with thickness, so its whole shape fits in one small texture of distances. That is what keeps it fast.
 
+**The menu is a dialog with links.** [`live/map.ts`](src/live/map.ts) opens a real `<dialog>`, so the keyboard, Escape and screen readers work as they do anywhere, and it opens even without JavaScript in browsers that support `command`. [`scene/map.ts`](src/scene/map.ts) draws the R behind it on the page's own canvas, which rises above the page for as long as the menu is open. The page's 3D scene waits as a still picture. During the flight, the glass of the chosen piece turns transparent from its middle outward, and what shows through is the real page, already at that case.
+
 **The card is HTML and an object at once.** The 3D camera is set so that one world unit is one CSS pixel. The glass block in WebGL and the HTML on its face share a single matrix, so the text stays real while it turns.
 
 **Your code can’t break the page.** [`card.ts`](src/live/card.ts) sanitizes what you type with DOMPurify and renders it in a shadow root. Scripts never run, and only those two colors reach the rest of the page.
@@ -87,13 +92,14 @@ GitHub's runners have no GPU, so CI tests the plain layout. Run `npm test` on yo
 | [`src/i18n/content.ts`](src/i18n/content.ts) | Page copy, cases, jobs and links, in both languages |
 | [`src/i18n/profile.ts`](src/i18n/profile.ts) | Article titles and dates, recommendations and certificates |
 | [`src/live/source.ts`](src/live/source.ts) | The card's HTML and CSS, as the editor opens them |
-| [`src/live/`](src/live) | The editor, the card renderer and the page palette |
+| [`src/live/`](src/live) | The editor, the card renderer, the menu and the page palette |
 | [`src/scene/`](src/scene) | The 3D scene |
 | [`src/assets/covers/`](src/assets/covers) | The newsletter covers |
 | [`src/content/writing/`](src/content/writing) | The text of each edition. A new one needs this file, a cover with the same name, and an entry in `profile.ts` |
 | [`src/cases/`](src/cases) | The eight case studies and their demos |
 | [`src/styles/cases/`](src/styles/cases) | One stylesheet per case |
 | [`src/components/Home.astro`](src/components/Home.astro) | The page |
+| [`src/components/Map.astro`](src/components/Map.astro) | The corner R and its menu |
 
 ## Deploy
 

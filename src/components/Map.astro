@@ -1,0 +1,51 @@
+---
+import { WORLDS } from '../live/palette';
+import { DOCK_VIEW, PARTS, type PartId } from '../scene/parts';
+import { cases, ui, type Lang } from '../i18n/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const pieceOf = (id: PartId) => PARTS.find((part) => part.id === id)!;
+const others = [
+  { id: 'top', name: ui.start[lang] },
+  { id: 'writing', name: ui.writing[lang] },
+  { id: 'career', name: ui.career[lang] },
+  { id: 'contact', name: ui.contact[lang] },
+];
+---
+<button type="button" class="dock" data-dock data-solid commandfor="map" command="show-modal" aria-haspopup="dialog">
+  <span class="dock-r">
+    <canvas aria-hidden="true"></canvas>
+    <svg viewBox={DOCK_VIEW.join(' ')} aria-hidden="true">
+      {cases.map((item) => {
+        const { path, apart } = pieceOf(item.part);
+        return <path class="dock-piece" data-piece={item.part} style={`--piece:${WORLDS[item.slug].glass}`} d={path} transform={`translate(${apart.join(' ')})`} />;
+      })}
+    </svg>
+  </span>
+  <span class="dock-name"><span class="sr-only">{ui.openMap[lang]}</span> <span data-dock-name>{ui.menu[lang]}</span></span>
+</button>
+
+<dialog id="map" class="map" data-map data-solid aria-label={ui.menu[lang]}>
+  <div class="map-stage" data-map-stage>
+    <svg viewBox="-24 -24 432 610" aria-hidden="true">
+      {cases.map((item) => {
+        const { path, apart } = pieceOf(item.part);
+        return <path data-map-part={item.part} style={`--piece:${WORLDS[item.slug].glass}`} d={path} transform={`translate(${apart.join(' ')})`} />;
+      })}
+    </svg>
+  </div>
+  <nav aria-label={ui.nav[lang]}>
+    <ol class="map-cases">
+      {cases.map((item) => (
+        <li><a href={`#${item.slug}`} data-map-part={item.part} data-name={item.company} style={`--piece:${WORLDS[item.slug].glass}`}><span class="map-name">{item.company}</span> <span class="map-about">{item.title[lang]}</span></a></li>
+      ))}
+      <li class="map-hint" aria-hidden="true">{ui.mapHint[lang]}</li>
+    </ol>
+    <ul class="map-more">
+      {others.map(({ id, name }) => <li><a href={`#${id}`} data-name={name}>{name}</a></li>)}
+    </ul>
+  </nav>
+  <svg class="map-line" data-map-line aria-hidden="true"><path pathLength="1" /><circle r="5" /></svg>
+  <form method="dialog"><button class="map-close">{ui.close[lang]}</button></form>
+</dialog>
