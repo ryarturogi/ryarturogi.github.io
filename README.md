@@ -44,7 +44,7 @@ Eight case studies. Each one looks like the work it is about, with its own typef
 
 ## Also on the page
 
-The ten editions of the Front-End Engineer Thoughts newsletter, each on its own page, nine earlier articles that link to LinkedIn, work history, certificates, and recommendations from colleagues. Recommendations are quoted as they were written, and the translated ones say so.
+The ten editions of the Front-End Engineer Thoughts newsletter, each on its own page, nine earlier articles that link to LinkedIn, work history and certificates. Recommendations from colleagues sit in the case of the project they shared, Credicomer or PCRecruiter. They are quoted as they were written, and the translated ones say so.
 
 ## How it works
 

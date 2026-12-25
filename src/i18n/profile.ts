@@ -1,3 +1,4 @@
+import type { CaseId } from '../live/palette';
 import type { Lang } from './content';
 
 type Text = Record<Lang, string>;
@@ -77,6 +78,8 @@ export interface Quote {
   url: string;
   /** Their own job. */
   job: Text;
+  /** The case it is shown in, as Ricardo told it. The first quote of a case is the large one. */
+  project: CaseId;
   relation: 'team' | 'manager' | 'company';
   year: number;
   /** The language they wrote it in. The other one is a translation, and the page says so. */
@@ -87,21 +90,10 @@ export interface Quote {
 /** Passages of the recommendations shown in public on LinkedIn, in their own words. An ellipsis marks what was left out. */
 export const quotes: Quote[] = [
   {
-    name: 'Gabriel Ungier',
-    url: 'https://www.linkedin.com/in/gabriel-ungier-10b5b467/',
-    job: { en: 'Web Developer', es: 'Web Developer' },
-    relation: 'team',
-    year: 2024,
-    original: 'en',
-    text: {
-      en: 'He is somebody that I believe can take a vague problem set and work through it autonomously to figure out what is needed to make the product high quality. He knows how to ask the right questions and break down the task into manageable chunks.',
-      es: 'Es alguien que, creo, puede tomar un problema poco definido y trabajarlo con autonomía hasta descubrir qué hace falta para que el producto sea de alta calidad. Sabe hacer las preguntas correctas y dividir la tarea en partes manejables.',
-    },
-  },
-  {
     name: 'Josué Montano',
     url: 'https://www.linkedin.com/in/josuemontano8b4369b6/',
     job: { en: 'Tech Lead, Back End Engineer', es: 'Tech Lead, Back End Engineer' },
+    project: 'credicomer',
     relation: 'manager',
     year: 2022,
     original: 'en',
@@ -114,6 +106,7 @@ export const quotes: Quote[] = [
     name: 'Oscar Magaña',
     url: 'https://www.linkedin.com/in/om-sv/',
     job: { en: 'COO', es: 'COO' },
+    project: 'credicomer',
     relation: 'manager',
     year: 2022,
     original: 'es',
@@ -123,21 +116,10 @@ export const quotes: Quote[] = [
     },
   },
   {
-    name: 'Amanda Morales Agüero',
-    url: 'https://www.linkedin.com/in/amanda-morales-aguero/',
-    job: { en: 'UX/UI Designer', es: 'UX/UI Designer' },
-    relation: 'team',
-    year: 2024,
-    original: 'en',
-    text: {
-      en: 'Ricardo excels at developing high-quality components that perfectly align with design specifications, ensuring a seamless user experience. … He regularly proposed valuable enhancements that optimized our workflow and team collaboration.',
-      es: 'Ricardo destaca en el desarrollo de componentes de alta calidad que se ajustan a la perfección a las especificaciones de diseño, lo que asegura una experiencia de usuario fluida. … Con frecuencia proponía mejoras valiosas que optimizaron nuestro flujo de trabajo y la colaboración del equipo.',
-    },
-  },
-  {
     name: 'Elvis Gómez',
     url: 'https://www.linkedin.com/in/elvisgmz/',
     job: { en: 'Senior Frontend Engineer', es: 'Senior Frontend Engineer' },
+    project: 'credicomer',
     relation: 'team',
     year: 2022,
     original: 'es',
@@ -147,9 +129,36 @@ export const quotes: Quote[] = [
     },
   },
   {
+    name: 'Amanda Morales Agüero',
+    url: 'https://www.linkedin.com/in/amanda-morales-aguero/',
+    job: { en: 'UX/UI Designer', es: 'UX/UI Designer' },
+    project: 'pcrecruiter',
+    relation: 'team',
+    year: 2024,
+    original: 'en',
+    text: {
+      en: 'Ricardo excels at developing high-quality components that perfectly align with design specifications, ensuring a seamless user experience. … He regularly proposed valuable enhancements that optimized our workflow and team collaboration.',
+      es: 'Ricardo destaca en el desarrollo de componentes de alta calidad que se ajustan a la perfección a las especificaciones de diseño, lo que asegura una experiencia de usuario fluida. … Con frecuencia proponía mejoras valiosas que optimizaron nuestro flujo de trabajo y la colaboración del equipo.',
+    },
+  },
+  {
+    name: 'Gabriel Ungier',
+    url: 'https://www.linkedin.com/in/gabriel-ungier-10b5b467/',
+    job: { en: 'Web Developer', es: 'Web Developer' },
+    project: 'pcrecruiter',
+    relation: 'team',
+    year: 2024,
+    original: 'en',
+    text: {
+      en: 'He is somebody that I believe can take a vague problem set and work through it autonomously to figure out what is needed to make the product high quality. He knows how to ask the right questions and break down the task into manageable chunks.',
+      es: 'Es alguien que, creo, puede tomar un problema poco definido y trabajarlo con autonomía hasta descubrir qué hace falta para que el producto sea de alta calidad. Sabe hacer las preguntas correctas y dividir la tarea en partes manejables.',
+    },
+  },
+  {
     name: 'James Blair',
     url: 'https://www.linkedin.com/in/jamesblair0/',
     job: { en: 'Business Operations & Product Leader', es: 'Business Operations & Product Leader' },
+    project: 'pcrecruiter',
     relation: 'company',
     year: 2024,
     original: 'en',

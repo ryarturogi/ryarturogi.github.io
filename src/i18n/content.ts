@@ -52,7 +52,7 @@ export const ui = {
   },
   subscribe: { en: 'Read the newsletter', es: 'Leer el boletín' },
   earlier: { en: 'articles from 2022 and 2023', es: 'artículos de 2022 y 2023' },
-  wordsTitle: { en: 'What it’s like to work with me', es: 'Cómo es trabajar conmigo' },
+  wordsTitle: { en: 'What people I worked with say', es: 'Qué dicen quienes trabajaron conmigo' },
   translated: { en: 'translated from Spanish', es: 'traducido del inglés' },
   minutes: { en: 'min read', es: 'min de lectura' },
   wordsMore: { en: 'All the recommendations, on LinkedIn', es: 'Todas las recomendaciones, en LinkedIn' },
