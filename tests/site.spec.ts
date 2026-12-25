@@ -223,6 +223,13 @@ test('articles: old ones say what has changed, and lead back to the list', async
   await expect(page.locator('#writing')).toBeInViewport();
 });
 
+test('articles: the certificate article says the certificate is already earned', async ({ page }) => {
+  await page.goto('/writing/claude-cert/');
+  const note = page.getByRole('complementary', { name: 'Author’s note, December 2026' });
+  await expect(note).toContainText('dated September 2026');
+  await expect(note.getByRole('link')).toHaveAttribute('href', /credly\.com\/badges\//);
+});
+
 test('loading: saved space keeps the button under the pointer', async ({ page }) => {
   await page.goto('/');
   const load = await demo(page, 'carbonweb', '.load');

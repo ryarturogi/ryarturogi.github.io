@@ -11,8 +11,9 @@
 .article-cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .9rem; }
 .article-since { max-width: 44rem; margin-top: 2.2rem; padding: 1.3rem 1.6rem 1.5rem; border-radius: .9rem; background: var(--code); color: #e2ebe8; }
 .article-since h2 { font: 680 1.05rem/1.4 'Montserrat Variable', sans-serif; letter-spacing: 0; word-spacing: 0; color: #fff; }
-.article-since li { margin-top: .6rem; font-size: .98rem; line-height: 1.55; }
+.article-since li, .article-since p { margin-top: .6rem; font-size: .98rem; line-height: 1.55; }
 
+.article-since a { color: #fff; }
 .article-since code { font: 500 .92em var(--mono); white-space: nowrap; color: #fff; }
 
 .prose { max-width: 44rem; margin-top: 2.6rem; font-size: 1.1rem; line-height: 1.72; }

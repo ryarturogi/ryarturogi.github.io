@@ -19,7 +19,7 @@ export function getStaticPaths() {
 interface Props { article: Article; more: Article[] }
 const { article, more } = Astro.props;
 const entry = (await getEntry('writing', article.slug!))!;
-const { published, since } = entry.data;
+const { published, since, note } = entry.data;
 const description = article.text?.en ?? entry.data.description;
 if (!description) throw new Error(`${article.slug} has no description`);
 const { Content, headings } = await render(entry);
@@ -47,6 +47,12 @@ const month = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', ti
         </div>
         <div class="article-body" id="text">
           <Image class="article-cover" src={cover} alt="" widths={[480, 800, 1279]} sizes="(max-width: 1080px) 92vw, 54vw" loading="eager" fetchpriority="high" />
+          {note && (
+            <aside class="article-since" aria-labelledby="note">
+              <h2 id="note">Author’s note, {month.format(note.written)}</h2>
+              <p>{note.text.split(note.link.label)[0]}<a href={note.link.url}>{note.link.label}</a>{note.text.split(note.link.label)[1]}</p>
+            </aside>
+          )}
           {since && (
             <aside class="article-since" aria-labelledby="since">
               <h2 id="since">What has changed since, as of {month.format(since.checked)}</h2>
