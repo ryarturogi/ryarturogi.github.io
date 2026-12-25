@@ -1,0 +1,40 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/cases/pcrecruiter.css';
+import logo from '../assets/logos/pcrecruiter.png';
+import type { Case, Lang } from '../i18n/content';
+import Head from './Head.astro';
+import Rewrite from './Rewrite';
+import Workbench from './Workbench';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [looks, rewrite] = item.chapters;
+---
+<Head item={item} lang={lang} logo={logo} height={44} />
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+<div class="chapter chapter-looks">
+  <div class="chapter-head"><h3>{looks!.title[lang]}</h3><p>{looks!.text[lang]}</p></div>
+  <Workbench client:visible lang={lang} />
+</div>
+<div class="chapter chapter-rewrite">
+  <div class="chapter-head"><h3>{rewrite!.title[lang]}</h3><p>{rewrite!.text[lang]}</p></div>
+  <Rewrite client:visible lang={lang} />
+</div>
+
+<script>
+  // Redlines around the title, with its real size, like the ones on a design spec.
+  const title = document.querySelector<HTMLElement>('.pcrecruiter h2 span');
+  const measure = () => {
+    if (!title) return;
+    // The box is as wide as its column; the range is as wide as the words.
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    const { width, height } = range.getBoundingClientRect();
+    title.style.setProperty('--words', `${width}px`);
+    title.dataset['w'] = `${Math.round(width)}`;
+    title.dataset['h'] = `${Math.round(height)}`;
+  };
+  if (title) new ResizeObserver(measure).observe(title);
+  document.fonts.ready.then(measure);
+</script>

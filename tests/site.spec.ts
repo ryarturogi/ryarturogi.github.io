@@ -3,11 +3,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { contrast, DEFAULT_FROM, makePalette } from '../src/live/palette';
 
 /** Demos hydrate when they scroll into view; act only once React is attached. */
-async function demo(page: Page, slug: string) {
-  const plate = page.locator(`#${slug} .plate`);
-  await plate.scrollIntoViewIfNeeded();
-  await expect(plate.locator('astro-island[ssr]')).toHaveCount(0);
-  return plate;
+async function demo(page: Page, slug: string, part: string) {
+  const root = page.locator(`#${slug} ${part}`);
+  await root.scrollIntoViewIfNeeded();
+  await expect(page.locator(`#${slug} astro-island[ssr]:has(${part})`)).toHaveCount(0);
+  return root;
 }
 
 for (const path of ['/', '/es/', '/404.html']) {
@@ -139,59 +139,158 @@ test('CV downloads exist in both languages', async ({ request }) => {
   }
 });
 
-test('workbench: props drive the component and its markup', async ({ page }) => {
+test('each case has its own typeface, its logo and a link to the company', async ({ page }) => {
   await page.goto('/');
-  const plate = await demo(page, 'pcrecruiter');
-  await plate.getByRole('radio', { name: 'compact' }).check();
-  await plate.getByRole('button', { name: 'Shortlist' }).click();
-  await expect(plate.locator('.bench-code')).toContainText('size="compact"');
-  await expect(plate.locator('.bench-code')).toContainText('state="selected"');
+  const faces = await page.locator('.case h2').evaluateAll((titles) => titles.map((title) => getComputedStyle(title).fontFamily));
+  expect(new Set(faces).size).toBe(4);
+  for (const host of ['pcrecruiter.com', 'credicomer.com.sv', 'alayacare.com', 'contrata.com']) {
+    const logo = page.locator(`.case-logo[href*="${host}"] img`);
+    await logo.scrollIntoViewIfNeeded();
+    await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  }
 });
 
-test('transfer: bad amounts stop, and the money moves once', async ({ page }) => {
+test('workbench: tokens change one version, props change both', async ({ page }) => {
   await page.goto('/');
-  const plate = await demo(page, 'credicomer');
-  const amount = plate.getByLabel('Amount');
+  const bench = await demo(page, 'pcrecruiter', '.bench');
+  const rows = bench.locator('.candidate');
+  await bench.getByRole('radio', { name: 'PCR9' }).check();
+  await bench.getByLabel('Corner').fill('30');
+  await expect(rows.nth(0)).toHaveCSS('border-top-left-radius', '30px');
+  await expect(rows.nth(1)).toHaveCSS('border-top-left-radius', '18px');
+  await bench.getByRole('radio', { name: 'compact' }).check();
+  await bench.getByRole('button', { name: 'Shortlist' }).first().click();
+  await expect(bench.getByRole('button', { name: 'Shortlisted' })).toHaveCount(2);
+  await expect(bench.locator('.bench-code')).toContainText('size="compact"');
+  await expect(bench.locator('.bench-code')).toContainText('--radius: 30px');
+});
+
+test('workbench: its own test operates the component and passes', async ({ page }) => {
+  await page.goto('/');
+  const bench = await demo(page, 'pcrecruiter', '.bench');
+  await bench.getByRole('button', { name: 'Run the test' }).click();
+  await expect(bench.getByText('5 of 5 checks passed')).toBeVisible({ timeout: 10_000 });
+});
+
+test('rewrite: the edge moves with the keyboard', async ({ page }) => {
+  await page.goto('/');
+  const rewrite = await demo(page, 'pcrecruiter', '.rewrite');
+  const edge = rewrite.getByRole('slider');
+  await edge.focus();
+  await page.keyboard.press('Home');
+  await expect(edge).toHaveValue('0');
+  await expect(rewrite).toHaveAttribute('style', /--edge-at:\s*0%/);
+});
+
+test('bank: a wrong code stays out, and three of them replace it', async ({ page }) => {
+  await page.goto('/');
+  const bank = await demo(page, 'credicomer', '.bank');
+  const code = bank.getByLabel('Six-digit code');
+  const open = bank.getByRole('button', { name: 'Open the statement' });
+  await code.fill('12');
+  await open.click();
+  await expect(bank.getByRole('alert')).toContainText('six digits');
+  for (const message of ['2 tries left', '1 try left', 'new one above']) {
+    await code.fill('000000');
+    await open.click();
+    await expect(bank.getByRole('alert')).toContainText(message);
+  }
+  await expect(bank.locator('.access-code b')).not.toHaveText('471 902');
+  await bank.getByRole('button', { name: 'Fill in the code' }).click();
+  await open.click();
+  await expect(bank.getByRole('region', { name: 'Statement' })).toBeVisible();
+});
+
+test('bank: bad amounts stop, the money moves once, and the statement shows it', async ({ page }) => {
+  await page.goto('/');
+  const bank = await demo(page, 'credicomer', '.bank');
+  await bank.getByRole('button', { name: 'Fill in the code' }).click();
+  await bank.getByRole('button', { name: 'Open the statement' }).click();
+  const amount = bank.getByLabel('Amount');
   for (const [value, message] of [['0', 'above zero'], ['9999', 'more than this account'], ['abc', 'above zero']] as const) {
     await amount.fill(value);
-    await plate.getByRole('button', { name: 'Review transfer' }).click();
-    await expect(plate.getByRole('alert')).toContainText(message);
+    await bank.getByRole('button', { name: 'Review transfer' }).click();
+    await expect(bank.getByRole('alert')).toContainText(message);
   }
   await amount.fill('100.10');
-  await plate.getByRole('button', { name: 'Review transfer' }).click();
-  const hold = plate.getByRole('button', { name: 'Hold to send' });
+  await bank.getByRole('button', { name: 'Review transfer' }).click();
+  const seal = await bank.locator('.sealed .seal path').first().getAttribute('d');
+  const hold = bank.getByRole('button', { name: 'Hold to send' });
   await hold.click();
-  await expect(plate.getByText('Keep holding')).toBeVisible();
+  await expect(bank.getByText('Keep holding')).toBeVisible();
   await hold.focus();
   await page.keyboard.down('Enter');
-  await expect(plate.getByRole('heading', { name: 'Sent' })).toBeVisible();
+  await expect(bank.getByRole('heading', { name: 'Sent' })).toBeVisible();
   await page.keyboard.up('Enter');
-  await expect(plate).toContainText('$1,742.40');
+  await expect(bank.locator('.statement-head')).toContainText('$1,742.40');
+  const row = bank.locator('.statement tbody tr');
+  await expect(row).toHaveCount(4);
+  await expect(row.first()).toContainText('Transfer to Marisol Peña');
+  expect(await row.first().locator('.seal path').first().getAttribute('d')).toBe(seal);
 });
 
-test('conversation: messages queue offline and leave in order', async ({ page }) => {
+test('care: messages queue offline and leave in order', async ({ page }) => {
   await page.goto('/');
-  const plate = await demo(page, 'alayacare');
-  await plate.locator('.switch').click();
-  await plate.getByRole('button', { name: 'He slept well last night.' }).click();
-  await plate.getByLabel('Write to the care team').fill('Second message');
-  await plate.getByRole('button', { name: 'Send' }).click();
-  await expect(plate.getByText('2 waiting')).toBeVisible();
-  await plate.locator('.switch').click();
-  const mine = plate.locator('.chat-log li[data-mine="true"]');
+  const care = await demo(page, 'alayacare', '.care');
+  await care.locator('.switch').click();
+  await care.getByRole('button', { name: 'Confirm the visit' }).click();
+  await care.getByLabel('Write to the care team').fill('Second message');
+  await care.getByRole('button', { name: 'Send' }).click();
+  await expect(care.getByText('2 waiting')).toBeVisible();
+  await care.locator('.switch').click();
+  const mine = care.locator('.bubble[data-mine="true"]');
+  await expect(mine.nth(0)).toHaveAttribute('data-status', 'delivered');
+  await expect(mine.nth(1)).not.toHaveAttribute('data-status', 'delivered', { timeout: 200 });
   await expect(mine.nth(1)).toHaveAttribute('data-status', 'delivered');
-  await expect(mine.nth(2)).not.toHaveAttribute('data-status', 'delivered', { timeout: 200 });
-  await expect(mine.nth(2)).toHaveAttribute('data-status', 'delivered');
+  await expect(care.getByRole('log')).toContainText('confirmed for 10:30');
+  await expect(care.getByRole('log')).toContainText('Someone on the team will read this');
+});
+
+test('care: the chat follows the flow as it is edited', async ({ page }) => {
+  await page.goto('/');
+  const care = await demo(page, 'alayacare', '.care');
+  await care.getByLabel('If they choose').first().fill('Is it today?');
+  await care.getByLabel('It answers').first().fill('Yes, at noon.');
+  await care.getByRole('button', { name: 'Is it today?' }).click();
+  await expect(care.getByRole('log')).toContainText('Yes, at noon.');
+});
+
+test('addresses: old ones redirect, unknown ones do not', async ({ page }) => {
+  await page.goto('/');
+  const move = await demo(page, 'contrata', '.move');
+  const result = move.getByRole('status');
+  for (const [address, status, text] of [['/category/plomeros/', '301', '/services/plomeros'], ['/?p=482', '301', '/guides/como-contratar-un-plomero'], ['/services/plomeros', '200', 'Plumbers near you'], ['/category/constructor/', '404', 'Nothing lived here'], ['/wp-login.php', '404', 'Nothing lived here']] as const) {
+    await move.getByLabel('Old address').fill(address);
+    await expect(result).toContainText(status);
+    await expect(result).toContainText(text);
+  }
 });
 
 test('builder: blocks can be added, moved and removed by button', async ({ page }) => {
   await page.goto('/');
-  const plate = await demo(page, 'contrata');
-  await plate.getByRole('button', { name: 'Text', exact: true }).click();
-  await plate.getByRole('button', { name: 'Move up: How it works' }).click();
-  await expect(plate.locator('.block').nth(2)).toHaveAttribute('data-kind', 'text');
-  await plate.getByRole('button', { name: 'Remove: How it works' }).click();
-  await expect(plate.locator('.block')).toHaveCount(3);
+  const builder = await demo(page, 'contrata', '.builder');
+  await builder.getByRole('button', { name: 'Text', exact: true }).click();
+  await builder.getByRole('button', { name: 'Move up: How it works' }).click();
+  await expect(builder.locator('.block').nth(2)).toHaveAttribute('data-kind', 'text');
+  await builder.getByRole('button', { name: 'Remove: How it works' }).click();
+  await expect(builder.locator('.block')).toHaveCount(3);
+});
+
+test('market: a request goes from the flyer to the inbox', async ({ page }) => {
+  await page.goto('/');
+  const market = await demo(page, 'contrata', '.market');
+  await market.getByRole('searchbox').fill('painting');
+  await expect(market.locator('.flyer')).toHaveCount(1);
+  await market.getByRole('button', { name: 'Take a tab from Altagracia Núñez' }).click();
+  await market.getByRole('button', { name: 'Send request' }).click();
+  await expect(market.getByRole('alert')).toContainText('Write your name');
+  await market.getByLabel('Your name').fill('Carmen');
+  await market.getByLabel('What needs doing').fill('Two bedrooms');
+  await market.getByRole('button', { name: 'Send request' }).click();
+  await expect(market.locator('.inbox li')).toHaveCount(2);
+  await market.getByRole('radio', { name: 'Hired' }).check();
+  await expect(market.locator('.inbox pre')).toContainText('"client": "Carmen"');
+  await expect(market.locator('.inbox pre')).toContainText('"status": "hired"');
 });
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {

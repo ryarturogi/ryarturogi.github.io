@@ -1,0 +1,31 @@
+---
+import '@fontsource-variable/bodoni-moda/wght.css';
+import '../styles/cases/credicomer.css';
+import logo from '../assets/logos/credicomer.svg';
+import type { Case, Lang } from '../i18n/content';
+import Bank from './Bank';
+import Head from './Head.astro';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [chapter] = item.chapters;
+
+// Banknote engraving: one wave, repeated with a drifting phase until it weaves.
+const waves = Array.from({ length: 34 }, (_, line) => {
+  const phase = (line / 34) * Math.PI * 2;
+  let path = '';
+  for (let x = 0; x <= 1440; x += 12) {
+    const swell = 46 + 30 * Math.sin(x / 210 + 0.6);
+    const y = 100 + swell * Math.sin(x / 74 + phase) * Math.cos(x / 390 + phase * 0.5);
+    path += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+  }
+  return path;
+});
+---
+<Head item={item} lang={lang} logo={logo} height={58} />
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+<svg class="engraving" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">{waves.map((d) => <path d={d} />)}</svg>
+<div class="chapter">
+  <div class="chapter-head"><h3>{chapter!.title[lang]}</h3><p>{chapter!.text[lang]}</p></div>
+  <Bank client:visible lang={lang} />
+</div>

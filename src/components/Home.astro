@@ -2,10 +2,11 @@
 import { Image } from 'astro:assets';
 import avatar from '../assets/avatar.png';
 import Base from '../layouts/Base.astro';
-import Workbench from '../demos/Workbench';
-import Transfer from '../demos/Transfer';
-import Conversation from '../demos/Conversation';
-import Builder from '../demos/Builder';
+import Alayacare from '../cases/Alayacare.astro';
+import Contrata from '../cases/Contrata.astro';
+import Credicomer from '../cases/Credicomer.astro';
+import Pcrecruiter from '../cases/Pcrecruiter.astro';
+import { worldVars } from '../live/palette';
 import { DOCK_AREAS, PARTS } from '../scene/parts';
 import { cardBase, cardCss, cardHtml, scoped } from '../live/source';
 import { cases, jobs, links, repos, ui, type Lang } from '../i18n/content';
@@ -80,21 +81,12 @@ const otherLang = lang === 'en' ? 'es' : 'en';
   <main>
     <div id="work">
       {cases.map((item) => (
-        <section id={item.slug} class={`case case-${item.part}`} data-section={item.slug} style={`--ground:var(--ground-${item.slug});--ink:var(--ink-${item.slug})`} aria-labelledby={`${item.slug}-title`}>
-          <div class="case-copy">
-            <p class="case-name"><b>{item.number}</b> {item.company}</p>
-            <h2 id={`${item.slug}-title`}>{item.title[lang]}</h2>
-            <p>{item.body[lang]}</p>
-            <p class="case-role">{item.role[lang]}. {ui.builtWith[lang]} {item.tools}.</p>
-          </div>
-          <div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
-          <figure class="plate" data-solid>
-            {item.part === 'bowl' && <Workbench client:visible lang={lang} />}
-            {item.part === 'cap' && <Transfer client:visible lang={lang} />}
-            {item.part === 'stem' && <Conversation client:visible lang={lang} />}
-            {item.part === 'leg' && <Builder client:visible lang={lang} />}
-            <figcaption>{ui.recreation[lang]}</figcaption>
-          </figure>
+        <section id={item.slug} class={`case ${item.slug}`} data-section={item.slug} style={worldVars(item.slug)} aria-labelledby={`${item.slug}-title`}>
+          {item.slug === 'pcrecruiter' && <Pcrecruiter item={item} lang={lang} />}
+          {item.slug === 'credicomer' && <Credicomer item={item} lang={lang} />}
+          {item.slug === 'alayacare' && <Alayacare item={item} lang={lang} />}
+          {item.slug === 'contrata' && <Contrata item={item} lang={lang} />}
+          <p class="case-note">{ui.recreation[lang]}</p>
         </section>
       ))}
     </div>

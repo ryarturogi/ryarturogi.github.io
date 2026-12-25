@@ -1,0 +1,28 @@
+---
+import '@fontsource-variable/big-shoulders/wght.css';
+import '../styles/cases/contrata.css';
+import logo from '../assets/logos/contrata.svg';
+import type { Case, Lang } from '../i18n/content';
+import Addresses from './Addresses';
+import Builder from './Builder';
+import Head from './Head.astro';
+import Market from './Market';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [move, build, ask] = item.chapters;
+---
+<Head item={item} lang={lang} logo={logo} height={30} />
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+<div class="chapter chapter-move">
+  <div class="chapter-head"><h3>{move!.title[lang]}</h3><p>{move!.text[lang]}</p></div>
+  <Addresses client:visible lang={lang} />
+</div>
+<div class="chapter chapter-build">
+  <div class="chapter-head"><h3>{build!.title[lang]}</h3><p>{build!.text[lang]}</p></div>
+  <Builder client:visible lang={lang} />
+</div>
+<div class="chapter chapter-ask">
+  <div class="chapter-head"><h3>{ask!.title[lang]}</h3><p>{ask!.text[lang]}</p></div>
+  <Market client:visible lang={lang} />
+</div>

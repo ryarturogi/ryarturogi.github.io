@@ -14,31 +14,31 @@ The personal site of **Ricardo Guillen**, Product / AI Engineer in Santo Domingo
 
 ## Try it
 
-1. Press **Change the colors** and pick two new ones. They repaint the whole page.
+1. Press **Change the colors** and pick two new ones. They repaint the page around the cases.
 2. Drag the card to turn it over.
 3. Click any part of the card to jump to its line of code.
 4. Watch the R in the corner. Each case study you pass adds its glass piece, and clicking a piece takes you back to its case.
 
 ## The work
 
-Four case studies, each with a demo you can operate. The demos are recreations made for this site with invented data. They are not the products or the code of the companies named.
+Four case studies. Each one looks like the work it is about, with its own typeface, colors and layout, and each has demos you can operate. The demos are recreations made for this site with invented data. They are not the products or the code of the companies named, whose names and logos belong to them.
 
 <table>
   <tr>
-    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#pcrecruiter"><img src="docs/images/pcrecruiter.webp" alt="PCRecruiter case study" /></a><br /><b>PCRecruiter.</b> A component with its documentation built in</td>
-    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#credicomer"><img src="docs/images/credicomer.webp" alt="Credicomer case study" /></a><br /><b>Credicomer.</b> A transfer you can’t send by accident</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#pcrecruiter"><img src="docs/images/pcrecruiter.webp" alt="PCRecruiter case study, drawn like a design spec with redlines around the title" /></a><br /><b>PCRecruiter, a design spec.</b> Move the tokens of two versions of one component, compare an old screen with its React version, and run a test that presses the real controls.</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#credicomer"><img src="docs/images/credicomer.webp" alt="Credicomer case study, printed like a banknote with engraved lines" /></a><br /><b>Credicomer, a banknote.</b> Sign in with a code, send money, and find it in the statement with the same engraved seal.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#alayacare"><img src="docs/images/alayacare.webp" alt="AlayaCare case study" /></a><br /><b>AlayaCare.</b> A conversation that survives a bad connection</td>
-    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#contrata"><img src="docs/images/contrata.webp" alt="Contrata.com case study" /></a><br /><b>Contrata.com.</b> A landing page you assemble from blocks</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#alayacare"><img src="docs/images/alayacare.webp" alt="AlayaCare case study, navy blue with one orange lamp behind the glass" /></a><br /><b>AlayaCare, a talk at night.</b> Edit a conversation flow while the chat uses it, then cut the connection and watch the queue.</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#contrata"><img src="docs/images/contrata.webp" alt="Contrata.com case study, a yellow street poster with very tall letters" /></a><br /><b>Contrata.com, a street poster.</b> Follow an old WordPress address, build a landing page, and tear a tab from a flyer to send a request.</td>
   </tr>
 </table>
 
 ## How it works
 
-<img src="docs/images/palette.svg" width="100%" alt="The seven section colors, pale green for the first half of the page and dark green for the rest, each with the logo in its text color" />
+<img src="docs/images/palette.svg" width="100%" alt="The seven section colors, each with the logo in its text color: three greens made from the card, and the lilac, mint, navy and yellow of the four cases" />
 
-**Two colors paint everything.** [`palette.ts`](src/live/palette.ts) keeps `--from` and `--to` strong in the card and the glass, tints each section's background with a trace of one of them, and picks a text color with at least 4.5:1 contrast. The strip above is its output for the default pair.
+**Two colors paint the page, and each case keeps its own.** [`palette.ts`](src/live/palette.ts) keeps `--from` and `--to` strong in the card and the R, tints the sections around the cases with a trace of one of them, and picks a text color with at least 4.5:1 contrast. The four cases take theirs from each company's logo or site. Every piece of glass wears its case's color until it flies to the R in the corner, where it turns into the card's.
 
 **The glass is traced.** [`optics.ts`](src/scene/optics.ts) follows each ray through the piece, wall to wall, until it leaves toward the studio lights or the page behind. A piece is a flat outline with thickness, so its whole shape fits in one small texture of distances. That is what keeps it fast.
 
@@ -75,7 +75,8 @@ GitHub's runners have no GPU, so CI tests the plain layout. Run `npm test` on yo
 | [`src/live/source.ts`](src/live/source.ts) | The card's HTML and CSS, as the editor opens them |
 | [`src/live/`](src/live) | The editor, the card renderer and the page palette |
 | [`src/scene/`](src/scene) | The 3D scene |
-| [`src/demos/`](src/demos) | The four interactive demos |
+| [`src/cases/`](src/cases) | The four case studies and their demos |
+| [`src/styles/cases/`](src/styles/cases) | One stylesheet per case |
 | [`src/components/Home.astro`](src/components/Home.astro) | The page |
 
 ## Deploy
