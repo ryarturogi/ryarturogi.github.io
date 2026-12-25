@@ -1,0 +1,80 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { getEntry, render } from 'astro:content';
+import Bar from '../../components/Bar.astro';
+import Base from '../../layouts/Base.astro';
+import { links } from '../../i18n/content';
+import { coverOf, pageOf } from '../../i18n/covers';
+import { articles, newsletter, type Article } from '../../i18n/profile';
+import '../../styles/article.css';
+
+export function getStaticPaths() {
+  const editions = articles.filter((article) => article.slug);
+  return editions.map((article, index) => ({
+    params: { slug: article.slug },
+    props: { article, more: [1, 2].map((step) => editions[(index + step) % editions.length]!) },
+  }));
+}
+
+interface Props { article: Article; more: Article[] }
+const { article, more } = Astro.props;
+const entry = (await getEntry('writing', article.slug!))!;
+const { published, since } = entry.data;
+const description = article.text?.en ?? entry.data.description;
+if (!description) throw new Error(`${article.slug} has no description`);
+const { Content, headings } = await render(entry);
+const contents = headings.filter((heading) => heading.depth === 2);
+const cover = coverOf(article);
+const share = await getImage({ src: cover, format: 'jpeg', width: 1200, height: 630, fit: 'cover' });
+const day = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
+const month = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<Base lang="en" path={pageOf(article)} title={`${article.title}, Ricardo Guillen`} description={description} article={{ headline: article.title, published, image: share.src }}>
+  <a class="skip" href="#text">Skip to the article</a>
+  <div class="reading" data-section="light" style="--ground:var(--ground-light);--ink:var(--ink-light)">
+    <header><Bar lang="en" otherUrl="/es/#writing" home="/" /></header>
+    <main>
+      <article class="article">
+        <h1>{article.title}</h1>
+        <div class="article-side">
+          <p><time datetime={published.toISOString().slice(0, 10)}>{day.format(published)}</time><br /> {article.minutes} min read</p>
+          {contents.length > 2 && (
+            <nav aria-labelledby="contents">
+              <h2 id="contents">In this article</h2>
+              <ol>{contents.map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol>
+            </nav>
+          )}
+        </div>
+        <div class="article-body" id="text">
+          <Image class="article-cover" src={cover} alt="" widths={[480, 800, 1279]} sizes="(max-width: 1080px) 92vw, 54vw" loading="eager" fetchpriority="high" />
+          {since && (
+            <aside class="article-since" aria-labelledby="since">
+              <h2 id="since">What has changed since, as of {month.format(since.checked)}</h2>
+              <ul>{since.notes.map((note) => <li>{note.split('`').map((part, index) => index % 2 ? <code>{part}</code> : part)}</li>)}</ul>
+            </aside>
+          )}
+          <div class="prose"><Content /></div>
+          <p class="article-end">
+            <a class="button" href={article.url}>Comment on LinkedIn</a>
+            <a href={newsletter.url}>Subscribe to the newsletter</a>
+          </p>
+        </div>
+      </article>
+      <section class="article-more" aria-labelledby="more">
+        <h2 id="more">Keep reading</h2>
+        {more.map((next) => (
+          <article>
+            <Image src={coverOf(next)} alt="" widths={[400, 640, 960]} sizes="(max-width: 760px) 92vw, 36vw" />
+            <h3><a href={pageOf(next)}>{next.title}</a></h3>
+          </article>
+        ))}
+      </section>
+    </main>
+  </div>
+  <footer class="article-foot" data-section="contact" style="--ground:var(--ground-contact);--ink:var(--ink-contact)">
+    <a href={`mailto:${links.email}`}>{links.email}</a>
+    <a href={links.linkedin}>LinkedIn</a>
+    <a href={links.github}>GitHub</a>
+    <p>© {new Date().getFullYear()} Ricardo Guillen, Santo Domingo</p>
+  </footer>
+</Base>

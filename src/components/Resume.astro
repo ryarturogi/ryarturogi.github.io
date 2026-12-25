@@ -1,20 +1,53 @@
 ---
 import '@fontsource-variable/montserrat/wght.css';
 import '@fontsource-variable/unbounded/wght.css';
-import { jobs, links, ui, type Lang } from '../i18n/content';
-import { studies } from '../i18n/profile';
+import cover from '../assets/cv-cover.jpg';
+import { cases, jobs, links, ui, type Job, type Lang } from '../i18n/content';
+import { pageOf } from '../i18n/covers';
+import { articles, newsletter, quotes, relations, studies } from '../i18n/profile';
+import { DEFAULT_FROM, DEFAULT_TO, makePalette, paletteVars, WORLDS } from '../live/palette';
+import { DOCK_VIEW, PARTS } from '../scene/parts';
+
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = {
-  en: { skills: 'Skills', languages: 'Languages', spoken: 'Spanish (native), English (C1, EF SET 2023)', jobs: 'Experience' },
-  es: { skills: 'Habilidades', languages: 'Idiomas', spoken: 'Español (nativo), inglés (C1, EF SET 2023)', jobs: 'Experiencia' },
+  en: {
+    skills: 'Skills', languages: 'Languages', jobs: 'Experience', writing: 'Writing', words: 'Recommendations', with: 'Worked with', withNow: 'Working with', translated: 'translated from Spanish',
+    spoken: ['Spanish, native', 'English, C1 (EF SET, 2023)'],
+    newsletter: 'I publish this LinkedIn newsletter about frontend, AI tools and how teams hire.',
+    groups: ['Platform', 'Interfaces', 'Design systems', 'AI', 'Data and tests'],
+  },
+  es: {
+    skills: 'Habilidades', languages: 'Idiomas', jobs: 'Experiencia', writing: 'Artículos', words: 'Recomendaciones', with: 'Trabajé con', withNow: 'Trabajo con', translated: 'traducido del inglés',
+    spoken: ['Español, nativo', 'Inglés, C1 (EF SET, 2023)'],
+    newsletter: 'Publico este boletín de LinkedIn sobre frontend, herramientas de IA y cómo contratan los equipos. Está en inglés.',
+    groups: ['Plataforma', 'Interfaces', 'Design systems', 'IA', 'Datos y pruebas'],
+  },
 }[lang];
-const [claude] = studies;
-const degree = studies.at(-1)!;
-const skills = 'Cloudflare Workers, Astro, Claude Code, Claude Agent SDK, React, Next.js, Vue, Nuxt, TypeScript, Node.js, Storybook, Tailwind CSS, UnoCSS, Jest, Figma, PostgreSQL, MongoDB, GraphQL, Supabase';
+const skills = [
+  'Cloudflare Workers, Astro, Node.js, WordPress',
+  'TypeScript, React, Next.js, Vue, Nuxt',
+  'Storybook, Tailwind CSS, UnoCSS, Figma',
+  'Claude Code, Claude Agent SDK',
+  'GraphQL, PostgreSQL, MongoDB, Supabase, Jest',
+];
+const site = Astro.site!.origin;
+const home = `${site}${lang === 'en' ? '/' : '/es/'}`;
+const paint = Object.entries(paletteVars(makePalette(DEFAULT_FROM, DEFAULT_TO))).map(([name, value]) => `${name}:${value}`).join(';');
+const front = articles.filter((article) => article.text);
+const words = ['Oscar Magaña', 'Gabriel Ungier'].map((name) => quotes.find((quote) => quote.name === name)!);
+const claude = studies[0]!;
+const courses = studies.filter((study) => study.by.en.startsWith('Udemy'));
+const degree = studies.find((study) => !study.url)!;
+
+/** The R fills job by job, as it does in the corner of the site. */
+const order = jobs.flatMap((job) => job.cases);
+const filled = (job: Job) => order.slice(0, order.indexOf(job.cases.at(-1)!) + 1);
+const tools = (job: Job) => [...new Set(job.cases.flatMap((slug) => cases.find((item) => item.slug === slug)!.tools.replace('Vue 3', 'Vue').split(', ')))].join(', ');
+const sheets = [jobs.slice(0, 3), jobs.slice(3)];
 ---
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} style={paint}>
   <head>
     <meta charset="utf-8" /><meta name="robots" content="noindex" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -22,32 +55,113 @@ const skills = 'Cloudflare Workers, Astro, Claude Code, Claude Agent SDK, React,
   </head>
   <body>
     <main>
-      <header>
-        <h1>Ricardo Guillen</h1>
-        <p>Web Platform Engineer, Santo Domingo</p>
-        <p><a href={`mailto:${links.email}`}>{links.email}</a> <a href={links.linkedin}>linkedin.com/in/ryarturogi</a> <a href="https://ryarturogi.github.io">ryarturogi.github.io</a></p>
-      </header>
-      <p class="intro">{ui.intro[lang]} {ui.careerIntro[lang]}</p>
-      <h2>{t.jobs}</h2>
-      {jobs.map((job) => (
-        <section><h3>{job.role}, {job.company}</h3><time>{job.when[lang]}</time><ul>{job.points[lang].map((point) => <li>{point}</li>)}</ul></section>
+      {sheets.map((some, sheet) => (
+        <div class="sheet">
+          {sheet === 0 && (
+            <Fragment>
+              <header style={`background-image:url(${cover.src})`}>
+                <h1>Ricardo<br /> Guillen</h1>
+                <p class="role">Web Platform Engineer, Santo Domingo</p>
+                <p class="contact"><a href={`mailto:${links.email}`}>{links.email}</a> <a href={home}>ryarturogi.github.io</a> <a href={links.linkedin}>linkedin.com/in/ryarturogi</a> <a href={links.github}>github.com/ryarturogi</a></p>
+              </header>
+              <p class="intro">{ui.intro[lang]} {ui.careerIntro[lang]}</p>
+              <section class="row">
+                <h2>{t.skills}</h2>
+                <dl>{skills.map((list, i) => <div><dt>{t.groups[i]}</dt><dd>{list}</dd></div>)}</dl>
+              </section>
+            </Fragment>
+          )}
+          <section class="jobs">
+            {sheet === 0 && <h2>{t.jobs}</h2>}
+            {some.map((job) => (
+              <article>
+                <svg viewBox={DOCK_VIEW.join(' ')} aria-hidden="true">
+                  <rect x={DOCK_VIEW[0]} y={DOCK_VIEW[1]} width={DOCK_VIEW[2]} height={DOCK_VIEW[3]} rx="130" />
+                  {cases.map((item) => {
+                    const part = PARTS.find(({ id }) => id === item.part)!;
+                    return <path d={part.path} transform={`translate(${part.apart.join(' ')})`} fill={WORLDS[item.slug].glass} opacity={filled(job).includes(item.slug) ? 1 : 0.2} />;
+                  })}
+                </svg>
+                <h3>{job.role}, <a href={`${home}#${job.cases[0]}`}>{job.company}</a></h3>
+                <time>{job.when[lang]}</time>
+                <ul>{job.points[lang].map((point) => <li>{point}</li>)}</ul>
+                <p class="tools">{job === jobs[0] ? t.withNow : t.with} {tools(job)}.</p>
+              </article>
+            ))}
+          </section>
+          {sheet === 1 && (
+            <Fragment>
+              <section class="ruled">
+                <h2>{t.words}</h2>
+                <div class="words">
+                  {words.map((quote) => (
+                    <figure>
+                      <blockquote>{quote.text[lang]}</blockquote>
+                      <figcaption><a href={quote.url}>{quote.name}</a>, {quote.job[lang]}, {relations[quote.relation][lang]}{quote.original !== lang && `, ${t.translated}`}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </section>
+              <div class="last ruled">
+                <section>
+                  <h2>{ui.studies[lang]}</h2>
+                  <ul>
+                    <li><a href={claude.url}>{claude.name[lang]}</a>, {claude.by[lang]}</li>
+                    <li>Udemy, 2022: {courses.map((course, i) => <Fragment>{i > 0 && ', '}<a href={course.url}>{course.name[lang].replace(', The Complete Guide', '')}</a></Fragment>)}</li>
+                    <li>{degree.name[lang]}, {degree.by[lang]}</li>
+                  </ul>
+                </section>
+                <section>
+                  <h2>{t.writing}</h2>
+                  <p><a href={newsletter.url}>{newsletter.name}</a>. {t.newsletter}</p>
+                  <ul>{front.map((article) => <li><a href={`${site}${pageOf(article)}`} lang="en">{article.title}</a></li>)}</ul>
+                </section>
+                <section>
+                  <h2>{t.languages}</h2>
+                  <ul>{t.spoken.map((one) => <li>{one}</li>)}</ul>
+                </section>
+              </div>
+            </Fragment>
+          )}
+        </div>
       ))}
-      <h2>{t.skills}</h2><p>{skills}</p>
-      <h2>{ui.studies[lang]}</h2><p><a href={claude!.url}>{claude!.name[lang]}</a>, {claude!.by[lang]}. {degree.name[lang]}, {degree.by[lang]}.</p>
-      <h2>{t.languages}</h2><p>{t.spoken}</p>
     </main>
   </body>
 </html>
 <style>
-  @page { size: A4; margin: 10mm 17mm; }
-  body { margin: 0; color: #04332b; font: 8.8pt/1.36 'Montserrat Variable', sans-serif; }
-  main { max-width: 176mm; margin: auto; }
-  header { border-bottom: 1.5pt solid #04332b; padding-bottom: 3mm; }
-  h1 { font: 600 20pt/1.1 'Unbounded Variable', sans-serif; margin: 0 0 2mm; letter-spacing: -.03em; }
-  header p { margin: 0 0 1mm; } header a { margin-right: 5mm; }
-  a { color: inherit; } .intro { margin: 4mm 0 0; }
-  h2 { font-size: 12pt; margin: 3.4mm 0 1.2mm; break-after: avoid; } p { margin: 0; }
-  section { display: grid; grid-template-columns: 1fr auto; break-inside: avoid; margin-bottom: 1.8mm; }
-  h3 { font-size: 10.5pt; margin: 0; } time { font-variant-numeric: tabular-nums; }
-  ul { grid-column: 1 / -1; margin: .7mm 0 0; padding-left: 4.5mm; }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: var(--ground-light); }
+  body { color: var(--ink-light); font: 480 9pt/1.45 'Montserrat Variable', sans-serif; }
+  .sheet { width: 210mm; height: 297mm; margin: auto; padding: 0 15mm; background: var(--ground-light); overflow: hidden; break-after: page; display: flex; flex-direction: column; }
+  .sheet:first-child { padding-bottom: 12mm; justify-content: space-between; }
+  .sheet:last-child { break-after: auto; padding-block: 13mm 12mm; justify-content: space-between; }
+  a { color: inherit; text-decoration-thickness: .5pt; text-underline-offset: .2em; }
+  ul { list-style: none; }
+  h1, h2 { font-family: 'Unbounded Variable', sans-serif; font-weight: 640; letter-spacing: -.035em; word-spacing: .14em; line-height: 1.1; }
+  h2 { font-size: 11.5pt; }
+
+  header { height: 66mm; margin: 0 -15mm; padding: 12mm 15mm 0; color: #fff; background-size: 100% 100%; }
+  h1 { font-size: 33pt; line-height: 1; }
+  .role { margin-top: 4.5mm; font-size: 11pt; font-weight: 640; color: var(--from); }
+  .contact { display: grid; grid-template-columns: max-content max-content; gap: .6mm 7mm; margin-top: 3mm; }
+
+  .intro { font-size: 11pt; line-height: 1.42; font-weight: 540; }
+  .row { display: grid; grid-template-columns: 38mm 1fr; }
+  .row, .ruled, .sheet:first-child .jobs { border-top: 1pt solid currentColor; padding-top: 3mm; }
+  dl > div { display: grid; grid-template-columns: 33mm 1fr; } dl > div + div { margin-top: .6mm; }
+  dt { font-weight: 680; }
+
+  .jobs { display: flex; flex-direction: column; gap: 5.2mm; }
+  article { display: grid; grid-template-columns: 38mm 1fr; grid-template-rows: auto auto 1fr; min-height: 23mm; }
+  article svg { grid-column: 1; grid-row: 2 / 4; width: 12.4mm; height: 16mm; margin-top: 1.4mm; } rect { fill: var(--ground-contact); }
+  h3 { grid-column: 2; grid-row: 1; font-size: 11pt; line-height: 1.3; font-weight: 700; }
+  time { grid-column: 1; grid-row: 1; font-size: 8.4pt; line-height: 1.7; font-variant-numeric: tabular-nums; }
+  article ul { grid-column: 2; margin-top: .8mm; padding-left: 3.6mm; list-style: disc; } article li + li { margin-top: .5mm; }
+  .tools { grid-column: 2; margin-top: 1.1mm; font-size: 8.4pt; font-weight: 600; }
+
+  .words { margin-top: 2mm; display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; }
+  figcaption { margin-top: 1.4mm; font-size: 8.2pt; } figcaption a { font-weight: 680; }
+  .last { display: grid; grid-template-columns: 1.15fr 1.2fr .7fr; gap: 7mm; font-size: 8.5pt; }
+  .last h2 { margin-bottom: 2mm; } .last li + li, .last p + ul { margin-top: 1mm; } .last a { font-weight: 640; }
 </style>

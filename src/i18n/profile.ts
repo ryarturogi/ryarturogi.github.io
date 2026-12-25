@@ -12,9 +12,10 @@ export interface Article {
   /** Year and month of publication. */
   date: `${number}-${number}`;
   minutes: number;
+  /** On LinkedIn, where readers comment. */
   url: string;
-  /** Its picture in src/assets/covers. The ten editions of the newsletter have one. */
-  cover?: string;
+  /** Its text in src/content/writing and its picture in src/assets/covers. The ten editions of the newsletter have both. */
+  slug?: string;
   /** What it argues. Only the three at the top have one. */
   text?: Text;
 }
@@ -27,7 +28,7 @@ export const articles: Article[] = [
     title: 'Is the Claude Cert Worth Your $125?',
     date: '2026-10',
     minutes: 5,
-    url: pulse('claude-cert-worth-your-125-ricardo-guillen-i--fhywe'), cover: 'claude-cert',
+    url: pulse('claude-cert-worth-your-125-ricardo-guillen-i--fhywe'), slug: 'claude-cert',
     text: {
       en: 'What the exam asks, who can register, and how to prepare by building instead of memorizing.',
       es: 'Qué pregunta el examen, quién puede inscribirse y cómo prepararse construyendo en vez de memorizar.',
@@ -37,7 +38,7 @@ export const articles: Article[] = [
     title: 'AI Spaghetti Infrastructure',
     date: '2026-06',
     minutes: 2,
-    url: pulse('ai-spaghetti-infrastructure-ricardo-guillen-i--tl17e'), cover: 'ai-spaghetti',
+    url: pulse('ai-spaghetti-infrastructure-ricardo-guillen-i--tl17e'), slug: 'ai-spaghetti',
     text: {
       en: 'An agent will deploy a serverless function to show a profile card. Someone still has to draw the architecture.',
       es: 'Un agente es capaz de desplegar una función serverless para mostrar una tarjeta de perfil. La arquitectura todavía la tiene que dibujar alguien.',
@@ -47,19 +48,19 @@ export const articles: Article[] = [
     title: 'The Death of the Whiteboard: Why We Need a “Technical-Cognitive” Interview',
     date: '2025-11',
     minutes: 4,
-    url: pulse('death-whiteboard-why-we-need-technical-cognitive-ricardo-guillen-i--as6xe'), cover: 'whiteboard',
+    url: pulse('death-whiteboard-why-we-need-technical-cognitive-ricardo-guillen-i--as6xe'), slug: 'whiteboard',
     text: {
       en: 'Let candidates use AI in the interview, then watch what they question in its answer.',
       es: 'Que quien se postula use IA en la entrevista, y fijarse en qué le cuestiona a la respuesta.',
     },
   },
-  { title: 'AI Coding Agents: Reshaping Development', date: '2025-06', minutes: 3, url: pulse('ai-coding-agents-reshaping-development-ricardo-guillen-i--oksbe'), cover: 'coding-agents' },
-  { title: 'Unleashing the Power of AI: A Deep Dive into the Vercel AI SDK', date: '2025-02', minutes: 3, url: pulse('unleashing-power-ai-deep-dive-vercel-sdk-ricardo-guillen-i--wppre'), cover: 'vercel-ai-sdk' },
-  { title: 'Revolutionizing Frontend Engineering: How AI Agents Enhance Developer Productivity', date: '2024-09', minutes: 6, url: pulse('revolutionizing-frontend-engineering-how-ai-agents-ricardo-guillen-i--1y62e'), cover: 'developer-productivity' },
-  { title: 'New Challenges for Frontend Engineers in the Age of AI', date: '2024-09', minutes: 7, url: pulse('new-challenges-frontend-engineers-age-ai-ricardo-guillen-i--iccze'), cover: 'new-challenges' },
-  { title: 'Unlock Efficiency with Storybook: Supercharge Your Development with Design Systems', date: '2024-09', minutes: 2, url: pulse('unlock-efficiency-storybook-supercharge-your-design-guillen-i--dshle'), cover: 'storybook' },
-  { title: 'Drive Efficiency and Consistency: The Benefits of a Design System', date: '2023-08', minutes: 3, url: pulse('drive-efficiency-consistency-benefits-design-system-guillen-i-'), cover: 'design-system' },
-  { title: 'The Right Approach: Tips for Navigating Tech Layoffs and Finding Your Next Opportunity', date: '2023-02', minutes: 2, url: pulse('right-approach-tips-navigating-tech-layoffs-finding-your-guillen-i-'), cover: 'tech-layoffs' },
+  { title: 'AI Coding Agents: Reshaping Development', date: '2025-06', minutes: 3, url: pulse('ai-coding-agents-reshaping-development-ricardo-guillen-i--oksbe'), slug: 'coding-agents' },
+  { title: 'Unleashing the Power of AI: A Deep Dive into the Vercel AI SDK', date: '2025-02', minutes: 3, url: pulse('unleashing-power-ai-deep-dive-vercel-sdk-ricardo-guillen-i--wppre'), slug: 'vercel-ai-sdk' },
+  { title: 'Revolutionizing Frontend Engineering: How AI Agents Enhance Developer Productivity', date: '2024-09', minutes: 6, url: pulse('revolutionizing-frontend-engineering-how-ai-agents-ricardo-guillen-i--1y62e'), slug: 'developer-productivity' },
+  { title: 'New Challenges for Frontend Engineers in the Age of AI', date: '2024-09', minutes: 7, url: pulse('new-challenges-frontend-engineers-age-ai-ricardo-guillen-i--iccze'), slug: 'new-challenges' },
+  { title: 'Unlock Efficiency with Storybook: Supercharge Your Development with Design Systems', date: '2024-09', minutes: 2, url: pulse('unlock-efficiency-storybook-supercharge-your-design-guillen-i--dshle'), slug: 'storybook' },
+  { title: 'Drive Efficiency and Consistency: The Benefits of a Design System', date: '2023-08', minutes: 3, url: pulse('drive-efficiency-consistency-benefits-design-system-guillen-i-'), slug: 'design-system' },
+  { title: 'The Right Approach: Tips for Navigating Tech Layoffs and Finding Your Next Opportunity', date: '2023-02', minutes: 2, url: pulse('right-approach-tips-navigating-tech-layoffs-finding-your-guillen-i-'), slug: 'tech-layoffs' },
   { title: 'The Insider’s Approach to Job Searching: The Advantages of Directly Applying to Companies Over Recruitment Agencies', date: '2023-01', minutes: 2, url: pulse('insiders-approach-job-searching-advantages-directly-over-guillen-i-') },
   { title: 'Getting Started with AWS for Frontend Engineers', date: '2023-01', minutes: 2, url: pulse('getting-started-aws-frontend-engineers-ricardo-guillen-i-') },
   { title: 'Generating Customized Frontend Development Prompts with ChatGPT!', date: '2023-01', minutes: 5, url: pulse('generating-customized-frontend-development-prompts-ricardo-guillen-i-') },

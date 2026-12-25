@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import avatar from '../assets/avatar.png';
 import Base from '../layouts/Base.astro';
+import Bar from './Bar.astro';
 import Alayacare from '../cases/Alayacare.astro';
 import Carbonweb from '../cases/Carbonweb.astro';
 import Contrata from '../cases/Contrata.astro';
@@ -11,22 +12,19 @@ import Mercandu from '../cases/Mercandu.astro';
 import Moonrate from '../cases/Moonrate.astro';
 import Pcrecruiter from '../cases/Pcrecruiter.astro';
 import { WORLDS, worldVars } from '../live/palette';
-import { DOCK_AREAS, DOCK_VIEW, LOGO, PARTS, type PartId } from '../scene/parts';
+import { DOCK_AREAS, DOCK_VIEW, PARTS, type PartId } from '../scene/parts';
 import { cardBase, cardCss, cardHtml, scoped } from '../live/source';
 import { cases, jobs, links, seeCase, ui, type Lang } from '../i18n/content';
+import { coverOf, pageOf } from '../i18n/covers';
 import { articles, newsletter, quotes, relations, studies, type Article } from '../i18n/profile';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const cvUrl = `/cv/ricardo-guillen-cv-${lang}.pdf`;
-const otherUrl = lang === 'en' ? '/es/' : '/';
-const otherLang = lang === 'en' ? 'es' : 'en';
 const pieceOf = (id: PartId) => PARTS.find((part) => part.id === id)!;
 const front = articles.filter((article) => article.text);
-const editions = articles.filter((article) => article.cover && !article.text);
-const earlier = articles.filter((article) => !article.cover);
-const covers = import.meta.glob<{ default: ImageMetadata }>('../assets/covers/*.webp', { eager: true });
-const coverOf = (article: Article) => covers[`../assets/covers/${article.cover}.webp`]!.default;
+const editions = articles.filter((article) => article.slug && !article.text);
+const earlier = articles.filter((article) => !article.slug);
 const month = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}-01`))}, ${minutes} ${ui.minutes[lang]}`;
 ---
@@ -35,19 +33,7 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
   <canvas data-scene aria-hidden="true"></canvas>
 
   <header class="hero" data-section="hero" style="--ground:var(--ground-hero);--ink:var(--ink-hero)">
-    <div class="hero-bar">
-      <a class="brand" href={lang === 'en' ? '/' : '/es/'}>
-        <svg viewBox="0 0 377 512" aria-hidden="true">{LOGO.map((path) => <path d={path} />)}</svg>
-        Ricardo Guillen
-      </a>
-      <nav aria-label={ui.nav[lang]}>
-        <a href="#work">{ui.work[lang]}</a>
-        <a href="#writing">{ui.writing[lang]}</a>
-        <a href="#career">{ui.career[lang]}</a>
-        <a href={otherUrl} hreflang={otherLang} lang={otherLang}>{ui.other[lang]}</a>
-      </nav>
-      <a class="button" href="#contact">{ui.contact[lang]}</a>
-    </div>
+    <Bar lang={lang} otherUrl={lang === 'en' ? '/es/' : '/'} />
     <div class="hero-copy">
       <h1>{ui.headline[lang]}</h1>
       <p>{ui.intro[lang]}</p>
@@ -118,14 +104,14 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
         {front.map((article) => (
           <article>
             <Image src={coverOf(article)} alt="" widths={[400, 640, 960, 1279]} sizes="(max-width: 760px) 92vw, (max-width: 1080px) 92vw, 45vw" />
-            <h3 lang="en"><a href={article.url}>{article.title}</a></h3>
+            <h3 lang="en"><a href={pageOf(article)}>{article.title}</a></h3>
             <p>{article.text![lang]}</p>
             <p class="byline">{byline(article)}</p>
           </article>
         ))}
       </div>
       <ul class="articles editions">
-        {editions.map((article) => <li><Image src={coverOf(article)} alt="" width={176} height={99} densities={[1, 2]} /><a href={article.url} lang="en">{article.title}</a><span class="byline">{byline(article)}</span></li>)}
+        {editions.map((article) => <li><Image src={coverOf(article)} alt="" width={176} height={99} densities={[1, 2]} /><a href={pageOf(article)} lang="en">{article.title}</a><span class="byline">{byline(article)}</span></li>)}
       </ul>
       <details class="earlier">
         <summary>{earlier.length} {ui.earlier[lang]}</summary>

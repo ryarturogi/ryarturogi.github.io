@@ -1,0 +1,21 @@
+---
+import { LOGO } from '../scene/parts';
+import { ui, type Lang } from '../i18n/content';
+
+interface Props { lang: Lang; otherUrl: string; /** The home page's address, on any other page. */ home?: string }
+const { lang, otherUrl, home = '' } = Astro.props;
+const otherLang = lang === 'en' ? 'es' : 'en';
+---
+<div class="hero-bar">
+  <a class="brand" href={lang === 'en' ? '/' : '/es/'}>
+    <svg viewBox="0 0 377 512" aria-hidden="true">{LOGO.map((path) => <path d={path} />)}</svg>
+    Ricardo Guillen
+  </a>
+  <nav aria-label={ui.nav[lang]}>
+    <a href={`${home}#work`}>{ui.work[lang]}</a>
+    <a href={`${home}#writing`}>{ui.writing[lang]}</a>
+    <a href={`${home}#career`}>{ui.career[lang]}</a>
+    <a href={otherUrl} hreflang={otherLang} lang={otherLang}>{ui.other[lang]}</a>
+  </nav>
+  <a class="button" href={`${home}#contact`}>{ui.contact[lang]}</a>
+</div>
