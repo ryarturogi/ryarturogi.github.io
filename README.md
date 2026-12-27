@@ -55,7 +55,7 @@ What I built alone: four projects of my own and one for a client. They make the 
 
 <table>
   <tr>
-    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#flightlog"><img src="docs/images/flightlog.webp" alt="Flight Log case study, pale blue like a flight chart, with a compass around the magenta glass" /></a><br /><b>Flight Log, a chart and a cockpit.</b> Choose where to fly and log it. One entry moves the student's hours, two sums of money and the engine. Then void it, and watch them return.</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#flightlog"><img src="docs/images/flightlog.webp" alt="Flight Log case study, pale blue like a flight chart, with a compass around the magenta glass" /></a><br /><b>Flight Log, a chart and a glass cockpit.</b> Choose where to fly and log it. One entry moves the student's hours, two sums of money and the engine. Then see the flight on the school's screen, which never names a student.</td>
     <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#oconuco"><img src="docs/images/oconuco.webp" alt="Oconuco case study, leaf green with large italic letters and an arch of green glass" /></a><br /><b>Oconuco, a day at the farm.</b> Book a stay by talking with Tula. Each answer moves the clock, the photograph and the price.</td>
   </tr>
   <tr>

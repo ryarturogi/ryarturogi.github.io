@@ -224,13 +224,17 @@ test('profile: articles, certificates and translated recommendations', async ({ 
 test('decisions: six cases say what was chosen and why, in both languages', async ({ page }) => {
   for (const [path, why, whyAlone] of [['/', 'Why we chose it', 'Why I chose it'], ['/es/', 'Por qué lo elegimos', 'Por qué lo elegí']] as const) {
     await page.goto(path);
-    await expect(page.locator('.decision')).toHaveCount(6);
-    for (const slug of ['carbonweb', 'pcrecruiter', 'alayacare', 'contrata', 'flightlog', 'moodoo']) {
-      const decision = page.locator(`#${slug} .decision`);
-      // Ricardo built Flight Log and Moodoo alone, so those decisions were not taken by a team.
-      await expect(decision.getByText(['flightlog', 'moodoo'].includes(slug) ? whyAlone : why, { exact: true })).toHaveCount(1);
-      // Nobody named a cost for AlayaCare, or a cost and an alternative for Flight Log, so the page does not show them.
-      await expect(decision.locator('dt')).toHaveCount(slug === 'flightlog' ? 2 : slug === 'alayacare' ? 3 : 4);
+    await expect(page.locator('.decision')).toHaveCount(7);
+    // Nobody named a cost for AlayaCare, or a cost and an alternative for voiding a flight, so the page does not show them.
+    const rows = { carbonweb: [4], pcrecruiter: [4], alayacare: [3], contrata: [4], flightlog: [2, 3], moodoo: [4] };
+    for (const [slug, counts] of Object.entries(rows)) {
+      const decisions = page.locator(`#${slug} .decision`);
+      await expect(decisions).toHaveCount(counts.length);
+      for (const [i, count] of counts.entries()) {
+        // Ricardo built Flight Log and Moodoo alone, so those decisions were not taken by a team.
+        await expect(decisions.nth(i).getByText(['flightlog', 'moodoo'].includes(slug) ? whyAlone : why, { exact: true })).toHaveCount(1);
+        await expect(decisions.nth(i).locator('dt')).toHaveCount(count);
+      }
     }
   }
 });
@@ -472,13 +476,15 @@ test('flight: one entry moves every account, and voiding it puts them back', asy
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const flight = await demo(page, 'flightlog', '.flight');
-  const accounts = () => flight.locator('.flight-panel [role="img"], .flight-panel figcaption b').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent));
+  const accounts = () => flight.locator('.flight-deck [role="img"], .flight-deck [data-account]').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent));
   const before = await accounts();
-  expect(before).toEqual(['Hobbs: 2418.6', 'Student, hours left: 5.6', '5.6', 'Student pays: US$0', 'Instructor earns: US$0', 'Tach: 1932.4', 'Hours to inspection: 11.4', '11.4']);
+  expect(before).toEqual(['Hobbs: 2418.6', 'Tach: 1932.4', '5.6 h', 'US$0', 'US$0', 'Hours to inspection: 21.4']);
+  // What the flight will take is on the glass before it is logged.
+  await expect(flight.locator('.flight-deck [data-next] dd')).toHaveText(['4.1 h', '20.2 h']);
   const log = flight.getByRole('button', { name: 'Log the flight' });
   await log.click();
   // 99 nautical miles: 1.5 h on the Hobbs at 180 and 30 dollars, and 1.2 h on the Tach.
-  const after = ['Hobbs: 2420.1', 'Student, hours left: 4.1', '4.1', 'Student pays: US$270', 'Instructor earns: US$45', 'Tach: 1933.6', 'Hours to inspection: 10.2', '10.2'];
+  const after = ['Hobbs: 2420.1', 'Tach: 1933.6', '4.1 h', 'US$270', 'US$45', 'Hours to inspection: 20.2'];
   expect(await accounts()).toEqual(after);
 
   // Alone, nobody earns the hours. This one leaves the student in debt, and is saved anyway.
@@ -488,7 +494,7 @@ test('flight: one entry moves every account, and voiding it puts them back', asy
   await log.click();
   await log.click();
   await expect(flight.getByRole('status')).toContainText('The balance goes below zero');
-  expect((await accounts())[4]).toBe('Instructor earns: US$45');
+  expect((await accounts())[4]).toBe('US$45');
 
   for (const id of [3, 2]) {
     await flight.getByRole('button', { name: `Void ${id}:` }).click();
@@ -499,6 +505,30 @@ test('flight: one entry moves every account, and voiding it puts them back', asy
   // The accounts go back, and the clocks in the airplane do not.
   expect((await accounts()).filter((one) => !/^(Hobbs|Tach)/.test(one!))).toEqual(after.filter((one) => !/^(Hobbs|Tach)/.test(one)));
   expect((await accounts())[0]).not.toBe(after[0]);
+});
+
+test('flight: the school screen follows the logbook and never names a student', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const flight = await demo(page, 'flightlog', '.flight');
+  const wall = await demo(page, 'flightlog', '.wall');
+  const today = wall.locator('.tv-rows').first().locator('li');
+  await expect(today).toHaveCount(1);
+  await flight.getByRole('button', { name: 'Log the flight' }).click();
+  await expect(today).toHaveCount(2);
+  await expect(today.first()).toContainText('Santiago, Samaná, Santiago');
+  await expect(wall.locator('.tv')).not.toContainText(/Elena Cruz|Luis Peña/);
+
+  await wall.getByRole('radio', { name: 'The office, signed in' }).check();
+  await expect(wall.locator('.tv')).toContainText('Elena Cruz has 4.1 h left');
+  await flight.getByRole('radio', { name: 'Night' }).check();
+  await expect(wall.locator('.tv')).toHaveAttribute('data-night', 'true');
+  const { violations } = await new AxeBuilder({ page }).include('.flight').include('.tv').analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+
+  await flight.getByRole('button', { name: 'Void 1:' }).click();
+  await flight.getByRole('button', { name: 'Wrong student' }).click();
+  await expect(today).toHaveCount(1);
 });
 
 test('stay: the price follows the answers, and a group goes to a person', async ({ page }) => {
