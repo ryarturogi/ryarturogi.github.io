@@ -1,0 +1,32 @@
+/* Oconuco: a day at the farm. Leaf green, the italic of its own site, and photographs that move with the clock. */
+.oconuco { --display: 'Cormorant Garamond Variable', 'Hoefler Text', Georgia, serif; --night: #10211a; --paper: #f6f7ec; }
+.oconuco .case-copy { grid-column: 1 / 9; grid-row: 1; }
+.oconuco .case-slot { grid-column: 8 / 13; grid-row: 1; min-height: 34rem; }
+.oconuco h2 { font-size: clamp(3rem, 7.6vw, 8.2rem); font-weight: 520; font-style: italic; line-height: .9; letter-spacing: -.035em; word-spacing: 0; }
+.oconuco h3 { font-size: clamp(2.2rem, 4.4vw, 4.4rem); font-weight: 520; font-style: italic; line-height: 1; letter-spacing: -.025em; }
+.oconuco .case-text { max-width: 36rem; }
+
+.stay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); grid-template-rows: minmax(0, 1fr) auto; min-height: min(46rem, 88vh); margin-inline: calc(var(--gutter) * -1); background: var(--night); color: #eef3e4; }
+.stay :focus-visible { outline-color: #eef3e4; }
+.stay-view { position: relative; grid-area: 1 / 2 / 3 / 3; min-height: 24rem; overflow: hidden; }
+.stay-view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.4s var(--out); }
+.stay-view img[data-shown='true'] { opacity: 1; }
+.stay-view::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgb(8 18 13 / .82)); }
+.stay-view figcaption { position: absolute; z-index: 1; left: clamp(1.4rem, 2.6vw, 2.6rem); bottom: 1.6rem; font: italic 500 clamp(1.2rem, 1.8vw, 1.7rem)/1.2 var(--display); }
+.stay-view b { display: block; font-weight: 440; font-size: clamp(4rem, 9vw, 9.5rem); line-height: .85; letter-spacing: -.04em; font-variant-numeric: lining-nums; }
+.stay-talk { display: flex; flex-direction: column; min-height: 0; padding: clamp(1.4rem, 2.6vw, 2.6rem); padding-left: var(--gutter); }
+.stay-talk ol { flex: 1 1 15rem; min-height: 15rem; overflow-y: auto; scrollbar-color: #5d7a62 transparent; }
+.stay-talk li + li { margin-top: 1.2rem; }
+.stay-talk li > p:first-child { font: 500 clamp(1.4rem, 1.7vw, 1.7rem)/1.2 var(--display); }
+.stay-said { display: flex; align-items: baseline; gap: 0 .9rem; color: #a9dc7e; font-weight: 640; }
+.stay-said button { min-height: 2rem; padding: 0; border: 0; background: none; color: #c6d3bd; font-weight: 500; font-size: .95rem; text-decoration: underline; text-underline-offset: .22em; cursor: pointer; } .stay-said button:hover { color: #fff; }
+.stay-answers { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; padding-top: 1.4rem; min-height: 8.6rem; align-content: flex-start; }
+.oconuco .stay .button { background: #7cc243; color: #0d1c12; } .oconuco .stay .button:hover { background: #fff; color: #0d1c12; }
+.stay-count { display: flex; align-items: center; } .stay-count output { min-width: 8.5rem; text-align: center; font-weight: 640; font-variant-numeric: tabular-nums; }
+.stay-count button { width: 3rem; height: 3rem; border: 0; border-radius: 50%; background: #294534; font-size: 1.4rem; line-height: 1; cursor: pointer; } .stay-count button:hover:not(:disabled) { background: #3a5f48; } .stay-count button:disabled { opacity: .45; cursor: not-allowed; }
+.stay-bill { background: var(--paper); color: var(--ink); padding: 1.3rem clamp(1.4rem, 2.6vw, 2.6rem) 1.4rem var(--gutter); font-variant-numeric: tabular-nums lining-nums; }
+.stay-bill div { display: flex; justify-content: space-between; gap: 1rem; min-height: 1.8rem; }
+.stay-bill [data-total] { align-items: baseline; margin-top: .5rem; font: 600 1.8rem/1.25 var(--display); text-align: right; font-variant-numeric: lining-nums; } .stay-bill [data-total] dt { text-align: left; }
+
+@media (max-width: 980px) { .stay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; } .stay-view { grid-area: auto; min-height: 0; aspect-ratio: 3 / 2; } .stay-talk { padding-inline: var(--gutter); } .stay-bill { padding-inline: var(--gutter); } }
+@media (max-width: 760px) { .stay-talk ol { min-height: 9rem; flex-basis: auto; } .oconuco .case-slot { min-height: 0; } .oconuco h2 { font-size: clamp(2.9rem, 14vw, 4.4rem); } }

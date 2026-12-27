@@ -16,8 +16,8 @@ export const links = {
 export const ui = {
   title: { en: 'Ricardo Guillen, Web Platform Engineer', es: 'Ricardo Guillen, Web Platform Engineer' },
   description: {
-    en: 'Web Platform Engineer in Santo Domingo. Eight case studies in banking, recruiting, healthcare, travel and e-commerce, with demos you can operate.',
-    es: 'Web Platform Engineer en Santo Domingo. Ocho casos de banca, reclutamiento, salud, viajes y comercio, con demos que puedes usar.',
+    en: 'Web Platform Engineer in Santo Domingo. Twelve case studies with demos you can operate: eight from companies in banking, healthcare, travel and commerce, and four projects of my own.',
+    es: 'Web Platform Engineer en Santo Domingo. Doce casos con demos que puedes usar: ocho de empresas de banca, salud, viajes y comercio, y cuatro proyectos propios.',
   },
   skip: { en: 'Skip to the work', es: 'Saltar al trabajo' },
   nav: { en: 'Main', es: 'Principal' },
@@ -88,6 +88,8 @@ export const decisionLabels = {
   problem: { en: 'The problem', es: 'El problema' },
   considered: { en: 'What we considered', es: 'Qué consideramos' },
   why: { en: 'Why we chose it', es: 'Por qué lo elegimos' },
+  consideredAlone: { en: 'What I considered', es: 'Qué consideré' },
+  whyAlone: { en: 'Why I chose it', es: 'Por qué lo elegí' },
   cost: { en: 'What it cost', es: 'Qué costó' },
 };
 export interface Case {
@@ -107,6 +109,8 @@ export interface Case {
   /** What the company or its product is, from its own public pages. */
   context: Text;
   tools: string;
+  /** Set on Ricardo's own projects: what is real and what is invented in the demo. The companies share `ui.recreation`. */
+  own?: Text;
   chapters: Chapter[];
   decision?: Decision;
 }
@@ -445,6 +449,158 @@ export const cases: Case[] = [
         text: {
           en: 'The email, the landing page and the Google result all use the same words. Edit them, then open the email in an inbox that blocks images or in one that ignores modern CSS.',
           es: 'El correo, la landing y el resultado de Google usan las mismas palabras. Edítalas y luego abre el correo en una bandeja que bloquea imágenes o en una que ignora el CSS moderno.',
+        },
+      },
+    ],
+  },
+  {
+    part: 'hook',
+    slug: 'oconuco',
+    company: 'Oconuco',
+    site: 'https://oconuco.vercel.app',
+    sources: [],
+    role: { en: 'My own project since November 2025, built alone with AI agents', es: 'Proyecto propio desde noviembre de 2025, hecho por mí solo con agentes de IA' },
+    current: true,
+    title: { en: 'From the first question to a night in the mountains', es: 'De la primera pregunta a una noche en la montaña' },
+    context: {
+      en: 'Oconuco is an ecotourism farm in the mountains of San José de Ocoa, in the Dominican Republic.',
+      es: 'Oconuco es una finca de ecoturismo en las montañas de San José de Ocoa, en República Dominicana.',
+    },
+    body: {
+      en: 'I built its platform for people close to me: the site in two languages, the booking engine, the store, the blog, the community forum and the dashboard that runs them. Tula, its AI assistant, can take a whole reservation inside the chat.',
+      es: 'Construí su plataforma para gente cercana: el sitio en dos idiomas, el motor de reservas, la tienda, el blog, el foro de la comunidad y el panel que lo administra todo. Tula, su asistente de IA, puede tomar una reserva completa dentro del chat.',
+    },
+    tools: 'Next.js, TypeScript, PostgreSQL, Prisma, Gemini, Tailwind CSS, Vitest, Playwright',
+    own: {
+      en: 'Recreated for this site with invented prices and a shorter conversation. The photos, the name and the logo belong to Oconuco.',
+      es: 'Recreado para este sitio con precios inventados y una conversación más corta. Las fotos, el nombre y el logo son de Oconuco.',
+    },
+    chapters: [
+      {
+        title: { en: 'Book a night while the day goes by', es: 'Reserva una noche mientras pasa el día' },
+        text: {
+          en: 'Answer Tula one step at a time, and each step has its hour at the farm. Here the price comes from fixed rules, never from the AI, so you can go back and change any answer. A group of ten or more goes to a person.',
+          es: 'Contéstale a Tula paso a paso; cada paso tiene su hora en la finca. Aquí el precio sale de reglas fijas, nunca de la IA, así que puedes volver y cambiar cualquier respuesta. Un grupo de diez o más pasa a una persona.',
+        },
+      },
+    ],
+  },
+  {
+    part: 'back',
+    slug: 'moodoo',
+    company: 'Moodoo',
+    site: 'https://moodoo.vercel.app',
+    sources: [],
+    role: { en: 'My own project since September 2024, built alone with AI agents', es: 'Proyecto propio desde septiembre de 2024, hecho por mí solo con agentes de IA' },
+    current: true,
+    title: { en: 'Set the mood, and the next hour follows', es: 'Elige el ánimo y la próxima hora lo sigue' },
+    context: {
+      en: 'Moodoo makes playlists from a mood, an activity or a chat, and plays them in the browser.',
+      es: 'Moodoo crea playlists a partir de un ánimo, una actividad o una conversación, y las toca en el navegador.',
+    },
+    body: {
+      en: 'I designed and built all of it: the sign-in, the chat assistant, the player, and the layer that talks to five music services. Its queue is not a list. It is the next hour, with the time at which each song starts.',
+      es: 'Lo diseñé y construí completo: el acceso, el asistente de chat, el reproductor y la capa que habla con cinco servicios de música. Su cola no es una lista. Es la próxima hora, con el momento en que empieza cada canción.',
+    },
+    tools: 'Next.js, React, TypeScript, Gemini, Vercel AI SDK, PostgreSQL, Prisma, Vitest',
+    own: {
+      en: 'Recreated for this site with invented songs, which your browser plays by itself. Nothing here connects to the music services. Their names belong to them.',
+      es: 'Recreado para este sitio con canciones inventadas, que tu navegador toca por su cuenta. Nada aquí se conecta con los servicios de música. Sus nombres les pertenecen.',
+    },
+    chapters: [
+      {
+        title: { en: 'The same hour, in any service', es: 'La misma hora, en cualquier servicio' },
+        text: {
+          en: 'Pick a mood and the room takes its light. Then change the music service: the songs stay, and only what that service allows is different.',
+          es: 'Elige un ánimo y la sala toma su luz. Luego cambia el servicio de música: las canciones se quedan y solo cambia lo que ese servicio permite.',
+        },
+      },
+    ],
+    decision: {
+      title: { en: 'Why five services sit behind one interface', es: 'Por qué hay cinco servicios detrás de una sola interfaz' },
+      problem: {
+        en: 'Moodoo only worked with Spotify. Sign-in, search and playback all depended on it.',
+        es: 'Moodoo solo funcionaba con Spotify. El acceso, la búsqueda y la reproducción dependían de él.',
+      },
+      considered: {
+        en: 'Building the shared layer with one new service first, or the shared layer alone. Tidal and SoundCloud were also on the list.',
+        es: 'Hacer primero la capa común con un solo servicio nuevo, o la capa sola. Tidal y SoundCloud también estaban en la lista.',
+      },
+      why: {
+        en: 'The app must not depend on Spotify alone. You sign in with Google and then connect the service you already use. The rest of the code only knows one kind of song, so I built the five at once.',
+        es: 'La app no debe depender solo de Spotify. Entras con Google y luego conectas el servicio que ya usas. El resto del código solo conoce un tipo de canción, así que construí los cinco a la vez.',
+      },
+      cost: {
+        en: 'The five are not equal. Deezer only plays 30-second previews, Amazon Music only opens links, and each service needs its own setup.',
+        es: 'Los cinco no son iguales. Deezer solo toca fragmentos de 30 segundos, Amazon Music solo abre enlaces y cada servicio necesita su propia configuración.',
+      },
+    },
+  },
+  {
+    part: 'bowl',
+    slug: 'libraries',
+    company: 'ts-utilities',
+    site: 'https://www.npmjs.com/package/ts-string-utilities',
+    siteLabel: { en: 'ts-string-utilities', es: 'ts-string-utilities' },
+    sources: [
+      { label: { en: 'ts-array-utilities', es: 'ts-array-utilities' }, url: 'https://www.npmjs.com/package/ts-array-utilities' },
+      { label: { en: 'ts-object-utilities', es: 'ts-object-utilities' }, url: 'https://www.npmjs.com/package/ts-object-utilities' },
+      { label: { en: 'The code on GitHub', es: 'El código en GitHub' }, url: 'https://github.com/ryarturogi?tab=repositories&q=utils' },
+    ],
+    role: { en: 'My own open source, on GitHub since 2022', es: 'Código abierto propio, en GitHub desde 2022' },
+    current: true,
+    title: { en: 'Small functions, safe with real data', es: 'Funciones pequeñas, a salvo con datos reales' },
+    context: {
+      en: 'Three TypeScript packages on npm, for strings, arrays and objects.',
+      es: 'Tres paquetes de TypeScript en npm, para textos, arrays y objetos.',
+    },
+    body: {
+      en: 'I rewrote them in December 2026 with AI agents. The types are exact, nothing you pass in is changed, and they have no dependencies. GitHub publishes every version with a signature that npm can check.',
+      es: 'Los reescribí en diciembre de 2026 con agentes de IA. Los tipos son exactos, nada de lo que pasas cambia y no tienen dependencias. GitHub publica cada versión con una firma que npm puede comprobar.',
+    },
+    tools: 'TypeScript, Vitest, Biome, GitHub Actions',
+    own: {
+      en: 'Nothing is recreated here. This page installs the three packages from npm, and your browser runs them.',
+      es: 'Aquí nada es una recreación. Esta página instala los tres paquetes desde npm y tu navegador los ejecuta.',
+    },
+    chapters: [
+      {
+        title: { en: 'Same contents, two ways to ship them', es: 'El mismo contenido, dos formas de enviarlo' },
+        text: {
+          en: 'On one side, the line of code most of us would write. On the other, the library. Change the contents and see what arrives damaged.',
+          es: 'De un lado, la línea de código que casi todos escribiríamos. Del otro, la librería. Cambia el contenido y mira qué llega dañado.',
+        },
+      },
+    ],
+  },
+  {
+    part: 'bar',
+    slug: 'stockpulse',
+    company: 'StockPulse',
+    site: 'https://stock-pulse-theta.vercel.app',
+    sources: [{ label: { en: 'The code on GitHub', es: 'El código en GitHub' }, url: 'https://github.com/ryarturogi/stock-pulse' }],
+    role: { en: 'My own open source since September 2025, built with AI agents', es: 'Código abierto propio desde septiembre de 2025, hecho con agentes de IA' },
+    current: true,
+    title: { en: 'A price crosses your line, and the sun rises', es: 'El precio cruza tu línea y sale el sol' },
+    context: {
+      en: 'StockPulse tells you when a stock price crosses a line you drew.',
+      es: 'StockPulse te avisa cuando el precio de una acción cruza una línea que dibujaste.',
+    },
+    body: {
+      en: 'It shows the market as a space film that never existed, with four scenes in four eras, lit by the price. It also has a demo market that never stops, real prices from Finnhub, and a plain view for people who only want the list.',
+      es: 'Muestra el mercado como una película espacial que nunca existió, con cuatro escenas en cuatro épocas, iluminadas por el precio. También tiene un mercado de prueba que nunca para, precios reales de Finnhub y una vista sencilla para quien solo quiere la lista.',
+    },
+    tools: 'Next.js, React, TypeScript, WebGL 2, Blender, Vitest, Playwright',
+    own: {
+      en: 'One scene of the real project, with an invented company and invented prices. It is not financial advice.',
+      es: 'Una escena del proyecto real, con una empresa y precios inventados. No es consejo financiero.',
+    },
+    chapters: [
+      {
+        title: { en: 'Light adds up', es: 'La luz se suma' },
+        text: {
+          en: 'Blender photographed this cabin once for each group of lamps. Your graphics card adds those photographs, so the room can be lit again at any moment. Move your line, let the price run, and wait for it to cross.',
+          es: 'Blender fotografió esta cabina una vez por cada grupo de luces. Tu tarjeta gráfica suma esas fotos, y así la sala se puede volver a iluminar en cualquier momento. Mueve tu línea, deja correr el precio y espera a que la cruce.',
         },
       },
     ],

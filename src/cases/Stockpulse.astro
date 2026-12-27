@@ -1,0 +1,26 @@
+---
+import '@fontsource/michroma';
+import '../styles/cases/stockpulse.css';
+import type { ImageMetadata } from 'astro';
+import logo from '../assets/logos/stockpulse.svg';
+import type { Case, Lang } from '../i18n/content';
+import Cabin from './Cabin';
+import Head from './Head.astro';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [chapter] = item.chapters;
+const files = import.meta.glob<ImageMetadata>('../assets/cabin/*/*.avif', { eager: true, import: 'default' });
+/** The photographs of light, by era and by lamp. */
+const plates: Record<string, Record<string, string>> = {};
+for (const [path, file] of Object.entries(files)) {
+  const [era, name] = path.replace('.avif', '').split('/').slice(-2) as [string, string];
+  (plates[era] ??= {})[name] = file.src;
+}
+---
+<Head item={item} lang={lang} logo={logo} height={64} />
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{chapter!.title[lang]}</h3><p>{chapter!.text[lang]}</p></div>
+  <Cabin client:visible lang={lang} plates={plates} />
+</div>

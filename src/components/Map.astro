@@ -1,6 +1,6 @@
 ---
 import { WORLDS } from '../live/palette';
-import { DOCK_VIEW, PARTS, type PartId } from '../scene/parts';
+import { DOCK_VIEW, PARTS, RG_SIZE, type PartId } from '../scene/parts';
 import { cases, ui, type Lang } from '../i18n/content';
 
 interface Props { lang: Lang }
@@ -28,7 +28,7 @@ const others = [
 
 <dialog id="map" class="map" data-map data-solid aria-label={ui.menu[lang]}>
   <div class="map-stage" data-map-stage>
-    <svg viewBox="-24 -24 432 610" aria-hidden="true">
+    <svg viewBox={`-60 -60 ${RG_SIZE[0] + 120} ${RG_SIZE[1] + 120}`} aria-hidden="true">
       {cases.map((item) => {
         const { path, apart } = pieceOf(item.part);
         return <path data-map-part={item.part} style={`--piece:${WORLDS[item.slug].glass}`} d={path} transform={`translate(${apart.join(' ')})`} />;

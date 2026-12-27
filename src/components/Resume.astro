@@ -40,7 +40,7 @@ const claude = studies[0]!;
 const courses = studies.filter((study) => study.by.en.startsWith('Udemy'));
 const degree = studies.find((study) => !study.url)!;
 
-/** The R fills job by job, as it does in the corner of the site. */
+/** The R fills job by job, as it does in the corner of the site. The G is Ricardo's own projects, which are not jobs, so it is always full. */
 const order = jobs.flatMap((job) => job.cases);
 const filled = (job: Job) => order.slice(0, order.indexOf(job.cases.at(-1)!) + 1);
 const tools = (job: Job) => [...new Set(job.cases.flatMap((slug) => cases.find((item) => item.slug === slug)!.tools.replace('Vue 3', 'Vue').split(', ')))].join(', ');
@@ -79,7 +79,7 @@ const sheets = [jobs.slice(0, 3), jobs.slice(3)];
                   <rect x={DOCK_VIEW[0]} y={DOCK_VIEW[1]} width={DOCK_VIEW[2]} height={DOCK_VIEW[3]} rx="130" />
                   {cases.map((item) => {
                     const part = PARTS.find(({ id }) => id === item.part)!;
-                    return <path d={part.path} transform={`translate(${part.apart.join(' ')})`} fill={WORLDS[item.slug].glass} opacity={filled(job).includes(item.slug) ? 1 : 0.2} />;
+                    return <path d={part.path} transform={`translate(${part.apart.join(' ')})`} fill={WORLDS[item.slug].glass} opacity={item.own || filled(job).includes(item.slug) ? 1 : 0.2} />;
                   })}
                 </svg>
                 <h3>{job.role}, <a href={`${home}#${job.cases[0]}`}>{job.company}</a></h3>
@@ -154,7 +154,7 @@ const sheets = [jobs.slice(0, 3), jobs.slice(3)];
 
   .jobs { display: flex; flex-direction: column; gap: 5.2mm; }
   article { display: grid; grid-template-columns: 38mm 1fr; grid-template-rows: auto auto 1fr; min-height: 23mm; }
-  article svg { grid-column: 1; grid-row: 2 / 4; width: 12.4mm; height: 16mm; margin-top: 1.4mm; } rect { fill: var(--ground-contact); }
+  article svg { grid-column: 1; grid-row: 2 / 4; width: 20mm; height: 15.13mm; margin-top: 1.4mm; } rect { fill: var(--ground-contact); }
   h3 { grid-column: 2; grid-row: 1; font-size: 11pt; line-height: 1.3; font-weight: 700; }
   time { grid-column: 1; grid-row: 1; font-size: 8.4pt; line-height: 1.7; font-variant-numeric: tabular-nums; }
   article ul { grid-column: 2; margin-top: .8mm; padding-left: 3.6mm; list-style: disc; } article li + li { margin-top: .5mm; }

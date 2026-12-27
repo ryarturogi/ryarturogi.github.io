@@ -1,0 +1,26 @@
+/* StockPulse: a film. Black, wide letters with air around them, and one large frame that the reader lights. */
+.stockpulse { --display: 'Michroma', 'Eurostile Extended', sans-serif; --panel: #14141f; --quiet: #c0bfd0; }
+.stockpulse .case-copy { grid-column: 1 / 9; grid-row: 1; }
+.stockpulse .case-slot { grid-column: 9 / 13; grid-row: 1; min-height: 34rem; }
+.stockpulse h2 { font-size: clamp(1.9rem, 4.3vw, 4.7rem); font-weight: 400; line-height: 1.16; letter-spacing: -.035em; word-spacing: 0; }
+.stockpulse h3 { font-size: clamp(1.6rem, 3vw, 3.1rem); font-weight: 400; letter-spacing: -.03em; }
+.stockpulse .case-text { max-width: 36rem; }
+
+.cabin { margin-inline: calc(var(--gutter) * -1); }
+.cabin-view { position: relative; aspect-ratio: 16 / 9; max-height: max(24rem, calc(100vh - 19rem)); width: 100%; overflow: hidden; background: #000; }
+.cabin-view :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cabin-view canvas { opacity: 0; transition: opacity .8s; touch-action: pan-y; cursor: ns-resize; } .cabin[data-state='ready'] canvas { opacity: 1; }
+.cabin-view p { position: absolute; left: var(--gutter); bottom: 1.2rem; padding: .3rem .8rem; background: rgb(0 0 0 / .7); }
+.cabin-desk { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.25fr); gap: 2rem clamp(1.5rem, 4.5vw, 5rem); padding: 2rem var(--gutter) 0; }
+.cabin-eras legend, .cabin-lamps span, .cabin-price span, .cabin-line span { font-weight: 600; padding: 0; } .cabin-eras legend { margin-bottom: .4rem; }
+.cabin-eras label { position: relative; display: block; cursor: pointer; } .cabin-eras input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cabin-eras label span { display: block; padding: .3rem 0; font: 400 1.7rem/1.35 var(--display); color: #a19fb8; transition: color .3s; } .cabin-eras label:hover span { color: #fff; } .cabin-eras input:checked + span { color: var(--from); } .cabin-eras input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.cabin-market { display: grid; grid-template-columns: auto 1fr; gap: 1.1rem clamp(1.5rem, 3vw, 3rem); align-content: start; }
+.cabin-market b { display: block; font: 400 clamp(1.5rem, 2.3vw, 2.3rem)/1.4 var(--display); font-variant-numeric: tabular-nums; } .cabin-price b { min-width: 7.6ch; }
+.cabin-line b { color: var(--from); } .cabin input[type='range'] { display: block; width: 100%; min-height: 1.9rem; margin: 0; accent-color: var(--from); cursor: ew-resize; } .cabin input:disabled { cursor: not-allowed; }
+.stockpulse .cabin .button { justify-self: start; background: var(--from); color: #1b0f00; min-width: 15.5rem; grid-column: 1 / 3; } .stockpulse .cabin .button:hover:not(:disabled) { background: #fff; } .stockpulse .cabin .button:disabled { background: var(--panel); color: var(--quiet); }
+.cabin-says { grid-column: 1 / 3; min-height: 1.7rem; }
+.cabin-lamps { display: grid; gap: .3rem; align-content: start; } .cabin-lamps label { display: grid; grid-template-columns: 8rem 1fr; align-items: center; } .cabin-lamps .text-button { justify-self: start; } .cabin-lamps .text-button:disabled { color: var(--quiet); cursor: not-allowed; }
+
+@media (max-width: 1080px) { .cabin-desk { grid-template-columns: minmax(0, 1fr); } .cabin-eras label { display: inline-block; margin-right: 1.3rem; } .cabin-eras label span { font-size: 1.35rem; } }
+@media (max-width: 760px) { .stockpulse .case-slot { min-height: 0; } .stockpulse h2 { font-size: clamp(1.7rem, 8.4vw, 2.5rem); } .cabin-view { aspect-ratio: 4 / 3; } .cabin-market { grid-template-columns: 1fr; } .stockpulse .cabin .button, .cabin-says { grid-column: 1; } }

@@ -7,7 +7,7 @@ import { createDock, REACH } from './dock';
 import { createMap } from './map';
 import { buildPart } from './geometry';
 import { createBackdrop, createGlass, createGround, createShadow, createStudio, looks, MAX_SPOTS, MAX_STOPS, SUN, type Glass, type Shadow } from './optics';
-import { DEPTH, DOCK_TURN, PARTS, R_CENTER, R_LEAN, R_SIZE, R_TURN, type PartSpec } from './parts';
+import { DEPTH, DOCK_TURN, PARTS, RG_CENTER, RG_LEAN, RG_SIZE, RG_TURN, type PartSpec } from './parts';
 
 /**
  * One fixed canvas behind the whole page. The camera is set so that one world
@@ -26,9 +26,9 @@ interface Piece {
   center: THREE.Vector2;
   size: THREE.Vector2;
   slot: HTMLElement;
-  /** The colors of its case. The glass keeps its own all the way to the finished R. */
+  /** The colors of its case. The glass keeps its own all the way to the finished RG. */
   world: (typeof WORLDS)[CaseId];
-  /** From its place beside the case (0) to its place in the corner R (1). */
+  /** From its place beside the case (0) to its place in the corner RG (1). */
   flight: number;
   /** Rotation added by the visitor's hand, and its speed. */
   spin: THREE.Vector2;
@@ -41,7 +41,7 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 /** Progress of a stretch that starts at `from` and ends at `to`. */
 const during = (t: number, from: number, to: number) => ease(clamp((t - from) / (to - from)));
-/** Seconds the corner R takes to become the large one. */
+/** Seconds the corner RG takes to become the large one. */
 const GATHER = 1.7;
 /** How long each piece waits for the one before it, as a share of that time. */
 const STAGGER = 0.36 / (PARTS.length - 1);
@@ -121,7 +121,7 @@ export function startStage(canvas: HTMLCanvasElement) {
   /** Pose of a piece inside the assembled monogram. */
   function assembled(piece: Piece, box: DOMRect, unit: number, turn: THREE.Euler) {
     const rotation = new THREE.Quaternion().setFromEuler(turn);
-    const offset = new THREE.Vector3(piece.center.x - R_CENTER[0], R_CENTER[1] - piece.center.y, 0)
+    const offset = new THREE.Vector3(piece.center.x - RG_CENTER[0], RG_CENTER[1] - piece.center.y, 0)
       .multiplyScalar(unit)
       .applyQuaternion(rotation);
     return { position: place(box.left + box.width / 2, box.top + box.height / 2).add(offset), rotation };
@@ -174,7 +174,7 @@ export function startStage(canvas: HTMLCanvasElement) {
   const hand = new THREE.Quaternion();
   const finalTurn = new THREE.Euler();
   const dockTurn = new THREE.Euler(...DOCK_TURN);
-  /** 0 while the R lives in the corner, 1 once it stands in the last section. It runs on time, not on scroll. */
+  /** 0 while the RG lives in the corner, 1 once it stands in the last section. It runs on time, not on scroll. */
   let gathered = 0;
   let landed: number[] = PARTS.map(() => 0);
   /** `settled` puts every piece where it was going, for a page that was moved out of sight. */
@@ -183,8 +183,8 @@ export function startStage(canvas: HTMLCanvasElement) {
     const finaleBox = finale.getBoundingClientRect();
     const dockBox = dock.element.getBoundingClientRect();
     const narrow = finaleBox.width > width * 0.7;
-    const finalScale = Math.min(finaleBox.width / (R_SIZE[0] + 58), finaleBox.height / (R_SIZE[1] + 68));
-    finalTurn.set(R_TURN[0] + lean.y * R_LEAN[0], R_TURN[1] + lean.x * R_LEAN[1], R_TURN[2]);
+    const finalScale = Math.min(finaleBox.width / (RG_SIZE[0] + 58), finaleBox.height / (RG_SIZE[1] + 68));
+    finalTurn.set(RG_TURN[0] + lean.y * RG_LEAN[0], RG_TURN[1] + lean.x * RG_LEAN[1], RG_TURN[2]);
 
     const gathering = closingSection.getBoundingClientRect().top < height * 0.3 ? 1 : 0;
     const still = reduced.matches || settled;
@@ -225,7 +225,7 @@ export function startStage(canvas: HTMLCanvasElement) {
         position.x += Math.sin(flight * Math.PI) * piece.size.x * scale * 0.55;
       }
       if (large > 0) {
-        // Out of the corner and into the large R, small until it is clear of the text.
+        // Out of the corner and into the large RG, small until it is clear of the text.
         const whole = assembled(piece, finaleBox, finalScale, finalTurn);
         position.x = lerp(position.x, whole.position.x, narrow ? during(large, 0.35, 1) : during(large, 0, 0.8));
         position.y = lerp(position.y, whole.position.y, narrow ? during(large, 0, 0.65) : during(large, 0.35, 1));
@@ -276,7 +276,8 @@ export function startStage(canvas: HTMLCanvasElement) {
 
   let slow = 0;
   function frame(now: number) {
-    const elapsed = now - last;
+    // A frame can carry a time from before `wake`, and going back in time would hide the corner tile.
+    const elapsed = Math.max(0, now - last);
     const delta = Math.min(elapsed / 1000, 0.05);
     last = now;
 

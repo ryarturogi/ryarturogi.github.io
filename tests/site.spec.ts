@@ -1,7 +1,8 @@
 import { Euler, Vector3 } from 'three';
-import { DEPTH, DOCK_TURN, PARTS, R_LEAN, R_SIZE, R_TURN } from '../src/scene/parts';
+import { DEPTH, DOCK_TURN, PARTS, RG_LEAN, RG_SIZE, RG_TURN } from '../src/scene/parts';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { cases } from '../src/i18n/content';
 import { contrast, DEFAULT_FROM, makePalette } from '../src/live/palette';
 
 /** Demos hydrate when they scroll into view; act only once React is attached. */
@@ -43,7 +44,7 @@ test('the page is complete without JavaScript', async ({ browser }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('[data-card] .name')).toHaveText('Ricardo Guillen I.');
   await expect(page.locator('.editor pre')).toContainText('contact-card');
-  await expect(page.locator('.case')).toHaveCount(8);
+  await expect(page.locator('.case')).toHaveCount(12);
   await expect(page.locator('.channel-main a')).toHaveAttribute('href', /^mailto:/);
   await context.close();
 });
@@ -163,7 +164,7 @@ test('CV: both sheets hold their text, and every job leads to its case', async (
 test('each case has its own typeface, its logo and a link to the company', async ({ page }) => {
   await page.goto('/');
   const faces = await page.locator('.case h2').evaluateAll((titles) => titles.map((title) => getComputedStyle(title).fontFamily));
-  expect(new Set(faces).size).toBe(8);
+  expect(new Set(faces).size).toBe(12);
   for (const host of ['carbonweb.co', 'moonrate.ai', 'pcrecruiter.com', 'credicomer.com.sv', 'alayacare.com', 'mercandu.com', 'contrata.com', 'doblegroup.com']) {
     const logo = page.locator(`.case-logo[href*="${host}"] img`);
     await logo.scrollIntoViewIfNeeded();
@@ -171,11 +172,10 @@ test('each case has its own typeface, its logo and a link to the company', async
   }
 });
 
-test('career: every job leads to its cases', async ({ page }) => {
+test('career: every job leads to its cases, and own projects are not jobs', async ({ page }) => {
   await page.goto('/');
   const targets = await page.locator('.career-cases a').evaluateAll((links) => links.map((link) => link.getAttribute('href')!));
-  const cases = await page.locator('.case').evaluateAll((sections) => sections.map((section) => `#${section.id}`));
-  expect([...targets].sort()).toEqual([...cases].sort());
+  expect([...targets].sort()).toEqual(cases.filter((item) => !item.own).map((item) => `#${item.slug}`).sort());
 });
 
 test('profile: articles, certificates and translated recommendations', async ({ page }) => {
@@ -202,13 +202,14 @@ test('profile: articles, certificates and translated recommendations', async ({ 
   await expect(page.locator('.quotes figcaption', { hasText: 'translated from Spanish' })).toHaveCount(2);
 });
 
-test('decisions: four cases say what was considered and why, in both languages', async ({ page }) => {
-  for (const [path, why] of [['/', 'Why we chose it'], ['/es/', 'Por qué lo elegimos']] as const) {
+test('decisions: five cases say what was considered and why, in both languages', async ({ page }) => {
+  for (const [path, why, whyAlone] of [['/', 'Why we chose it', 'Why I chose it'], ['/es/', 'Por qué lo elegimos', 'Por qué lo elegí']] as const) {
     await page.goto(path);
-    await expect(page.locator('.decision')).toHaveCount(4);
-    for (const slug of ['carbonweb', 'pcrecruiter', 'alayacare', 'contrata']) {
+    await expect(page.locator('.decision')).toHaveCount(5);
+    for (const slug of ['carbonweb', 'pcrecruiter', 'alayacare', 'contrata', 'moodoo']) {
       const decision = page.locator(`#${slug} .decision`);
-      await expect(decision.locator('dt', { hasText: why })).toHaveCount(1);
+      // Moodoo is Ricardo's own, so that decision was not taken by a team.
+      await expect(decision.getByText(slug === 'moodoo' ? whyAlone : why, { exact: true })).toHaveCount(1);
       // Nobody named a cost for AlayaCare, so the page does not show one.
       await expect(decision.locator('dt')).toHaveCount(slug === 'alayacare' ? 3 : 4);
     }
@@ -448,6 +449,98 @@ test('addresses: old ones redirect, unknown ones do not', async ({ page }) => {
   }
 });
 
+test('stay: the price follows the answers, and a group goes to a person', async ({ page }) => {
+  await page.goto('/');
+  const stay = await demo(page, 'oconuco', '.stay');
+  const total = stay.locator('[data-total] dd');
+  await stay.getByRole('button', { name: 'That is all of us' }).click();
+  await stay.getByRole('button', { name: '2 nights' }).click();
+  await stay.getByRole('button', { name: 'All the meals' }).click();
+  await stay.getByRole('button', { name: 'In a tent with beds' }).click();
+  // One tent for two and all the meals, for two nights: 6,400 + 5,600, and 18% of taxes.
+  await expect(total).toHaveText('RD$14,160');
+  await expect(stay.locator('figcaption')).toContainText('21:50');
+
+  await stay.getByRole('button', { name: 'Change: 2 nights' }).click();
+  await expect(stay.locator('figcaption')).toContainText('10:00');
+  await stay.getByRole('button', { name: '1 night', exact: true }).click();
+  await expect(total).toHaveText('RD$7,080');
+
+  await stay.getByRole('button', { name: 'Change: 2 people' }).click();
+  for (let i = 0; i < 8; i++) await stay.getByRole('button', { name: 'One person more' }).click();
+  await stay.getByRole('button', { name: 'That is all of us' }).click();
+  await expect(total).toHaveText('The farm sets the price');
+});
+
+test('hour: the mood picks the songs, and the service what can be done with them', async ({ page }) => {
+  await page.goto('/');
+  const hour = await demo(page, 'moodoo', '.hour');
+  const titles = () => hour.locator('.hour-list b').allTextContents();
+  const dusk = await titles();
+  await hour.getByRole('radio', { name: 'Heat' }).check();
+  const heat = await titles();
+  expect(heat).not.toEqual(dusk);
+  await hour.getByRole('radio', { name: 'Deezer' }).check();
+  expect(await titles()).toEqual(heat);
+  await expect(hour.locator('.hour-says')).toContainText('30 seconds');
+
+  const first = hour.locator('.hour-list button').first();
+  await first.click();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await hour.getByRole('button', { name: 'Stop' }).click();
+  await expect(first).toHaveAttribute('aria-pressed', 'false');
+  await hour.getByRole('radio', { name: 'Amazon Music' }).check();
+  await first.click();
+  await expect(hour.locator('.hour-says')).toContainText(`open “${heat[0]}” in Amazon Music`);
+  await expect(hour.locator('[data-playing="true"]')).toHaveCount(0);
+});
+
+test('parcel: the library keeps what a line of code breaks', async ({ page }) => {
+  await page.goto('/');
+  const parcel = await demo(page, 'libraries', '.parcel');
+  const [hand, library] = [parcel.locator('[data-way="hand"]'), parcel.locator('[data-way="library"]')];
+  await expect(library.locator('output')).toHaveText('ëoZ 👩‍🚀 éfaC');
+  await expect(hand).toHaveAttribute('data-state', 'broken');
+  await parcel.getByRole('textbox').fill('box');
+  await expect(hand).toHaveAttribute('data-state', 'same');
+
+  await parcel.getByRole('radio', { name: 'Add numbers' }).check();
+  await expect(hand.locator('output')).toHaveText('0.6000000000000001');
+  await expect(library.locator('output')).toHaveText('0.6');
+  await parcel.getByRole('textbox').fill('0.1, box');
+  await expect(parcel.locator('.parcel-says')).toHaveText('Write numbers with commas between them.');
+  await parcel.getByRole('radio', { name: 'Merge objects' }).check();
+  await expect(library.locator('output')).toContainText('"tape":true');
+  await expect(hand.locator('output')).not.toContainText('tape');
+});
+
+test('cabin: the price crosses the line, and says so', async ({ page }) => {
+  await page.goto('/');
+  const cabin = await demo(page, 'stockpulse', '.cabin');
+  await expect(cabin).not.toHaveAttribute('data-state', 'wait', { timeout: 15000 });
+  test.skip((await cabin.getAttribute('data-state')) === 'still', 'Needs WebGL 2');
+  await expect(cabin.locator('.cabin-says')).toHaveText('The price has not crossed your line yet.');
+  await cabin.getByRole('slider', { name: 'Your line' }).fill('101');
+  await cabin.getByRole('button', { name: 'Let the price run' }).click();
+  await expect(cabin.locator('.cabin-says')).toContainText('the price went above your line', { timeout: 15000 });
+  await cabin.getByRole('button', { name: 'Pause' }).click();
+  await cabin.getByRole('radio', { name: '1984' }).check();
+  await expect(cabin).toHaveAttribute('data-state', 'ready');
+});
+
+test('cabin: without WebGL it shows one finished frame', async ({ page }) => {
+  await page.addInitScript(() => delete (window as { WebGL2RenderingContext?: unknown }).WebGL2RenderingContext);
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind.startsWith('webgl') ? null : get.call(this, kind as '2d', ...(rest as [])); } as typeof get;
+  });
+  await page.goto('/');
+  const cabin = await demo(page, 'stockpulse', '.cabin');
+  await expect(cabin).toHaveAttribute('data-state', 'still');
+  await expect(cabin.getByRole('img')).toBeVisible();
+  await expect(cabin.locator('.cabin-says')).toContainText('one finished frame');
+});
+
 test('builder: blocks can be added, moved and removed by button', async ({ page }) => {
   await page.goto('/');
   const builder = await demo(page, 'contrata', '.builder');
@@ -494,14 +587,14 @@ const ready = async (page: Page, path = '/') => {
 };
 const headingOf = (page: Page, slug: string) => page.locator(`#${slug} h2`).first();
 
-test('corner R: it fills as cases go by, and says where the reader is', async ({ page }) => {
+test('corner RG: it fills as cases go by, and says where the reader is', async ({ page }) => {
   await ready(page);
   const dock = page.locator('.dock');
   await expect(dock).toBeInViewport({ ratio: 1 });
   await expect(dock).toHaveAccessibleName('Open the menu: Menu');
   await expect(dock.locator('[data-collected]')).toHaveCount(0);
   const colors = await dock.locator('.dock-piece').evaluateAll((pieces) => pieces.map((piece) => getComputedStyle(piece).getPropertyValue('--piece')));
-  expect(new Set(colors).size).toBe(8);
+  expect(new Set(colors).size).toBe(12);
 
   await page.locator('#alayacare').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }));
   await expect(dock).toHaveAccessibleName('Open the menu: AlayaCare');
@@ -513,7 +606,7 @@ test('corner R: it fills as cases go by, and says where the reader is', async ({
 test('menu: a name leads to its case, and the page is free again', async ({ page }) => {
   await ready(page);
   await corner(page).click();
-  await expect(menu(page).getByRole('listitem').getByRole('link')).toHaveCount(12);
+  await expect(menu(page).getByRole('listitem').getByRole('link')).toHaveCount(16);
   await menu(page).getByRole('link', { name: 'AlayaCare' }).click();
   await expect(menu(page)).toBeHidden();
   await expect(page).toHaveURL(/#alayacare$/);
@@ -531,7 +624,7 @@ test('menu: a name leads to its case, and the page is free again', async ({ page
   await expect(headingOf(page, 'alayacare')).toBeInViewport({ ratio: 1 });
 });
 
-test('menu: a piece of the R leads to its case', async ({ page }) => {
+test('menu: a piece of the RG leads to its case', async ({ page }) => {
   await ready(page);
   await corner(page).click();
   const stage = page.locator('.map-stage');
@@ -539,11 +632,24 @@ test('menu: a piece of the R leads to its case', async ({ page }) => {
   await page.waitForTimeout(2200);
   // The stem is the lower left of the R, with a GPU and without one.
   const box = (await stage.boundingBox())!;
-  const unit = Math.min(box.width / (R_SIZE[0] * 1.13 + 110), box.height / (R_SIZE[1] * 1.13 + 130));
-  await page.mouse.click(box.x + box.width / 2 - 165 * unit, box.y + box.height / 2 + 200 * unit);
+  const unit = Math.min(box.width / (RG_SIZE[0] * 1.13 + 170), box.height / (RG_SIZE[1] * 1.13 + 130));
+  await page.mouse.click(box.x + box.width / 2 - 425 * unit, box.y + box.height / 2 + 200 * unit);
   await expect(menu(page)).toBeHidden();
   await expect(page).toHaveURL(/#alayacare$/);
   await expect(headingOf(page, 'alayacare')).toBeInViewport({ ratio: 1 });
+});
+
+test('corner RG: it is there from the first frame', async ({ page }) => {
+  await page.addInitScript(() => {
+    const toggle = Element.prototype.toggleAttribute;
+    Element.prototype.toggleAttribute = function (name, force) {
+      if (name === 'data-away' && force) document.documentElement.dataset['wasAway'] = 'true';
+      return toggle.call(this, name, force);
+    };
+  });
+  await ready(page);
+  await page.waitForTimeout(800);
+  await expect(page.locator('html')).not.toHaveAttribute('data-was-away');
 });
 
 test('menu: it works from the keyboard, and Escape gives the page back', async ({ page }) => {
@@ -607,14 +713,14 @@ test('menu: opened before the scene arrives, it takes the scene in', async ({ pa
   await expect(page.locator('html')).not.toHaveClass(/map-open/);
 });
 
-test('both R: the pieces stay apart, however the R is turned', async ({ page }) => {
+test('both RG: the pieces stay apart, however the letters are turned', async ({ page }) => {
   const outlines = await page.evaluate((parts) => parts.map(({ path, apart }) => {
     const element = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     element.setAttribute('d', path);
     const step = element.getTotalLength() / 120;
     return Array.from({ length: 120 }, (_, i) => element.getPointAtLength(i * step)).map(({ x, y }) => [x + apart[0], y + apart[1]] as const);
   }), PARTS);
-  const turns = [DOCK_TURN, ...[-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => [R_TURN[0] + y * R_LEAN[0], R_TURN[1] + x * R_LEAN[1], R_TURN[2]] as const))];
+  const turns = [DOCK_TURN, ...[-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => [RG_TURN[0] + y * RG_LEAN[0], RG_TURN[1] + x * RG_LEAN[1], RG_TURN[2]] as const))];
   for (const turn of turns) {
     const rotation = new Euler(...turn);
     const seen = outlines.map((outline) => outline.map(([x, y]) => new Vector3(x, -y, 0).applyEuler(rotation)));
@@ -631,7 +737,7 @@ test('both R: the pieces stay apart, however the R is turned', async ({ page }) 
   }
 });
 
-test('large R: clicking a piece leads to its case', async ({ page }) => {
+test('large RG: clicking a piece leads to its case', async ({ page }) => {
   await page.goto('/');
   await page.waitForSelector('html.gl, html:not(.has-gl)');
   test.skip((await page.locator('html.gl').count()) === 0, 'Needs a GPU');
@@ -640,8 +746,8 @@ test('large R: clicking a piece leads to its case', async ({ page }) => {
   await page.waitForTimeout(2500);
   // The stem is the lower left of the R.
   const box = (await page.locator('[data-stage="finale"]').boundingBox())!;
-  const unit = Math.min(box.width / (R_SIZE[0] + 58), box.height / (R_SIZE[1] + 68));
-  await page.mouse.click(box.x + box.width / 2 - 155 * unit, box.y + box.height / 2 + 180 * unit);
+  const unit = Math.min(box.width / (RG_SIZE[0] + 58), box.height / (RG_SIZE[1] + 68));
+  await page.mouse.click(box.x + box.width / 2 - 372 * unit, box.y + box.height / 2 + 180 * unit);
   await expect(page).toHaveURL(/#alayacare$/);
   await expect(page.locator('#alayacare h2')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.dock')).toBeVisible();
