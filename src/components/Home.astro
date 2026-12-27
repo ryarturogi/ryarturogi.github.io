@@ -95,7 +95,7 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
             {item.slug === 'stockpulse' && <Stockpulse item={item} lang={lang} />}
             {/* The note is about the demos above it. The decision is not a recreation, so it comes after. */}
             <p class="case-note">{(item.own ?? ui.recreation)[lang]}</p>
-            {item.decision && <Decision decision={item.decision} lang={lang} alone={item.own !== undefined} />}
+            {item.decisions?.map((decision) => <Decision decision={decision} lang={lang} alone={item.own !== undefined} />)}
             <Quotes project={item.slug} lang={lang} />
           </section>
         ))}

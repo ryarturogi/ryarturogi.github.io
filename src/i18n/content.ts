@@ -114,7 +114,8 @@ export interface Case {
   /** Set on the projects Ricardo built alone: what is real and what is invented in the demo. The companies share `ui.recreation`. */
   own?: Text;
   chapters: Chapter[];
-  decision?: Decision;
+  /** A case can tell more than one. */
+  decisions?: Decision[];
 }
 
 export const cases: Case[] = [
@@ -145,7 +146,7 @@ export const cases: Case[] = [
         },
       },
     ],
-    decision: {
+    decisions: [{
       title: {
         en: 'Why Astro on Cloudflare Workers',
         es: 'Por qué Astro sobre Cloudflare Workers',
@@ -166,7 +167,7 @@ export const cases: Case[] = [
         en: 'Editing is harder for people who don’t write code.',
         es: 'Editar es más difícil para quien no programa.',
       },
-    },
+    }],
   },
   {
     part: 'crown',
@@ -229,7 +230,7 @@ export const cases: Case[] = [
         },
       },
     ],
-    decision: {
+    decisions: [{
       title: {
         en: 'Why the difference lives in tokens',
         es: 'Por qué la diferencia vive en los tokens',
@@ -250,7 +251,7 @@ export const cases: Case[] = [
         en: 'Some differences were in behavior, and those don’t fit in a token. Every change had to be checked in both versions, and it took work to agree on the names of the tokens.',
         es: 'Algunas diferencias eran de comportamiento, y esas no caben en un token. Había que revisar cada cambio en las dos versiones, y costó acordar los nombres de los tokens.',
       },
-    },
+    }],
   },
   {
     part: 'cap',
@@ -315,7 +316,7 @@ export const cases: Case[] = [
         },
       },
     ],
-    decision: {
+    decisions: [{
       title: {
         en: 'Why the messaging runs on SendBird',
         es: 'Por qué los mensajes van por SendBird',
@@ -332,7 +333,7 @@ export const cases: Case[] = [
         en: 'We decided as a team to use SendBird’s SDK for the messages and our own components for the interface. We delivered sooner, reused the components, and could change the SDK later without redoing the interface.',
         es: 'Decidimos en equipo usar el SDK de SendBird para los mensajes y componentes propios para la interfaz. Así entregamos antes, reutilizamos los componentes y podíamos cambiar el SDK más adelante sin rehacer la interfaz.',
       },
-    },
+    }],
   },
   {
     part: 'base',
@@ -405,7 +406,7 @@ export const cases: Case[] = [
         },
       },
     ],
-    decision: {
+    decisions: [{
       title: {
         en: 'Why it left WordPress for Nuxt',
         es: 'Por qué pasó de WordPress a Nuxt',
@@ -426,7 +427,7 @@ export const cases: Case[] = [
         en: 'We lost the WordPress editor and had to build tools of our own.',
         es: 'Perdimos el editor de WordPress y tuvimos que construir herramientas propias.',
       },
-    },
+    }],
   },
   {
     part: 'foot',
@@ -473,29 +474,50 @@ export const cases: Case[] = [
     },
     tools: 'Astro, TypeScript, PostgreSQL, Cloudflare Workers, Tailwind CSS, Vitest',
     own: {
-      en: 'Recreated for this site with invented readings and prices. The airfields and the distances between them are real. It is not the system of the school or its data.',
-      es: 'Recreado para este sitio con lecturas y precios inventados. Los aeropuertos y sus distancias son reales. No es el sistema de la escuela ni sus datos.',
+      en: 'Recreated for this site with invented people, airplanes, readings and prices. The airfields and the distances between them are real. It follows the design of the system, but it is not the system of the school or its data.',
+      es: 'Recreado para este sitio con personas, aeronaves, lecturas y precios inventados. Los aeropuertos y sus distancias son reales. Sigue el diseño del sistema, pero no es el sistema de la escuela ni sus datos.',
     },
     chapters: [
       {
         title: { en: 'Two clocks in one airplane', es: 'Dos relojes en un avión' },
         text: {
-          en: 'The Hobbs counts the hours that people pay for. The Tach counts the work of the engine. Choose where to fly, log it, and see what each clock moves. Then void the flight.',
-          es: 'El Hobbs cuenta las horas que se cobran. El Tach cuenta el trabajo del motor. Elige adónde volar, regístralo y mira qué mueve cada reloj. Después, anula el vuelo.',
+          en: 'The Hobbs counts the hours that people pay for. The Tach counts the work of the engine. Choose where to fly. The blue marks show what the flight will take before you log it. Then void it.',
+          es: 'El Hobbs cuenta las horas que se cobran. El Tach cuenta el trabajo del motor. Elige adónde volar. Lo azul muestra qué se llevará el vuelo antes de registrarlo. Después, anúlalo.',
+        },
+      },
+      {
+        title: { en: 'A screen that everyone can see', es: 'Una pantalla que todos pueden ver' },
+        text: {
+          en: 'The school can leave this page on a television: the airplanes, the flights of the day and what needs attention. It never shows a student’s name or balance. Log a flight above and it appears here.',
+          es: 'La escuela puede dejar esta página en un televisor: las aeronaves, los vuelos del día y lo que requiere atención. Nunca muestra el nombre ni el saldo de un estudiante. Registra un vuelo arriba y aparece aquí.',
         },
       },
     ],
-    decision: {
+    decisions: [{
       title: { en: 'Why a flight is voided and never edited', es: 'Por qué un vuelo se anula y nunca se edita' },
       problem: {
         en: 'An instructor can write down the wrong student or the wrong reading. By then the flight has charged someone, paid someone and added hours to an engine.',
         es: 'Un instructor puede anotar el estudiante o la lectura equivocada. Para entonces, el vuelo ya le cobró a alguien, le pagó a alguien y le sumó horas a un motor.',
       },
       why: {
-        en: 'There is money and payroll behind every flight, so an edit would leave old charges that nobody can explain. The record also has to work as proof. The wrong flight stays, with who voided it and why, and a new one takes its place.',
-        es: 'Detrás de cada vuelo hay dinero y nómina, así que editarlo dejaría cobros viejos que nadie puede explicar. El registro también debe servir como prueba. El vuelo equivocado se queda, con quién lo anuló y por qué, y uno nuevo ocupa su lugar.',
+        en: 'There is money and payroll behind every flight, so an edit would leave old charges that nobody can explain. The record also has to work as proof. The wrong flight stays, with who voided it and why, and the same step can save the one that replaces it. An instructor can do it on the same day. After that, only an administrator can.',
+        es: 'Detrás de cada vuelo hay dinero y nómina, así que editarlo dejaría cobros viejos que nadie puede explicar. El registro también debe servir como prueba. El vuelo equivocado se queda, con quién lo anuló y por qué, y en el mismo paso se puede guardar el que lo reemplaza. El instructor puede hacerlo el mismo día. Después, solo un administrador.',
       },
-    },
+    }, {
+      title: { en: 'Why the cockpit is glass and has no knobs', es: 'Por qué la cabina es de vidrio y no tiene perillas' },
+      problem: {
+        en: 'The same readings have to work on a phone, a tablet, a computer and a screen at the school, by day and by night.',
+        es: 'Las mismas lecturas deben funcionar en un teléfono, una tableta, una computadora y una pantalla en la escuela, de día y de noche.',
+      },
+      considered: {
+        en: 'My first version copied a Garmin G1000, with keys, knobs and a screen that was always black. Its controls were rendered images.',
+        es: 'Mi primera versión copiaba un Garmin G1000, con teclas, perillas y una pantalla siempre negra. Sus controles eran imágenes renderizadas.',
+      },
+      why: {
+        en: 'The rendered parts weighed up to 850 KB and could not follow the size or the colors of a screen. The browser draws the glass, so it adapts to both. And an instrument only appears where there is a real reading.',
+        es: 'Las piezas renderizadas pesaban hasta 850 KB y no podían seguir el tamaño ni los colores de cada pantalla. El vidrio lo dibuja el navegador, así que se adapta a los dos. Y un instrumento solo aparece donde hay una lectura real.',
+      },
+    }],
   },
   {
     part: 'side',
@@ -560,7 +582,7 @@ export const cases: Case[] = [
         },
       },
     ],
-    decision: {
+    decisions: [{
       title: { en: 'Why five services sit behind one interface', es: 'Por qué hay cinco servicios detrás de una sola interfaz' },
       problem: {
         en: 'Moodoo only worked with Spotify. Sign-in, search and playback all depended on it.',
@@ -578,7 +600,7 @@ export const cases: Case[] = [
         en: 'The five are not equal. Deezer only plays 30-second previews, Amazon Music only opens links, and each service needs its own setup.',
         es: 'Los cinco no son iguales. Deezer solo toca fragmentos de 30 segundos, Amazon Music solo abre enlaces y cada servicio necesita su propia configuración.',
       },
-    },
+    }],
   },
   {
     part: 'bowl',
