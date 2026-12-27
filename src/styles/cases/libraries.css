@@ -1,0 +1,32 @@
+/* The libraries: a cardboard box. Kraft paper, stencil letters, and two shipping labels stuck side by side. */
+.libraries { --display: 'Saira Stencil One', 'Stencil', sans-serif; --label: #fbf8f0; --stamp: #b0121d; }
+.libraries .case-copy { grid-column: 1 / 9; grid-row: 1; }
+.libraries .case-slot { grid-column: 8 / 13; grid-row: 1; min-height: 30rem; }
+.libraries h2 { font-size: clamp(2.6rem, 6.2vw, 6.8rem); font-weight: 400; line-height: .98; letter-spacing: -.01em; text-transform: uppercase; }
+.libraries h3 { font-size: clamp(1.8rem, 3.4vw, 3.5rem); font-weight: 400; line-height: 1.04; letter-spacing: 0; text-transform: uppercase; }
+.libraries .case-text { max-width: 36rem; }
+
+.parcel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4rem clamp(1.2rem, 3vw, 3rem); }
+.parcel-order { grid-column: 1 / 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem clamp(1.2rem, 3vw, 3rem); align-items: start; }
+.parcel fieldset { grid-row: 1 / 4; } .parcel legend, .parcel-contents span { font-weight: 660; margin-bottom: .6rem; padding: 0; display: block; }
+.parcel fieldset label { position: relative; display: inline-flex; margin: 0 .5rem .5rem 0; cursor: pointer; }
+.parcel fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.parcel fieldset span { display: flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; box-shadow: inset 0 0 0 2px var(--ink); font-weight: 600; } .parcel fieldset label:hover span { background: #e2bd8c; }
+.parcel fieldset input:checked + span { background: var(--ink); color: #f6e3c6; } .parcel fieldset input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
+.parcel-contents input { width: 100%; min-height: 3.4rem; padding: 0 1rem; border: 2px solid var(--ink); border-radius: 0; background: var(--label); font: 500 1.15rem/1 var(--mono); font-variant-ligatures: none; }
+.parcel-says { min-height: 1.7rem; font-weight: 600; } .parcel-defaults { font-size: .95rem; } .parcel code { font-family: var(--mono); font-variant-ligatures: none; overflow-wrap: anywhere; }
+
+.label { display: flex; flex-direction: column; background: var(--label); border-radius: .5rem; box-shadow: 0 1px 1px rgb(60 30 5 / .3), 0 14px 26px -14px rgb(60 30 5 / .65); }
+.label[data-way='hand'] { rotate: -.7deg; } .label[data-way='library'] { rotate: .5deg; translate: 0 .7rem; }
+.label > * { padding: 1rem clamp(1rem, 2vw, 1.8rem); } .label > * + * { border-top: 2px solid var(--ink); }
+.label header { display: flex; align-items: center; justify-content: space-between; } .label h4 { font: 400 clamp(1.5rem, 2.4vw, 2.3rem)/1.1 var(--display); text-transform: uppercase; }
+.label header svg { width: 3.8rem; fill: none; stroke: var(--ink); stroke-width: 4.5; }
+.label-code { min-height: 4.6rem; display: grid; align-items: center; font-size: .98rem; }
+.label-out { flex: 1; min-height: 9.5rem; } .label-out span { font-size: .95rem; }
+.label-out output { display: block; margin-top: .3rem; font: 600 clamp(1.4rem, 2.5vw, 2.4rem)/1.25 var(--mono); font-variant-ligatures: none; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.label footer { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 6.2rem; } .label footer svg { width: 45%; height: 3.2rem; fill: var(--ink); }
+.label strong { font: 400 clamp(1.4rem, 2.3vw, 2.2rem)/1 var(--display); text-transform: uppercase; padding: .5rem .9rem .45rem; border: 4px solid currentColor; border-radius: .3rem; rotate: -5deg; }
+.label[data-state='broken'] strong { color: var(--stamp); }
+
+@media (max-width: 860px) { .parcel, .parcel-order { grid-template-columns: minmax(0, 1fr); } .parcel-order { grid-column: 1; } .parcel fieldset { grid-row: auto; } .label[data-way] { translate: none; } }
+@media (max-width: 760px) { .libraries .case-slot { min-height: 0; } .libraries h2 { font-size: clamp(2.3rem, 11.5vw, 3.6rem); } }

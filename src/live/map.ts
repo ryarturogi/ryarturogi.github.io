@@ -1,13 +1,13 @@
 import type { PartId } from '../scene/parts';
 
 /**
- * The menu inside the corner R. Everything here works on real links in a real
+ * The menu inside the corner RG. Everything here works on real links in a real
  * dialog; the 3D scene, when there is one, only decides how it opens, how it
  * closes and how a piece takes the reader to its case.
  */
 export interface MapStage {
   open(): void;
-  /** Folds the R back into its corner. */
+  /** Folds the RG back into its corner. */
   shut(done: () => void): void;
   /** Flies through a piece. `arrive` moves the page while the glass still covers it. */
   dive(part: PartId, arrive: () => void, done: () => void): void;

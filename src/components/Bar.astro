@@ -1,5 +1,5 @@
 ---
-import { LOGO } from '../scene/parts';
+import { LOGO, LOGO_SIZE } from '../scene/parts';
 import { ui, type Lang } from '../i18n/content';
 
 interface Props { lang: Lang; otherUrl: string; /** The home page's address, on any other page. */ home?: string }
@@ -8,7 +8,7 @@ const otherLang = lang === 'en' ? 'es' : 'en';
 ---
 <div class="hero-bar">
   <a class="brand" href={lang === 'en' ? '/' : '/es/'}>
-    <svg viewBox="0 0 377 512" aria-hidden="true">{LOGO.map((path) => <path d={path} />)}</svg>
+    <svg viewBox={`0 0 ${LOGO_SIZE.join(' ')}`} aria-hidden="true">{LOGO.map((path) => <path d={path} />)}</svg>
     Ricardo Guillen
   </a>
   <nav aria-label={ui.nav[lang]}>

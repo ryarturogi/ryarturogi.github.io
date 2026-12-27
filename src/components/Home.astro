@@ -11,9 +11,13 @@ import Carbonweb from '../cases/Carbonweb.astro';
 import Contrata from '../cases/Contrata.astro';
 import Credicomer from '../cases/Credicomer.astro';
 import Doble from '../cases/Doble.astro';
+import Libraries from '../cases/Libraries.astro';
 import Mercandu from '../cases/Mercandu.astro';
+import Moodoo from '../cases/Moodoo.astro';
 import Moonrate from '../cases/Moonrate.astro';
+import Oconuco from '../cases/Oconuco.astro';
 import Pcrecruiter from '../cases/Pcrecruiter.astro';
+import Stockpulse from '../cases/Stockpulse.astro';
 import { worldVars } from '../live/palette';
 import { cardBase, cardCss, cardHtml, scoped } from '../live/source';
 import { cases, jobs, links, seeCase, ui, type Lang } from '../i18n/content';
@@ -80,9 +84,13 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
           {item.slug === 'credicomer' && <Credicomer item={item} lang={lang} />}
           {item.slug === 'alayacare' && <Alayacare item={item} lang={lang} />}
           {item.slug === 'contrata' && <Contrata item={item} lang={lang} />}
+          {item.slug === 'oconuco' && <Oconuco item={item} lang={lang} />}
+          {item.slug === 'moodoo' && <Moodoo item={item} lang={lang} />}
+          {item.slug === 'libraries' && <Libraries item={item} lang={lang} />}
+          {item.slug === 'stockpulse' && <Stockpulse item={item} lang={lang} />}
           {/* The note is about the demos above it. The decision is not a recreation, so it comes after. */}
-          <p class="case-note">{ui.recreation[lang]}</p>
-          {item.decision && <Decision decision={item.decision} lang={lang} />}
+          <p class="case-note">{(item.own ?? ui.recreation)[lang]}</p>
+          {item.decision && <Decision decision={item.decision} lang={lang} alone={item.own !== undefined} />}
           <Quotes project={item.slug} lang={lang} />
         </section>
       ))}

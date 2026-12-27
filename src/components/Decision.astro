@@ -1,11 +1,12 @@
 ---
 import { decisionLabels, type Decision, type Lang } from '../i18n/content';
 
-interface Props { decision: Decision; lang: Lang }
-const { decision, lang } = Astro.props;
+interface Props { decision: Decision; lang: Lang; /** Taken by Ricardo and not by a team. */ alone: boolean }
+const { decision, lang, alone } = Astro.props;
 const rows = (['problem', 'considered', 'why', 'cost'] as const).filter((row) => decision[row]);
+const labels = alone ? { ...decisionLabels, considered: decisionLabels.consideredAlone, why: decisionLabels.whyAlone } : decisionLabels;
 ---
 <div class="decision">
   <h3>{decision.title[lang]}</h3>
-  <dl>{rows.map((row) => <div><dt>{decisionLabels[row][lang]}</dt><dd>{decision[row]![lang]}</dd></div>)}</dl>
+  <dl>{rows.map((row) => <div><dt>{labels[row][lang]}</dt><dd>{decision[row]![lang]}</dd></div>)}</dl>
 </div>

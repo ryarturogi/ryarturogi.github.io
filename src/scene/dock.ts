@@ -2,19 +2,19 @@ import * as THREE from 'three';
 import { live } from '../live/card';
 import { mix } from '../live/palette';
 import { createGlass, createShadow, createTile, type Backdrop, type Glass, type Outline, type Shadow } from './optics';
-import { DEPTH, DOCK_TURN, DOCK_VIEW, R_CENTER, type PartSpec } from './parts';
+import { DEPTH, DOCK_TURN, DOCK_VIEW, RG_CENTER, type PartSpec } from './parts';
 
 /** The dock's objects share the scene, and so its lights and compiled shaders, but only the dock's camera sees this layer. */
 export const DOCK_LAYER = 1;
 const DENSITY = 2;
 /** Drawn twice as large and halved, which the browser averages exactly. */
 const OVERSAMPLE = 2;
-/** How far light goes before it has fully taken the tint in the finished R. Short, so each color is strong. */
+/** How far light goes before it has fully taken the tint in the finished RG. Short, so each color is strong. */
 export const REACH = DEPTH * 1.05;
-/** At this size the edges of the glass are thinner than a pixel, so once the R rests it is drawn from these offsets and averaged. */
+/** At this size the edges of the glass are thinner than a pixel, so once it rests it is drawn from these offsets and averaged. */
 const JITTER = [[-0.375, -0.125], [0.125, -0.375], [0.375, 0.125], [-0.125, 0.375], [-0.2, -0.45], [0.45, -0.2], [0.2, 0.45], [-0.45, 0.2]] as const;
-/** The tile's surface, just behind the farthest corner of the tilted R. */
-const PAPER = -180;
+/** The tile's surface, just behind the farthest corner of the tilted letters. */
+const PAPER = -250;
 
 export interface DockSource {
   spec: PartSpec;
@@ -39,7 +39,7 @@ interface DockPiece {
 }
 
 /**
- * The R that stays in the corner. It has to sit above the page while the scene
+ * The RG that stays in the corner. It has to sit above the page while the scene
  * sits below it, so the one renderer draws it first, it is copied to a small
  * canvas of its own, and the scene is drawn over it.
  */
@@ -58,7 +58,7 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
   scene.add(group, backdrop);
 
   const pieces: DockPiece[] = sources.map(({ geometry, outline, center, distances, tint }) => {
-    const home = new THREE.Vector3(center.x - R_CENTER[0], R_CENTER[1] - center.y, 0);
+    const home = new THREE.Vector3(center.x - RG_CENTER[0], RG_CENTER[1] - center.y, 0);
     geometry.computeBoundingSphere();
     const place = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(outline)), new THREE.MeshBasicMaterial({ toneMapped: false }));
     place.position.copy(home).setZ(-DEPTH / 2 - 2);
@@ -76,7 +76,7 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
   });
   for (const root of [group, backdrop]) root.traverse((object) => object.layers.set(DOCK_LAYER));
 
-  // Under the pointer the small R opens a little and turns, the way the menu will.
+  // Under the pointer the small RG opens a little and turns, the way the menu will.
   let near = 0;
   let bloom = 0;
   let wake = () => {};

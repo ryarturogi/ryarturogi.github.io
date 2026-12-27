@@ -1,0 +1,18 @@
+---
+import '@fontsource-variable/schibsted-grotesk/wght.css';
+import '../styles/cases/moodoo.css';
+import logo from '../assets/logos/moodoo.svg';
+import type { Case, Lang } from '../i18n/content';
+import Head from './Head.astro';
+import Hour from './Hour';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [chapter] = item.chapters;
+---
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+<Head item={item} lang={lang} logo={logo} height={56} />
+<div class="chapter">
+  <div class="chapter-head"><h3>{chapter!.title[lang]}</h3><p>{chapter!.text[lang]}</p></div>
+  <Hour client:visible lang={lang} />
+</div>

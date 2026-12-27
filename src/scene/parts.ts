@@ -1,5 +1,8 @@
-/** The eight glass pieces of the R monogram, one per case study, in the logo's own coordinates (y down). */
-export type PartId = 'arm' | 'crown' | 'bend' | 'cap' | 'stem' | 'base' | 'leg' | 'foot';
+/**
+ * The twelve glass pieces of the RG monogram, one per case study, in the logo's own
+ * coordinates (y down). The R holds the eight companies and the G Ricardo's own projects.
+ */
+export type PartId = 'arm' | 'crown' | 'bend' | 'cap' | 'stem' | 'base' | 'leg' | 'foot' | 'hook' | 'back' | 'bowl' | 'bar';
 
 export interface PartSpec {
   id: PartId;
@@ -10,30 +13,36 @@ export interface PartSpec {
   rest: [number, number, number];
 }
 
-export const LOGO_CENTER: [number, number] = [174, 256];
-/** The R of eight pieces is a little larger than the logo, because they stand apart. */
-export const R_CENTER: [number, number] = [192, 281];
-export const R_SIZE: [number, number] = [384, 562];
+/** The flat logo, without the space between the pieces: width and height. */
+export const LOGO_SIZE: [number, number] = [782, 512];
+/** Both letters, a little larger than drawn because their pieces stand apart. */
+export const RG_SIZE: [number, number] = [844, 562];
+export const RG_CENTER: [number, number] = [422, 281];
 type Turn = [number, number, number];
-/** How the small and the large R are held. Turned further, the side of each piece would cover the gap to the next one. */
-export const DOCK_TURN: Turn = [-0.26, 0.46, 0.04];
-export const R_TURN: Turn = [-0.32, 0.42, 0.05];
-/** How far the large R follows the pointer. */
-export const R_LEAN: [number, number] = [0.06, 0.08];
+/** How the small and the large monogram are held. Turned further, the side of each piece would cover the gap to the next one. */
+export const DOCK_TURN: Turn = [-0.24, 0.34, 0.03];
+export const RG_TURN: Turn = [-0.3, 0.32, 0.04];
+/** How far the large monogram follows the pointer. */
+export const RG_LEAN: [number, number] = [0.06, 0.08];
 /** What the corner tile shows: left, top, width and height. */
-export const DOCK_VIEW = [-95, -89, 573, 740] as const;
+export const DOCK_VIEW = [-95, -110, 1034, 782] as const;
 export const DEPTH = 64;
 
 const CAP = 'm0 83.425781v126.679688c9.097656-5.414063 19.714844-8.535157 31.046875-8.535157h31.046875v-109.609374h-31.046875c-11.335937 0-21.949219-3.121094-31.046875-8.535157zm0 0';
 const STEM = 'm31.046875 323.402344c-11.335937 0-21.949219-3.121094-31.046875-8.535156v166.082031c0 17.117187 13.929688 31.042969 31.046875 31.042969 17.121094 0 31.046875-13.925782 31.046875-31.042969v-157.546875zm0 0';
 
-/** The monogram as it was drawn, in four strokes. The glass R cuts two of them into six. */
+/** The flat logo. The R is as it was first drawn, in four strokes, and the G has two of the same width. The glass cuts them into twelve pieces. */
 export const LOGO = [
   'm201.394531 293.53125c80.925781 0 146.765625-65.839844 146.765625-146.765625s-65.839844-146.765625-146.765625-146.765625h-170.347656c-17.121094 0-31.046875 13.929688-31.046875 31.046875s13.929688 31.046875 31.046875 31.046875h170.347656c46.6875 0 84.671875 37.984375 84.671875 84.671875 0 46.691406-37.984375 84.671875-84.671875 84.671875h-170.347656c-17.121094 0-31.046875 13.929688-31.046875 31.046875 0 17.121094 13.929688 31.046875 31.046875 31.046875zm0 0',
   CAP,
   STEM,
   'm372.261719 463.78125-102.351563-154.210938c-20.167968 8.519532-42.238281 13.386719-65.375 13.792969l115.992188 174.753907c5.769531 8.695312 15.457031 13.882812 25.910156 13.882812 6.09375 0 12.019531-1.792969 17.128906-5.183594 14.261719-9.46875 18.164063-28.773437 8.695313-43.035156zm0 0',
+  'M780.32 148.92A173 173 0 0 0 436 173V339A173 173 0 0 0 782 339V333.46C772.9 338.88 762.29 342 750.95 342H719.86A110.9 110.9 0 0 1 498.1 339V173A110.9 110.9 0 0 1 718.83 157.56A31.05 31.05 0 0 0 780.32 148.92z',
+  'M625 250H750.95A31.05 31.05 0 0 1 750.95 312.09H625A31.05 31.05 0 0 1 625 250z',
 ];
+
+/** Where the G starts. */
+const G = 460;
 
 /** In the order of the cases. */
 export const PARTS: PartSpec[] = [
@@ -44,5 +53,9 @@ export const PARTS: PartSpec[] = [
   { id: 'stem', path: STEM, apart: [0, 50], rest: [-0.4, 0.7, -0.62] },
   { id: 'base', path: 'M31.05 231.44H158L134 293.53H31.05A31.05 31.05 0 0 1 31.05 231.44z', apart: [0, 32], rest: [-0.44, 0.56, -0.7] },
   { id: 'leg', path: 'M269.91 309.57L311.4 372L259.7 406.3L204.54 323.36C227.67 322.96 249.74 318.09 269.91 309.57z', apart: [0, 41], rest: [-0.4, -0.66, 0.2] },
-  { id: 'foot', path: 'M315.3 377.9L372.26 463.78C381.73 478.05 377.83 497.35 363.57 506.82C358.46 510.21 352.53 512 346.44 512C335.99 512 326.3 506.81 320.53 498.12L263.6 412.2z', apart: [6, 50], rest: [-0.36, 0.62, 0.24] },
+  { id: 'foot', path: 'M315.3 377.9L372.26 463.78C381.73 478.05 377.83 497.35 363.57 506.82C358.46 510.21 352.53 512 346.44 512C335.99 512 326.3 506.81 320.53 498.12L263.6 412.2z', apart: [9, 55], rest: [-0.36, 0.62, 0.24] },
+  { id: 'hook', path: 'M344.5 150A173 173 0 0 0 40.5 61.8L101.7 88A110.9 110.9 0 0 1 281.5 150z', apart: [G + 30, 0], rest: [-0.36, 0.44, 0.3] },
+  { id: 'back', path: 'M34.8 68.9A173 173 0 0 0 0 173V339A173 173 0 0 0 13.2 405.2L64.7 363A110.9 110.9 0 0 1 62.1 339V173A110.9 110.9 0 0 1 97.4 91.9z', apart: [G, 33], rest: [-0.4, 0.62, -0.34] },
+  { id: 'bowl', path: 'M16.9 413.5A173 173 0 0 0 322.1 426.8L257.3 411A110.9 110.9 0 0 1 66.1 368.6z', apart: [G + 9, 55], rest: [-0.44, -0.4, -0.24] },
+  { id: 'bar', path: 'M182 250H315A31 31 0 0 1 346 281V339A173 173 0 0 1 326.5 418.9L261 406.5A110.9 110.9 0 0 0 283.9 339V312.1H158z', apart: [G + 41, 26], rest: [-0.38, -0.56, 0.2] },
 ];

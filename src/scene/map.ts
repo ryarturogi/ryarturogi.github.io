@@ -4,9 +4,9 @@ import { map } from '../live/map';
 
 import { REACH, type DockSource } from './dock';
 import { createBackdrop, createGlass, createGround, createShadow, type Backdrop } from './optics';
-import { DOCK_TURN, R_CENTER, R_SIZE, type PartId } from './parts';
+import { DOCK_TURN, RG_CENTER, RG_SIZE, type PartId } from './parts';
 
-/** Seconds for the R to leave its corner and stand open, and for the flight through a piece. */
+/** Seconds for the RG to leave its corner and stand open, and for the flight through a piece. */
 const OPEN = 1.5;
 const DIVE = 1.35;
 /** How far apart the pieces stand once open, and how each is held: nearer or farther, and slightly turned. */
@@ -20,10 +20,14 @@ const HOLD: Record<PartId, [number, number, number, number]> = {
   base: [70, 0.12, 0.04, -0.03],
   leg: [-20, -0.08, -0.16, 0.05],
   foot: [60, -0.14, -0.1, -0.05],
+  hook: [-20, 0.09, -0.1, 0.04],
+  back: [45, -0.06, 0.09, -0.03],
+  bowl: [-35, -0.12, -0.05, 0.03],
+  bar: [65, 0.07, -0.13, -0.04],
 };
-/** Tilted less than the large R of the last section, so the studio lamps don't wash the color off its faces. */
+/** Tilted less than the large RG of the last section, so the studio lamps don't wash the color off its faces. */
 const TURN = [-0.1, 0.27, 0.04] as const;
-/** How far the open R follows the pointer. */
+/** How far the open RG follows the pointer. */
 const LEAN = [0.14, 0.2] as const;
 
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
@@ -42,7 +46,7 @@ export interface Corner {
 interface View { width: number; height: number; distance: number }
 
 /**
- * The R as a menu: the same eight pieces, grown out of the corner until they
+ * The RG as a menu: the same twelve pieces, grown out of the corner until they
  * fill the screen, on a sheet of their own. Choosing one flies the camera
  * through it, and the glass turns into a window onto its case.
  */
@@ -73,7 +77,7 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
       tint,
       away,
       hold: new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)),
-      home: new THREE.Vector3(center.x - R_CENTER[0], R_CENTER[1] - center.y, 0),
+      home: new THREE.Vector3(center.x - RG_CENTER[0], RG_CENTER[1] - center.y, 0),
       heart: distances.heart,
       lift: 0,
     };
@@ -117,9 +121,9 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
   function pose(view: View, lean: THREE.Vector2, home: Corner, still: boolean) {
     const place = (x: number, y: number) => new THREE.Vector3(x - view.width / 2, view.height / 2 - y, 0);
     const box = slot.getBoundingClientRect();
-    // Once the dialog is closed its stage has no size, and the R still has to fold.
+    // Once the dialog is closed its stage has no size, and the RG still has to fold.
     if (box.width) stage = box;
-    const unit = Math.min(stage.width / (R_SIZE[0] * SPREAD + 110), stage.height / (R_SIZE[1] * SPREAD + 130));
+    const unit = Math.min(stage.width / (RG_SIZE[0] * SPREAD + 170), stage.height / (RG_SIZE[1] * SPREAD + 130));
     paper.uPaperZ.value = -unit * 210;
     const middle = place(stage.left + stage.width / 2, stage.top + stage.height / 2);
     const nook = place(home.box.left + home.box.width / 2, home.box.top + home.box.height / 2);
@@ -127,7 +131,8 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
 
     pieces.forEach((piece, i) => {
       const { body, id } = piece;
-      const out = during(open, 0.05 + i * 0.045, 0.62 + i * 0.045);
+      const wait = (i / (pieces.length - 1)) * 0.32;
+      const out = during(open, 0.05 + wait, 0.65 + wait);
       const float = still ? 0 : out;
       const wave = time * 0.9 + i * 1.9;
       const from = piece.home.clone().multiplyScalar(home.unit).applyQuaternion(corner).add(nook);
@@ -136,7 +141,7 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
       to.multiplyScalar(unit).applyQuaternion(turn).add(middle);
       body.position.lerpVectors(from, to, out);
       // They come toward the reader on their way, and each turns over once.
-      body.position.z += Math.sin(out * Math.PI) * unit * (170 + i * 26);
+      body.position.z += Math.sin(out * Math.PI) * unit * (170 + wait * 560);
       const rest = turn.clone().multiply(piece.hold);
       spin.setFromEuler(euler.set(Math.sin(wave * 0.8) * 0.05 * float, Math.cos(wave * 0.7) * 0.07 * float, 0));
       rest.multiply(spin).slerp(spin.identity(), piece.lift * 0.3);
@@ -178,7 +183,7 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
     dot.style.opacity = String(clamp(reveal * 4 - 3));
   }
 
-  /** One lamp behind the R, and a second, in the project's color, behind the piece being chosen. */
+  /** One lamp behind the RG, and a second, in the project's color, behind the piece being chosen. */
   function light(view: View, { box }: Corner) {
     const grown = during(open, 0, 0.8);
     const x = lerp(box.left + box.width / 2, stage.left + stage.width / 2, grown);
@@ -224,7 +229,7 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
       const hit = ray.intersectObjects(pieces.map((piece) => piece.body), false)[0]?.object;
       return pieces.find((piece) => piece.body === hit)?.id ?? null;
     },
-    /** Moves the R for one frame; false once it is back in the corner or behind the reader. */
+    /** Moves the RG for one frame; false once it is back in the corner or behind the reader. */
     update(delta: number, view: View, lean: THREE.Vector2, home: Corner, canvas: HTMLCanvasElement, still: boolean): boolean {
       time += delta;
       const step = still ? 1 : delta / OPEN;

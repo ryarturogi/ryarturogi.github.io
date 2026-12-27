@@ -10,8 +10,8 @@ import { DEPTH } from './parts';
 
 /** Radius of the polished edge, in logo units. It has to stay below the radius of the corners, or the extruded face tears. */
 export const POLISH = 6.5;
-export const MAX_STOPS = 14;
-export const MAX_SPOTS = 3;
+export const MAX_STOPS = 18;
+export const MAX_SPOTS = 6;
 
 /** The backdrop as every shader sees it, so glass shows the same paper the page does. */
 export interface Backdrop {
