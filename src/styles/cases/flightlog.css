@@ -6,7 +6,7 @@
 .flightlog h3 { font-weight: 700; font-size: clamp(1.7rem, 3.3vw, 3.3rem); letter-spacing: -.035em; }
 .compass { grid-column: 8 / 13; grid-row: 1; align-self: start; position: relative; aspect-ratio: 1; margin: clamp(0rem, 3vw, 3rem) -1.5rem 0 0; }
 .compass svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.compass circle, .compass path { fill: none; stroke: #2f5f86; stroke-width: 1; } .compass text { font: 400 11px var(--digits); fill: #1d486b; text-anchor: middle; }
+.compass circle, .compass path { fill: none; stroke: #2f5f86; stroke-width: 1; } .compass text { font: 400 13px var(--digits); fill: #1d486b; text-anchor: middle; }
 .flightlog .compass .case-slot { position: absolute; inset: 15%; min-height: 0; }
 
 .flight { background: var(--page); padding-bottom: 1.4rem; row-gap: 1.4rem; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(19rem, 1fr); margin-inline: calc(var(--gutter) * -1); }
@@ -14,12 +14,12 @@
 /* The paper fills its side, however tall the plan beside it is. */
 .flight-chart { display: grid; align-items: center; background: var(--paper); overflow: hidden; } .flight-map { position: relative; aspect-ratio: 1000 / 560; }
 .flight-map > svg { overflow: visible; pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; }
-.flight-chart svg path { fill: none; } .flight-chart text { font-family: var(--display); font-size: 14px; }
+.flight-chart svg path { fill: none; } .flight-chart text { font-family: var(--display); font-size: 17px; }
 .flight-chart .grid { stroke: var(--grid, #a9c3d0); stroke-width: 1; } .flight-chart .grid-name { fill: var(--mark, #3f6379); }
 .flight-chart .rose :is(circle, path) { fill: none; stroke: var(--grid, #6f9dbb); stroke-width: 1; }
 .flight-chart .airway { stroke: var(--mark, #8fb0c2); stroke-width: 1.5; stroke-dasharray: 9 7; }
 .flight-chart .course { stroke: var(--plan, #e79bcf); stroke-width: 7; stroke-linejoin: round; } .flight-chart .course.flown { stroke: var(--course); }
-.flight-chart .leg { fill: var(--course); font-size: 17px; text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 6px; }
+.flight-chart .leg { fill: var(--course); font-size: 20px; text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 6px; }
 .flight-chart svg .plane { fill: var(--text); stroke: var(--paper); stroke-width: .8; transform: scale(2.6); filter: drop-shadow(1.5px 3px 1.5px rgb(15 30 54 / .4)); }
 .airfield { color: inherit; position: absolute; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin: -1.375rem 0 0 -1.375rem; padding: 0; border: 0; border-radius: 50%; background: none; text-align: left; }
 button.airfield { cursor: pointer; }
@@ -29,7 +29,7 @@ button.airfield { cursor: pointer; }
 .airfield > span { position: absolute; top: 50%; translate: 0 -50%; padding: .1rem .4rem; border-radius: 4px; background: color-mix(in srgb, var(--paper) 88%, transparent); white-space: nowrap; font-size: .88rem; line-height: 1.25; font-weight: 560; }
 .airfield[data-side='right'] > span { left: 2.2rem; } .airfield[data-side='left'] > span { right: 2.2rem; text-align: right; }
 .airfield[data-side='under'] > span { top: 2.3rem; right: 0; translate: none; text-align: right; }
-.airfield b { display: block; font: 400 .78rem/1.2 var(--digits); }
+.airfield b { display: block; font: 400 .88rem/1.2 var(--digits); }
 
 .flight-plan { display: flex; flex-direction: column; align-items: flex-start; gap: 1.2rem; padding: clamp(1.4rem, 2.2vw, 2.2rem) var(--gutter) clamp(1.4rem, 2.6vw, 2.6rem) clamp(1.4rem, 2.6vw, 2.6rem); background: var(--card); }
 .flight-route { min-height: 4.6rem; } .flight-route b { display: block; font: 700 clamp(1.25rem, 1.8vw, 1.8rem)/1.25 var(--display); letter-spacing: -.02em; }
@@ -56,7 +56,7 @@ button.airfield { cursor: pointer; }
 .deck-bar { position: relative; height: 1.15rem; margin: .4rem 0 .7rem; border-radius: 5px; background: var(--well); overflow: hidden; }
 .deck-bar i { position: absolute; inset: 0 auto 0 0; width: var(--now); background: var(--proj); transition: width .8s var(--out); } .deck-bar u { position: absolute; inset: 0 auto 0 0; width: min(var(--next), var(--now)); background: var(--fill); transition: width .8s var(--out); } .deck-bar s { position: absolute; inset: 0 auto 0 var(--low); width: 2px; background: var(--text); }
 .deck-state { display: flex; align-items: center; gap: .5rem; font-weight: 640; }
-.sign { flex: none; width: 1.4em; height: 1.4em; fill: none; stroke: var(--tone); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tone-sign { flex: none; width: 1.4em; height: 1.4em; fill: none; stroke: var(--tone); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .flight-deck dl { margin-top: 1rem; } .flight-deck dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--line); } .flight-deck dd { margin: 0; font-weight: 700; white-space: nowrap; } .flight-deck [data-next] dd { color: var(--proj); }
 .gauge { display: block; width: 100%; max-width: 17rem; margin: .4rem auto 0; } .gauge path { fill: none; }
 .gauge-track { stroke: var(--well); stroke-width: 22; } .gauge-limit { stroke: var(--fill); stroke-width: 5; }

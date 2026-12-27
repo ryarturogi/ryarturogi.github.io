@@ -65,11 +65,11 @@
 .after li div span { display: block; color: var(--plate-soft); } .after strong { font-size: 1.15rem; }
 .after b { background: color-mix(in oklab, var(--from) 14%, #fff); color: var(--to); border-radius: var(--round); padding: .3rem 1rem; font-weight: 650; }
 .after time { text-align: right; font-variant-numeric: tabular-nums; color: var(--plate-soft); }
-.before { position: absolute; inset: 0; background: #d4d0c8; padding: 10px; clip-path: inset(0 calc(100% - var(--edge-at)) 0 0); }
-.before table { width: 100%; height: 100%; border-collapse: collapse; background: #fff; font: 13px/1.3 Verdana, Geneva, sans-serif; color: #111; }
-.before th { background: #55648a; color: #fff; text-align: left; font-weight: 700; } .before :is(th, td) { border: 1px solid #a5a5a5; padding: 5px 7px; white-space: nowrap; } .before thead tr { height: 28px; }
+.before { position: absolute; inset: 0; background: #d4d0c8; padding: .6rem; clip-path: inset(0 calc(100% - var(--edge-at)) 0 0); }
+.before table { width: 100%; height: 100%; border-collapse: collapse; background: #fff; font: .8rem/1.3 Verdana, Geneva, sans-serif; color: #111; }
+.before th { background: #55648a; color: #fff; text-align: left; font-weight: 700; } .before :is(th, td) { border: 1px solid #a5a5a5; padding: .3rem .45rem; white-space: nowrap; } .before thead tr { height: 1.7rem; }
 .before tbody tr:nth-child(even) { background: #eef0f6; }
-.before i { font-style: normal; background: #e4e1da; border: 2px outset #f6f4ef; padding: 2px 9px; }
+.before i { font-style: normal; background: #e4e1da; border: 2px outset #f6f4ef; padding: .1rem .55rem; }
 .rewrite input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; z-index: 2; }
 .rewrite-edge { position: absolute; top: 0; bottom: 0; left: var(--edge-at); width: 0; border-left: 2px solid var(--redline); pointer-events: none; }
 .rewrite-edge i { position: absolute; bottom: .8rem; font: 600 .85rem/1 var(--mono); color: #fff; background: var(--redline); padding: .45rem .6rem; } .rewrite-edge i:first-child { right: .5rem; } .rewrite-edge i:last-child { left: .4rem; }

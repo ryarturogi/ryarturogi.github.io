@@ -61,3 +61,4 @@
   .article-foot p { margin-left: 0; flex-basis: 100%; }
   .prose { font-size: 1.05rem; } .prose table { font-size: .84rem; } .prose th, .prose td { padding-right: .5rem; } .prose td:nth-child(2) { white-space: nowrap; }
 }
+@media (min-width: 1600px) { .prose { font-size: 1.2rem; } }
