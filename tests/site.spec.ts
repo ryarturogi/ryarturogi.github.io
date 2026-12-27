@@ -835,3 +835,27 @@ test('large RG: clicking a piece leads to its case', async ({ page }) => {
   await expect(page.locator('#alayacare h2')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.dock')).toBeVisible();
 });
+
+test('a large screen can be read from a distance', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'Only for large screens');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [width, height, least] of [[1920, 1000, 18], [2560, 1300, 22], [3440, 1300, 22]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/es/');
+    await expect(page.locator('.cm-content')).toBeVisible();
+    // The card is a drawing that scales as a whole, and the email is zoomed: neither tells its real size here.
+    const small = await page.evaluate((least) => {
+      const found = new Set<string>();
+      const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const parent = texts.currentNode.parentElement!;
+        if (!texts.currentNode.textContent!.trim() || parent.closest('svg, script, style, noscript, .sr-only, .card-face, .mail-view') || !parent.checkVisibility()) continue;
+        if (parseFloat(getComputedStyle(parent).fontSize) < least) found.add(`${parent.tagName}.${parent.className}: ${texts.currentNode.textContent!.trim().slice(0, 30)}`);
+      }
+      return [...found];
+    }, least);
+    expect(small, `${width} by ${height}`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    expect(await page.locator('.finale .sign').evaluate((line) => line.getClientRects().length && line.clientHeight / parseFloat(getComputedStyle(line).lineHeight))).toBeLessThan(1.5);
+  }
+});

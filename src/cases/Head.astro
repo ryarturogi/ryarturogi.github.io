@@ -9,10 +9,10 @@ const width = Math.round((logo.width / logo.height) * height);
 <div class="case-copy">
   {item.site ? (
     <a class="case-logo" href={item.site}>
-      <img src={logo.src} alt={`${ui.visit[lang]} ${item.company}`} width={width} height={height} loading="lazy" />
+      <img src={logo.src} alt={`${ui.visit[lang]} ${item.company}`} width={width} height={height} style={`--logo:${(width / 16.48).toFixed(2)}rem`} loading="lazy" />
     </a>
   ) : (
-    <p class="case-logo"><img src={logo.src} alt="" width={width} height={height} loading="lazy" />{item.company}</p>
+    <p class="case-logo"><img src={logo.src} alt="" width={width} height={height} style={`--logo:${(width / 16.48).toFixed(2)}rem`} loading="lazy" />{item.company}</p>
   )}
   <h2 id={`${item.slug}-title`}><span>{item.title[lang]}</span></h2>
   <div class="case-text">

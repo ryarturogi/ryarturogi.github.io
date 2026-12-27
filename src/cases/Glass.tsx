@@ -7,7 +7,7 @@ const SHAPES: Record<Tone, string> = {
   bad: 'M8.3 3.5h7.4l4.8 4.8v7.4l-4.8 4.8H8.3l-4.8-4.8V8.3zM12 8v4.6M12 15.8v.2',
 };
 /** A state is never only a color: each one has its own shape, and words beside it. */
-export const Sign = ({ tone }: { tone: Tone }) => <svg className="sign" data-tone={tone} viewBox="0 0 24 24" aria-hidden="true"><path d={SHAPES[tone]} /></svg>;
+export const Sign = ({ tone }: { tone: Tone }) => <svg className="tone-sign" data-tone={tone} viewBox="0 0 24 24" aria-hidden="true"><path d={SHAPES[tone]} /></svg>;
 
 const SWEEP = 240;
 const angle = (value: number) => -SWEEP / 2 + SWEEP * (Math.min(INTERVAL, Math.max(0, value)) / INTERVAL);

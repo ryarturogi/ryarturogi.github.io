@@ -57,7 +57,7 @@
 .flyer:nth-child(odd) { rotate: -1.1deg; } .flyer:nth-child(even) { rotate: .8deg; }
 .flyer::before { content: ''; position: absolute; z-index: 1; top: -.7rem; left: 50%; width: 5.4rem; height: 1.5rem; margin-left: -2.7rem; background: color-mix(in srgb, #fff 62%, transparent); rotate: -2deg; }
 .flyer > :not(button) { background: var(--paper); padding-inline: 1.2rem; }
-.flyer h4 { padding-top: 1.7rem; font-size: clamp(2.6rem, 4vw, 3.6rem); line-height: .86; padding-bottom: .9rem; }
+.flyer { container-type: inline-size; } .flyer h4 { padding-top: 1.7rem; font-size: clamp(2.2rem, 16.5cqi, 3.6rem); line-height: .86; padding-bottom: .9rem; }
 .flyer p strong { display: block; } .flyer p { padding-bottom: .8rem; } .flyer p:nth-of-type(2) { padding-bottom: 1.4rem; }
 .flyer button { display: flex; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; height: 5.4rem; }
 .flyer button i { flex: 1; writing-mode: vertical-rl; display: grid; place-items: center; background: var(--paper); font-style: normal; font: 760 1.15rem/1 var(--display); text-transform: uppercase; border: 1px dashed color-mix(in srgb, var(--ink) 45%, transparent); border-width: 1px 0 0 1px; transform-origin: 50% 0; transition: rotate .35s var(--out), translate .9s cubic-bezier(.5, 0, .9, .6), opacity .9s; }

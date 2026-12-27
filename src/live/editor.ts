@@ -14,10 +14,10 @@ type File = 'html' | 'css';
 /** Solarized Dark, the theme this page has always used, with comments and tags lifted to AA contrast. */
 const theme = EditorView.theme(
   {
-    '&': { height: '100%', color: '#a3b1b1', backgroundColor: 'transparent', fontSize: '14px' },
+    '&': { height: '100%', color: '#a3b1b1', backgroundColor: 'transparent', fontSize: '.85rem' },
     '&.cm-focused': { outline: 'none' },
     '.cm-scroller': { fontFamily: "'JetBrains Mono Variable', monospace", lineHeight: '1.65', overscrollBehavior: 'contain' },
-    '.cm-content': { caretColor: '#ff4f9a', padding: '18px 0 40px' },
+    '.cm-content': { caretColor: '#ff4f9a', padding: '1.1rem 0 2.4rem' },
     '.cm-cursor': { borderLeft: '2.5px solid #ff4f9a' },
     '.cm-gutters': { backgroundColor: 'var(--code-bar)', color: '#7f979c', border: 'none', paddingLeft: 'max(.4rem, calc(var(--gutter) - 2.6rem))' },
     '.cm-activeLine': { backgroundColor: 'rgb(146 255 192 / .06)' },

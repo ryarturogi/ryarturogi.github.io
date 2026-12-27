@@ -115,7 +115,7 @@ export function createCard(scene: THREE.Scene, studio: { sharp: THREE.CubeTextur
       const wanted = held || near ? 1 : 0;
       lift += (wanted - lift) * (1 - Math.exp(-delta * 8));
       const { width, height, depth } = live.shape;
-      const scale = Math.min(1.1, box.width / (width + 80), box.height / (height + 118));
+      const scale = Math.min(1.1 * Math.max(1, view.height / 900), box.width / (width + 80), box.height / (height + 118));
       group.position.set(box.left + box.width / 2 - view.width / 2, view.height / 2 - box.top - box.height / 2, 18 + lift * 26);
       euler.set(REST.pitch + angle.pitch + lean.y * 0.12, REST.yaw + angle.yaw + lean.x * 0.24, REST.roll, 'YXZ');
       group.quaternion.copy(quaternion.setFromEuler(euler));

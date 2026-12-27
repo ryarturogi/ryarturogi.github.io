@@ -85,6 +85,8 @@ The ten editions of the Front-End Engineer Thoughts newsletter, each on its own 
 
 **The card is HTML and an object at once.** The 3D camera is set so that one world unit is one CSS pixel. The glass block in WebGL and the HTML on its face share a single matrix, so the text stays real while it turns.
 
+**A large screen can be read from a distance.** Every size is in `rem`, and one line in [`global.css`](src/styles/global.css) ties that unit to the screen. Text in the cases is twice as large on a 2560 px monitor as on a small laptop. The shorter side decides, and part of the size stays fixed so the browser's zoom still works.
+
 **Your code can’t break the page.** [`card.ts`](src/live/card.ts) sanitizes what you type with DOMPurify and renders it in a shadow root. Scripts never run, and only those two colors reach the rest of the page.
 
 **It still works without the 3D.** Without a GPU, WebGL 2 or JavaScript, all the content stays in a plain layout. With reduced motion, the pieces stay still. The scene draws only when something changes, and lowers its quality before it drops frames.

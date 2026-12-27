@@ -22,6 +22,8 @@
 .mail-clients legend { font-weight: 640; } .mail-clients label { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; cursor: pointer; } .mail-clients input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--to); }
 .mail-from { margin-bottom: 1rem; overflow-wrap: anywhere; }
 .mail-view { background: #dfe4ee; padding: clamp(.8rem, 2vw, 1.6rem); overflow-wrap: anywhere; } .mail-view[data-client='old'] { background: #c9c9c9; }
+/* An email is written in px. This turns the page's own size into a number, so the email grows with everything else. */
+.mail-view > * { zoom: calc(tan(atan2(1rem, 16.48px))); }
 .mail-why { min-height: 3.3rem; margin-top: .9rem; font-weight: 600; }
 .mail summary { min-height: 2.75rem; padding: .5rem 0; cursor: pointer; font-weight: 600; } .mail pre { max-height: 20rem; overflow: auto; background: var(--ink); color: #e8eefc; padding: 1.2rem; font: 500 .85rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .mail-landing { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.6rem; background: linear-gradient(120deg, #062e87, #1851b5); color: #fff; padding: clamp(1.4rem, 3vw, 2.6rem); min-height: 17rem; align-items: center; overflow-wrap: anywhere; } .mail-landing > div { min-width: 0; } .mail-title { font: 700 1.65rem/1.15 var(--display); margin-bottom: .7rem; }
