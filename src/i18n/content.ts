@@ -16,18 +16,19 @@ export const links = {
 export const ui = {
   title: { en: 'Ricardo Guillen, Web Platform Engineer', es: 'Ricardo Guillen, Web Platform Engineer' },
   description: {
-    en: 'Web Platform Engineer in Santo Domingo. Twelve case studies with demos you can operate: eight from companies in banking, healthcare, travel and commerce, and four projects of my own.',
-    es: 'Web Platform Engineer en Santo Domingo. Doce casos con demos que puedes usar: ocho de empresas de banca, salud, viajes y comercio, y cuatro proyectos propios.',
+    en: 'Web Platform Engineer in Santo Domingo. Thirteen case studies with demos you can operate: eight from companies in banking, healthcare, travel and commerce, and five that I built alone.',
+    es: 'Web Platform Engineer en Santo Domingo. Trece casos con demos que puedes usar: ocho de empresas de banca, salud, viajes y comercio, y cinco que construí por mi cuenta.',
   },
   skip: { en: 'Skip to the work', es: 'Saltar al trabajo' },
   nav: { en: 'Main', es: 'Principal' },
   menu: { en: 'Menu', es: 'Menú' },
   /** Read out before the name on the corner tile. */
   openMap: { en: 'Open the menu:', es: 'Abrir el menú:' },
-  mapHint: { en: 'Every piece is a project. Choose one and go through it.', es: 'Cada pieza es un proyecto. Elige una y atraviésala.' },
+  mapHint: { en: 'Every piece is a case. Choose one and go through it.', es: 'Cada pieza es un caso. Elige una y atraviésala.' },
   close: { en: 'Close', es: 'Cerrar' },
   start: { en: 'Start', es: 'Inicio' },
-  work: { en: 'Work', es: 'Trabajo' },
+  work: { en: 'Work', es: 'Trabajos' },
+  projects: { en: 'Projects', es: 'Proyectos' },
   writing: { en: 'Writing', es: 'Artículos' },
   career: { en: 'Career', es: 'Trayectoria' },
   contact: { en: 'Get in touch', es: 'Escríbeme' },
@@ -82,8 +83,8 @@ export const ui = {
 export const seeCase = { en: (company: string) => `See the ${company} case`, es: (company: string) => `Ver el caso de ${company}` } satisfies Record<Lang, (company: string) => string>;
 
 export interface Chapter { title: Text; text: Text }
-/** A technical decision, as Ricardo told it. The cost is left out when there was none to tell. */
-export interface Decision { title: Text; problem: Text; considered: Text; why: Text; cost?: Text }
+/** A technical decision, as Ricardo told it. A row that he did not tell is left out. */
+export interface Decision { title: Text; problem: Text; considered?: Text; why: Text; cost?: Text }
 export const decisionLabels = {
   problem: { en: 'The problem', es: 'El problema' },
   considered: { en: 'What we considered', es: 'Qué consideramos' },
@@ -96,7 +97,8 @@ export interface Case {
   part: PartId;
   slug: CaseId;
   company: string;
-  site: string;
+  /** Left out when the product belongs to a client and is not public. */
+  site?: string;
   /** Said instead of the address when the company's own site is gone. */
   siteLabel?: Text;
   /** Public pages about the product, beyond the company's home page. */
@@ -109,7 +111,7 @@ export interface Case {
   /** What the company or its product is, from its own public pages. */
   context: Text;
   tools: string;
-  /** Set on Ricardo's own projects: what is real and what is invented in the demo. The companies share `ui.recreation`. */
+  /** Set on the projects Ricardo built alone: what is real and what is invented in the demo. The companies share `ui.recreation`. */
   own?: Text;
   chapters: Chapter[];
   decision?: Decision;
@@ -455,6 +457,48 @@ export const cases: Case[] = [
   },
   {
     part: 'hook',
+    slug: 'flightlog',
+    company: 'Flight Log',
+    sources: [],
+    role: { en: 'Work for a client since July 2026, built alone with AI agents', es: 'Trabajo para un cliente desde julio de 2026, hecho por mí solo con agentes de IA' },
+    current: true,
+    title: { en: 'Log one flight, and four accounts agree', es: 'Registras un vuelo y cuadran cuatro cuentas' },
+    context: {
+      en: 'Flight Log is the system I am building for a flight school in the Dominican Republic, to replace a paper logbook and several spreadsheets.',
+      es: 'Flight Log es el sistema que construyo para una escuela de aviación en República Dominicana, para reemplazar una bitácora de papel y varias hojas de cálculo.',
+    },
+    body: {
+      en: 'An instructor writes a flight down once. In the same step, the student pays for the hours, the instructor earns them, and the airplane gets closer to its next inspection. If one of those fails, none of them is saved.',
+      es: 'El instructor anota el vuelo una sola vez. En ese mismo paso, el estudiante paga las horas, el instructor las gana y el avión se acerca a su próxima inspección. Si algo de eso falla, no se guarda nada.',
+    },
+    tools: 'Astro, TypeScript, PostgreSQL, Cloudflare Workers, Tailwind CSS, Vitest',
+    own: {
+      en: 'Recreated for this site with invented readings and prices. The airfields and the distances between them are real. It is not the system of the school or its data.',
+      es: 'Recreado para este sitio con lecturas y precios inventados. Los aeropuertos y sus distancias son reales. No es el sistema de la escuela ni sus datos.',
+    },
+    chapters: [
+      {
+        title: { en: 'Two clocks in one airplane', es: 'Dos relojes en un avión' },
+        text: {
+          en: 'The Hobbs counts the hours that people pay for. The Tach counts the work of the engine. Choose where to fly, log it, and see what each clock moves. Then void the flight.',
+          es: 'El Hobbs cuenta las horas que se cobran. El Tach cuenta el trabajo del motor. Elige adónde volar, regístralo y mira qué mueve cada reloj. Después, anula el vuelo.',
+        },
+      },
+    ],
+    decision: {
+      title: { en: 'Why a flight is voided and never edited', es: 'Por qué un vuelo se anula y nunca se edita' },
+      problem: {
+        en: 'An instructor can write down the wrong student or the wrong reading. By then the flight has charged someone, paid someone and added hours to an engine.',
+        es: 'Un instructor puede anotar el estudiante o la lectura equivocada. Para entonces, el vuelo ya le cobró a alguien, le pagó a alguien y le sumó horas a un motor.',
+      },
+      why: {
+        en: 'There is money and payroll behind every flight, so an edit would leave old charges that nobody can explain. The record also has to work as proof. The wrong flight stays, with who voided it and why, and a new one takes its place.',
+        es: 'Detrás de cada vuelo hay dinero y nómina, así que editarlo dejaría cobros viejos que nadie puede explicar. El registro también debe servir como prueba. El vuelo equivocado se queda, con quién lo anuló y por qué, y uno nuevo ocupa su lugar.',
+      },
+    },
+  },
+  {
+    part: 'side',
     slug: 'oconuco',
     company: 'Oconuco',
     site: 'https://oconuco.vercel.app',
@@ -606,6 +650,21 @@ export const cases: Case[] = [
     ],
   },
 ];
+
+/** Jobs and projects are different things, so the page keeps them apart: the jobs are the R and the projects are the G. */
+export const groups = {
+  work: {
+    name: ui.work,
+    text: { en: 'What I’ve built at my jobs, for eight companies. Together they make the R.', es: 'Lo que he construido en mis empleos, para ocho empresas. Juntas forman la R.' },
+    cases: cases.filter((item) => !item.own),
+  },
+  projects: {
+    name: ui.projects,
+    text: { en: 'What I’ve built alone: four projects of my own and one for a client. Together they make the G.', es: 'Lo que he construido yo solo: cuatro proyectos propios y uno para un cliente. Juntos forman la G.' },
+    cases: cases.filter((item) => item.own),
+  },
+};
+export type GroupId = keyof typeof groups;
 
 export interface Job {
   company: string;

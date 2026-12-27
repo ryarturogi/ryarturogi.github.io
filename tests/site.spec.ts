@@ -44,7 +44,7 @@ test('the page is complete without JavaScript', async ({ browser }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('[data-card] .name')).toHaveText('Ricardo Guillen I.');
   await expect(page.locator('.editor pre')).toContainText('contact-card');
-  await expect(page.locator('.case')).toHaveCount(12);
+  await expect(page.locator('.case')).toHaveCount(13);
   await expect(page.locator('.channel-main a')).toHaveAttribute('href', /^mailto:/);
   await context.close();
 });
@@ -164,7 +164,7 @@ test('CV: both sheets hold their text, and every job leads to its case', async (
 test('each case has its own typeface, its logo and a link to the company', async ({ page }) => {
   await page.goto('/');
   const faces = await page.locator('.case h2').evaluateAll((titles) => titles.map((title) => getComputedStyle(title).fontFamily));
-  expect(new Set(faces).size).toBe(12);
+  expect(new Set(faces).size).toBe(13);
   for (const host of ['carbonweb.co', 'moonrate.ai', 'pcrecruiter.com', 'credicomer.com.sv', 'alayacare.com', 'mercandu.com', 'contrata.com', 'doblegroup.com']) {
     const logo = page.locator(`.case-logo[href*="${host}"] img`);
     await logo.scrollIntoViewIfNeeded();
@@ -176,6 +176,25 @@ test('career: every job leads to its cases, and own projects are not jobs', asyn
   await page.goto('/');
   const targets = await page.locator('.career-cases a').evaluateAll((links) => links.map((link) => link.getAttribute('href')!));
   expect([...targets].sort()).toEqual(cases.filter((item) => !item.own).map((item) => `#${item.slug}`).sort());
+});
+
+test('work and projects are two groups, on the page and in the menu', async ({ page }) => {
+  const groups = { work: cases.filter((item) => !item.own), projects: cases.filter((item) => item.own) };
+  expect([groups.work.length, groups.projects.length]).toEqual([8, 5]);
+  for (const [path, work, projects] of [['/', 'Work', 'Projects'], ['/es/', 'Trabajos', 'Proyectos']] as const) {
+    await page.goto(path);
+    const sections = await page.locator('main > section').evaluateAll((all) => all.map((section) => section.id));
+    expect(sections).toEqual(['work', ...groups.work.map((item) => item.slug), 'projects', ...groups.projects.map((item) => item.slug), 'writing', 'career']);
+    for (const [id, name] of [['work', work], ['projects', projects]] as const) {
+      const links = groups[id].map((item) => `#${item.slug}`);
+      await expect(page.locator(`#${id} h2`)).toHaveText(name);
+      expect(await page.locator(`#${id} li a`).evaluateAll((all) => all.map((link) => link.getAttribute('href')))).toEqual(links);
+      await expect(page.locator('.hero-bar').getByRole('link', { name, exact: true })).toHaveAttribute('href', `#${id}`);
+      const group = page.locator(`.map-group:has(#map-${id})`);
+      await expect(group.locator('.map-title')).toHaveText(name);
+      expect(await group.locator('li a').evaluateAll((all) => all.map((link) => link.getAttribute('href')))).toEqual(links);
+    }
+  }
 });
 
 test('profile: articles, certificates and translated recommendations', async ({ page }) => {
@@ -202,16 +221,16 @@ test('profile: articles, certificates and translated recommendations', async ({ 
   await expect(page.locator('.quotes figcaption', { hasText: 'translated from Spanish' })).toHaveCount(2);
 });
 
-test('decisions: five cases say what was considered and why, in both languages', async ({ page }) => {
+test('decisions: six cases say what was chosen and why, in both languages', async ({ page }) => {
   for (const [path, why, whyAlone] of [['/', 'Why we chose it', 'Why I chose it'], ['/es/', 'Por qué lo elegimos', 'Por qué lo elegí']] as const) {
     await page.goto(path);
-    await expect(page.locator('.decision')).toHaveCount(5);
-    for (const slug of ['carbonweb', 'pcrecruiter', 'alayacare', 'contrata', 'moodoo']) {
+    await expect(page.locator('.decision')).toHaveCount(6);
+    for (const slug of ['carbonweb', 'pcrecruiter', 'alayacare', 'contrata', 'flightlog', 'moodoo']) {
       const decision = page.locator(`#${slug} .decision`);
-      // Moodoo is Ricardo's own, so that decision was not taken by a team.
-      await expect(decision.getByText(slug === 'moodoo' ? whyAlone : why, { exact: true })).toHaveCount(1);
-      // Nobody named a cost for AlayaCare, so the page does not show one.
-      await expect(decision.locator('dt')).toHaveCount(slug === 'alayacare' ? 3 : 4);
+      // Ricardo built Flight Log and Moodoo alone, so those decisions were not taken by a team.
+      await expect(decision.getByText(['flightlog', 'moodoo'].includes(slug) ? whyAlone : why, { exact: true })).toHaveCount(1);
+      // Nobody named a cost for AlayaCare, or a cost and an alternative for Flight Log, so the page does not show them.
+      await expect(decision.locator('dt')).toHaveCount(slug === 'flightlog' ? 2 : slug === 'alayacare' ? 3 : 4);
     }
   }
 });
@@ -449,6 +468,39 @@ test('addresses: old ones redirect, unknown ones do not', async ({ page }) => {
   }
 });
 
+test('flight: one entry moves every account, and voiding it puts them back', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const flight = await demo(page, 'flightlog', '.flight');
+  const accounts = () => flight.locator('.flight-panel [role="img"], .flight-panel figcaption b').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent));
+  const before = await accounts();
+  expect(before).toEqual(['Hobbs: 2418.6', 'Student, hours left: 5.6', '5.6', 'Student pays: US$0', 'Instructor earns: US$0', 'Tach: 1932.4', 'Hours to inspection: 11.4', '11.4']);
+  const log = flight.getByRole('button', { name: 'Log the flight' });
+  await log.click();
+  // 99 nautical miles: 1.5 h on the Hobbs at 180 and 30 dollars, and 1.2 h on the Tach.
+  const after = ['Hobbs: 2420.1', 'Student, hours left: 4.1', '4.1', 'Student pays: US$270', 'Instructor earns: US$45', 'Tach: 1933.6', 'Hours to inspection: 10.2', '10.2'];
+  expect(await accounts()).toEqual(after);
+
+  // Alone, nobody earns the hours. This one leaves the student in debt, and is saved anyway.
+  await flight.getByRole('button', { name: /Samaná$/ }).click();
+  await flight.getByRole('button', { name: /Punta Cana$/ }).click();
+  await flight.getByRole('radio', { name: 'Student alone' }).check();
+  await log.click();
+  await log.click();
+  await expect(flight.getByRole('status')).toContainText('The balance goes below zero');
+  expect((await accounts())[4]).toBe('Instructor earns: US$45');
+
+  for (const id of [3, 2]) {
+    await flight.getByRole('button', { name: `Void ${id}:` }).click();
+    await flight.getByRole('button', { name: 'Wrong student' }).click();
+  }
+  await expect(flight.locator('.flight-book li')).toHaveCount(3);
+  await expect(flight.locator('.flight-book li strong')).toHaveText(['Void: Wrong student', 'Void: Wrong student']);
+  // The accounts go back, and the clocks in the airplane do not.
+  expect((await accounts()).filter((one) => !/^(Hobbs|Tach)/.test(one!))).toEqual(after.filter((one) => !/^(Hobbs|Tach)/.test(one)));
+  expect((await accounts())[0]).not.toBe(after[0]);
+});
+
 test('stay: the price follows the answers, and a group goes to a person', async ({ page }) => {
   await page.goto('/');
   const stay = await demo(page, 'oconuco', '.stay');
@@ -594,7 +646,7 @@ test('corner RG: it fills as cases go by, and says where the reader is', async (
   await expect(dock).toHaveAccessibleName('Open the menu: Menu');
   await expect(dock.locator('[data-collected]')).toHaveCount(0);
   const colors = await dock.locator('.dock-piece').evaluateAll((pieces) => pieces.map((piece) => getComputedStyle(piece).getPropertyValue('--piece')));
-  expect(new Set(colors).size).toBe(12);
+  expect(new Set(colors).size).toBe(13);
 
   await page.locator('#alayacare').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }));
   await expect(dock).toHaveAccessibleName('Open the menu: AlayaCare');
@@ -606,7 +658,8 @@ test('corner RG: it fills as cases go by, and says where the reader is', async (
 test('menu: a name leads to its case, and the page is free again', async ({ page }) => {
   await ready(page);
   await corner(page).click();
-  await expect(menu(page).getByRole('listitem').getByRole('link')).toHaveCount(16);
+  await expect(menu(page).getByRole('listitem').getByRole('link')).toHaveCount(17);
+  for (const link of await menu(page).getByRole('listitem').getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
   await menu(page).getByRole('link', { name: 'AlayaCare' }).click();
   await expect(menu(page)).toBeHidden();
   await expect(page).toHaveURL(/#alayacare$/);

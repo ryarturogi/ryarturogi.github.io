@@ -1,7 +1,7 @@
 ---
 import { WORLDS } from '../live/palette';
 import { DOCK_VIEW, PARTS, RG_SIZE, type PartId } from '../scene/parts';
-import { cases, ui, type Lang } from '../i18n/content';
+import { cases, groups, ui, type Lang } from '../i18n/content';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -36,12 +36,19 @@ const others = [
     </svg>
   </div>
   <nav aria-label={ui.nav[lang]}>
-    <ol class="map-cases">
-      {cases.map((item) => (
-        <li><a href={`#${item.slug}`} data-map-part={item.part} data-name={item.company} style={`--piece:${WORLDS[item.slug].glass}`}><span class="map-name">{item.company}</span> <span class="map-about">{item.title[lang]}</span></a></li>
+    <div class="map-cases">
+      {(['work', 'projects'] as const).map((id) => (
+        <div class="map-group">
+          <a class="map-title" id={`map-${id}`} href={`#${id}`} data-name={groups[id].name[lang]}>{groups[id].name[lang]}</a>
+          <ol aria-labelledby={`map-${id}`}>
+            {groups[id].cases.map((item) => (
+              <li style={`--turn:${cases.indexOf(item)}`}><a href={`#${item.slug}`} data-map-part={item.part} data-name={item.company} style={`--piece:${WORLDS[item.slug].glass}`}><span class="map-name">{item.company}</span> <span class="map-about">{item.title[lang]}</span></a></li>
+            ))}
+          </ol>
+        </div>
       ))}
-      <li class="map-hint" aria-hidden="true">{ui.mapHint[lang]}</li>
-    </ol>
+      <p class="map-hint" aria-hidden="true">{ui.mapHint[lang]}</p>
+    </div>
     <ul class="map-more">
       {others.map(({ id, name }) => <li><a href={`#${id}`} data-name={name}>{name}</a></li>)}
     </ul>

@@ -17,14 +17,18 @@ The personal site of **Ricardo Guillen**, Web Platform Engineer in Santo Domingo
 1. Press **Change the colors** and pick two new ones. They repaint the page around the cases.
 2. Drag the card to turn it over.
 3. Click any part of the card to jump to its line of code.
-4. Watch the letters in the corner. Each case study you pass adds its glass piece: eight companies make the R, and four projects of my own make the G. The last section puts the twelve together, each in the color of its project.
+4. Watch the letters in the corner. Each case study you pass adds its glass piece: eight companies make the R, and five projects I built alone make the G. The last section puts the thirteen together, each in its own color.
 5. Press those letters. They open into the menu, and the piece you choose becomes a window: you go through the glass and land in its case.
 
-<img src="docs/images/menu.webp" width="100%" alt="The letters R and G leave their corner and fill the screen in twelve pieces of colored glass. A line joins each name to its piece. The view then flies through one piece, and the case study appears inside it" />
+<img src="docs/images/menu.webp" width="100%" alt="The letters R and G leave their corner and fill the screen in thirteen pieces of colored glass. A line joins each name to its piece. The view then flies through one piece, and the case study appears inside it" />
 
-## The work
+## Work and projects
 
-Twelve case studies: eight companies, and four projects of my own. Each one looks like the work it is about, with its own typeface, colors and layout, and each has demos you can operate. The demos are recreations made for this site with invented data. They are not the products or the code of the companies named, whose names and logos belong to them. Two of them use the real thing: the libraries demo runs the packages from npm, and the StockPulse demo adds the light of the real film. Five cases also tell a real technical decision: the problem, what was considered, why it was chosen and what it cost.
+Thirteen case studies, in two groups that the page and its menu keep apart. Each one looks like the work it is about, with its own typeface, colors and layout, and each has demos you can operate. The demos are recreations made for this site with invented data. They are not the products or the code of the companies named, whose names and logos belong to them. Two of them use the real thing: the libraries demo runs the packages from npm, and the StockPulse demo adds the light of the real film. Five cases also tell a real technical decision: the problem, what was considered, why it was chosen and what it cost.
+
+### Work
+
+What I built at my jobs, for eight companies. They make the R.
 
 <table>
   <tr>
@@ -43,13 +47,23 @@ Twelve case studies: eight companies, and four projects of my own. Each one look
     <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#contrata"><img src="docs/images/contrata.webp" alt="Contrata.com case study, a yellow street poster with very tall letters" /></a><br /><b>Contrata.com, a street poster.</b> Follow an old WordPress address, build a landing page, tear a tab from a flyer to send a request, and pay for a plan.</td>
     <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#doble"><img src="docs/images/doble.webp" alt="Doble Group case study, an airmail envelope with the glass as its stamp" /></a><br /><b>Doble Group, airmail.</b> Write a message once and see it as an email, a landing page and a Google result, then open the email in an old inbox.</td>
   </tr>
+</table>
+
+### Projects
+
+What I built alone: four projects of my own and one for a client. They make the G.
+
+<table>
   <tr>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#flightlog"><img src="docs/images/flightlog.webp" alt="Flight Log case study, pale blue like a flight chart, with a compass around the magenta glass" /></a><br /><b>Flight Log, a chart and a cockpit.</b> Choose where to fly and log it. One entry moves the student's hours, two sums of money and the engine. Then void it, and watch them return.</td>
     <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#oconuco"><img src="docs/images/oconuco.webp" alt="Oconuco case study, leaf green with large italic letters and an arch of green glass" /></a><br /><b>Oconuco, a day at the farm.</b> Book a stay by talking with Tula. Each answer moves the clock, the photograph and the price.</td>
-    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#moodoo"><img src="docs/images/moodoo.webp" alt="Moodoo case study, a dark room with one pink lamp behind the glass" /></a><br /><b>Moodoo, a room with one lamp.</b> Pick a mood and hear the next hour. Then change the music service, and see what each one allows.</td>
   </tr>
   <tr>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#moodoo"><img src="docs/images/moodoo.webp" alt="Moodoo case study, a dark room with one pink lamp behind the glass" /></a><br /><b>Moodoo, a room with one lamp.</b> Pick a mood and hear the next hour. Then change the music service, and see what each one allows.</td>
     <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#libraries"><img src="docs/images/libraries.webp" alt="ts-utilities case study, a cardboard box with stencil letters and red glass" /></a><br /><b>ts-utilities, a cardboard box.</b> Ship a text, some numbers or an object by hand and with the library, and see which one arrives damaged.</td>
-    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#stockpulse"><img src="docs/images/stockpulse.webp" alt="StockPulse case study, black space with violet glass and wide letters" /></a><br /><b>StockPulse, a film.</b> Light the cabin of a spaceship lamp by lamp, let the price run, and wait for the sun when it crosses your line.</td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top"><a href="https://ryarturogi.github.io/#stockpulse"><img src="docs/images/stockpulse.webp" alt="StockPulse case study, black space with violet glass and wide letters" /></a><br /><b>StockPulse, a film.</b> Light the cabin of a spaceship lamp by lamp, let the price run, and wait for the sun when it crosses your line.</td>
   </tr>
 </table>
 
@@ -59,9 +73,9 @@ The ten editions of the Front-End Engineer Thoughts newsletter, each on its own 
 
 ## How it works
 
-<img src="docs/images/palette.svg" width="100%" alt="The fifteen section colors, each with the logo in its text color: three greens made from the card, and one color for each of the twelve cases" />
+<img src="docs/images/palette.svg" width="100%" alt="The sixteen section colors, each with the logo in its text color: three greens made from the card, and one color for each of the thirteen cases" />
 
-**Two colors paint the page, and each case keeps its own.** [`palette.ts`](src/live/palette.ts) keeps `--from` and `--to` strong in the card and the last section, tints the sections around the cases with a trace of one of them, and picks a text color with at least 4.5:1 contrast. The twelve cases take theirs from the logo or site of each company or project. The letters R and G are cut into twelve pieces of glass, listed in [`parts.ts`](src/scene/parts.ts). Each piece keeps its case's color all the way to the finished letters. There it is lit from behind in white, because a green page would turn yellow glass green.
+**Two colors paint the page, and each case keeps its own.** [`palette.ts`](src/live/palette.ts) keeps `--from` and `--to` strong in the card and the last section, tints the sections around the cases with a trace of one of them, and picks a text color with at least 4.5:1 contrast. The thirteen cases take theirs from the logo or site of each company or project. The letters R and G are cut into thirteen pieces of glass, listed in [`parts.ts`](src/scene/parts.ts). Each piece keeps its case's color all the way to the finished letters. There it is lit from behind in white, because a green page would turn yellow glass green.
 
 **The glass is traced.** [`optics.ts`](src/scene/optics.ts) follows each ray through the piece, wall to wall, until it leaves toward the studio lights or the page behind. A piece is a flat outline with thickness, so its whole shape fits in one small texture of distances. That is what keeps it fast.
 
@@ -107,9 +121,10 @@ GitHub's runners have no GPU, so CI tests the plain layout. Run `npm test` on yo
 | [`src/assets/covers/`](src/assets/covers) | The newsletter covers |
 | [`src/assets/cabin/`](src/assets/cabin) | The photographs of light of the StockPulse cabin, in four eras |
 | [`src/content/writing/`](src/content/writing) | The text of each edition. A new one needs this file, a cover with the same name, and an entry in `profile.ts` |
-| [`src/cases/`](src/cases) | The twelve case studies and their demos |
+| [`src/cases/`](src/cases) | The thirteen case studies and their demos |
 | [`src/styles/cases/`](src/styles/cases) | One stylesheet per case |
 | [`src/components/Home.astro`](src/components/Home.astro) | The page |
+| [`src/components/Opener.astro`](src/components/Opener.astro) | The opening of each group, the work and the projects |
 | [`src/components/Map.astro`](src/components/Map.astro) | The letters in the corner and their menu |
 
 ## Deploy

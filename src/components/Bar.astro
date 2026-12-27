@@ -13,8 +13,9 @@ const otherLang = lang === 'en' ? 'es' : 'en';
   </a>
   <nav aria-label={ui.nav[lang]}>
     <a href={`${home}#work`}>{ui.work[lang]}</a>
+    <a href={`${home}#projects`}>{ui.projects[lang]}</a>
     <a href={`${home}#writing`}>{ui.writing[lang]}</a>
-    <a href={`${home}#career`}>{ui.career[lang]}</a>
+    <a class="wide" href={`${home}#career`}>{ui.career[lang]}</a>
     <a href={otherUrl} hreflang={otherLang} lang={otherLang}>{ui.other[lang]}</a>
   </nav>
   <a class="button" href={`${home}#contact`}>{ui.contact[lang]}</a>
