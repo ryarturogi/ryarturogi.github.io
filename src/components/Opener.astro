@@ -1,0 +1,27 @@
+---
+import { WORLDS } from '../live/palette';
+import { LETTER_VIEW, PARTS } from '../scene/parts';
+import { groups, type GroupId, type Lang } from '../i18n/content';
+
+/** Opens the jobs or the projects. Each name shows which piece of the letter is its own. */
+interface Props { id: GroupId; lang: Lang }
+const { id, lang } = Astro.props;
+const { name, text, cases } = groups[id];
+const pieces = cases.map((item) => ({ item, ...PARTS.find((part) => part.id === item.part)! }));
+---
+<section id={id} class="opener" data-section="light" style="--ground:var(--ground-light);--ink:var(--ink-light)" aria-labelledby={`${id}-title`}>
+  <div class="opener-lead">
+    <h2 id={`${id}-title`}>{name[lang]}</h2>
+    <p>{text[lang]}</p>
+  </div>
+  <ol>
+    {pieces.map(({ item }) => (
+      <li><a href={`#${item.slug}`}>
+        <svg viewBox={LETTER_VIEW[id].join(' ')} aria-hidden="true">
+          {pieces.map(({ item: other, path, apart }) => <path d={path} transform={`translate(${apart.join(' ')})`} style={other === item ? `fill:${WORLDS[item.slug].glass};opacity:1` : undefined} />)}
+        </svg>
+        {item.company}
+      </a></li>
+    ))}
+  </ol>
+</section>

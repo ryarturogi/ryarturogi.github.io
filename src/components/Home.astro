@@ -5,6 +5,7 @@ import Base from '../layouts/Base.astro';
 import Bar from './Bar.astro';
 import Decision from './Decision.astro';
 import Map from './Map.astro';
+import Opener from './Opener.astro';
 import Quotes from './Quotes.astro';
 import Alayacare from '../cases/Alayacare.astro';
 import Carbonweb from '../cases/Carbonweb.astro';
@@ -17,10 +18,11 @@ import Moodoo from '../cases/Moodoo.astro';
 import Moonrate from '../cases/Moonrate.astro';
 import Oconuco from '../cases/Oconuco.astro';
 import Pcrecruiter from '../cases/Pcrecruiter.astro';
+import Flightlog from '../cases/Flightlog.astro';
 import Stockpulse from '../cases/Stockpulse.astro';
 import { worldVars } from '../live/palette';
 import { cardBase, cardCss, cardHtml, scoped } from '../live/source';
-import { cases, jobs, links, seeCase, ui, type Lang } from '../i18n/content';
+import { cases, groups, jobs, links, seeCase, ui, type Lang } from '../i18n/content';
 import { coverOf, pageOf } from '../i18n/covers';
 import { articles, newsletter, studies, type Article } from '../i18n/profile';
 
@@ -73,28 +75,32 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
   <Map lang={lang} />
 
   <main>
-    <div id="work">
-      {cases.map((item) => (
-        <section id={item.slug} class={`case ${item.slug}`} data-section={item.slug} style={worldVars(item.slug)} aria-labelledby={`${item.slug}-title`}>
-          {item.slug === 'carbonweb' && <Carbonweb item={item} lang={lang} />}
-          {item.slug === 'moonrate' && <Moonrate item={item} lang={lang} />}
-          {item.slug === 'mercandu' && <Mercandu item={item} lang={lang} />}
-          {item.slug === 'doble' && <Doble item={item} lang={lang} />}
-          {item.slug === 'pcrecruiter' && <Pcrecruiter item={item} lang={lang} />}
-          {item.slug === 'credicomer' && <Credicomer item={item} lang={lang} />}
-          {item.slug === 'alayacare' && <Alayacare item={item} lang={lang} />}
-          {item.slug === 'contrata' && <Contrata item={item} lang={lang} />}
-          {item.slug === 'oconuco' && <Oconuco item={item} lang={lang} />}
-          {item.slug === 'moodoo' && <Moodoo item={item} lang={lang} />}
-          {item.slug === 'libraries' && <Libraries item={item} lang={lang} />}
-          {item.slug === 'stockpulse' && <Stockpulse item={item} lang={lang} />}
-          {/* The note is about the demos above it. The decision is not a recreation, so it comes after. */}
-          <p class="case-note">{(item.own ?? ui.recreation)[lang]}</p>
-          {item.decision && <Decision decision={item.decision} lang={lang} alone={item.own !== undefined} />}
-          <Quotes project={item.slug} lang={lang} />
-        </section>
-      ))}
-    </div>
+    {(['work', 'projects'] as const).map((id) => (
+      <Fragment>
+        <Opener id={id} lang={lang} />
+        {groups[id].cases.map((item) => (
+          <section id={item.slug} class={`case ${item.slug}`} data-section={item.slug} style={worldVars(item.slug)} aria-labelledby={`${item.slug}-title`}>
+            {item.slug === 'carbonweb' && <Carbonweb item={item} lang={lang} />}
+            {item.slug === 'moonrate' && <Moonrate item={item} lang={lang} />}
+            {item.slug === 'mercandu' && <Mercandu item={item} lang={lang} />}
+            {item.slug === 'doble' && <Doble item={item} lang={lang} />}
+            {item.slug === 'pcrecruiter' && <Pcrecruiter item={item} lang={lang} />}
+            {item.slug === 'credicomer' && <Credicomer item={item} lang={lang} />}
+            {item.slug === 'alayacare' && <Alayacare item={item} lang={lang} />}
+            {item.slug === 'contrata' && <Contrata item={item} lang={lang} />}
+            {item.slug === 'flightlog' && <Flightlog item={item} lang={lang} />}
+            {item.slug === 'oconuco' && <Oconuco item={item} lang={lang} />}
+            {item.slug === 'moodoo' && <Moodoo item={item} lang={lang} />}
+            {item.slug === 'libraries' && <Libraries item={item} lang={lang} />}
+            {item.slug === 'stockpulse' && <Stockpulse item={item} lang={lang} />}
+            {/* The note is about the demos above it. The decision is not a recreation, so it comes after. */}
+            <p class="case-note">{(item.own ?? ui.recreation)[lang]}</p>
+            {item.decision && <Decision decision={item.decision} lang={lang} alone={item.own !== undefined} />}
+            <Quotes project={item.slug} lang={lang} />
+          </section>
+        ))}
+      </Fragment>
+    ))}
 
     <section id="writing" class="writing" data-section="light" style="--ground:var(--ground-light);--ink:var(--ink-light)" aria-labelledby="writing-title">
       <h2 id="writing-title">{ui.writingTitle[lang]}</h2>

@@ -21,7 +21,8 @@ const HOLD: Record<PartId, [number, number, number, number]> = {
   leg: [-20, -0.08, -0.16, 0.05],
   foot: [60, -0.14, -0.1, -0.05],
   hook: [-20, 0.09, -0.1, 0.04],
-  back: [45, -0.06, 0.09, -0.03],
+  side: [45, -0.06, 0.09, -0.03],
+  back: [-25, 0.1, 0.05, 0.03],
   bowl: [-35, -0.12, -0.05, 0.03],
   bar: [65, 0.07, -0.13, -0.04],
 };
@@ -46,7 +47,7 @@ export interface Corner {
 interface View { width: number; height: number; distance: number }
 
 /**
- * The RG as a menu: the same twelve pieces, grown out of the corner until they
+ * The RG as a menu: the same thirteen pieces, grown out of the corner until they
  * fill the screen, on a sheet of their own. Choosing one flies the camera
  * through it, and the glass turns into a window onto its case.
  */

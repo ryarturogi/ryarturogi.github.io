@@ -4,18 +4,25 @@ import { ui, type Case, type Lang } from '../i18n/content';
 
 interface Props { item: Case; lang: Lang; logo: ImageMetadata; height: number }
 const { item, lang, logo, height } = Astro.props;
+const width = Math.round((logo.width / logo.height) * height);
 ---
 <div class="case-copy">
-  <a class="case-logo" href={item.site}>
-    <img src={logo.src} alt={`${ui.visit[lang]} ${item.company}`} width={Math.round((logo.width / logo.height) * height)} height={height} loading="lazy" />
-  </a>
+  {item.site ? (
+    <a class="case-logo" href={item.site}>
+      <img src={logo.src} alt={`${ui.visit[lang]} ${item.company}`} width={width} height={height} loading="lazy" />
+    </a>
+  ) : (
+    <p class="case-logo"><img src={logo.src} alt="" width={width} height={height} loading="lazy" />{item.company}</p>
+  )}
   <h2 id={`${item.slug}-title`}><span>{item.title[lang]}</span></h2>
   <div class="case-text">
     <p>{item.context[lang]} {item.body[lang]}</p>
     <p class="case-role">{item.role[lang]}. {(item.current ? ui.buildingWith : ui.builtWith)[lang]} {item.tools}.</p>
-    <p class="case-links">
-      <a href={item.site}>{item.siteLabel?.[lang] ?? new URL(item.site).hostname.replace('www.', '')}</a>
-      {item.sources.map((source) => <a href={source.url}>{source.label[lang]}</a>)}
-    </p>
+    {item.site && (
+      <p class="case-links">
+        <a href={item.site}>{item.siteLabel?.[lang] ?? new URL(item.site).hostname.replace('www.', '')}</a>
+        {item.sources.map((source) => <a href={source.url}>{source.label[lang]}</a>)}
+      </p>
+    )}
   </div>
 </div>

@@ -1,0 +1,29 @@
+---
+import '@fontsource/b612/latin-400.css';
+import '@fontsource/b612/latin-700.css';
+import '@fontsource/b612-mono/latin-400.css';
+import '../styles/cases/flightlog.css';
+import logo from '../assets/logos/flightlog.svg';
+import type { Case, Lang } from '../i18n/content';
+import Flight from './Flight';
+import Head from './Head.astro';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [chapter] = item.chapters;
+const ticks = Array.from({ length: 72 }, (_, i) => i * 5);
+const winds = ['N', '3', '6', 'E', '12', '15', 'S', '21', '24', 'W', '30', '33'];
+---
+<Head item={item} lang={lang} logo={logo} height={48} />
+<div class="compass">
+  <svg viewBox="-200 -200 400 400" aria-hidden="true">
+    <circle r="196" /><circle r="150" />
+    {ticks.map((at) => <path transform={`rotate(${at})`} d={`M0 -196V${at % 30 === 0 ? -178 : at % 10 === 0 ? -184 : -189}`} />)}
+    {winds.map((name, i) => <text transform={`rotate(${i * 30}) translate(0 -158)`}>{name}</text>)}
+  </svg>
+  <div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+</div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{chapter!.title[lang]}</h3><p>{chapter!.text[lang]}</p></div>
+  <Flight client:visible lang={lang} />
+</div>
