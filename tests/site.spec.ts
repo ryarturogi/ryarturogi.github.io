@@ -531,27 +531,79 @@ test('flight: the school screen follows the logbook and never names a student', 
   await expect(today).toHaveCount(1);
 });
 
-test('stay: the price follows the answers, and a group goes to a person', async ({ page }) => {
+test('flight: the map follows the logbook, and a route changes no money', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const stay = await demo(page, 'oconuco', '.stay');
-  const total = stay.locator('[data-total] dd');
-  await stay.getByRole('button', { name: 'That is all of us' }).click();
-  await stay.getByRole('button', { name: '2 nights' }).click();
-  await stay.getByRole('button', { name: 'All the meals' }).click();
-  await stay.getByRole('button', { name: 'In a tent with beds' }).click();
-  // One tent for two and all the meals, for two nights: 6,400 + 5,600, and 18% of taxes.
-  await expect(total).toHaveText('RD$14,160');
-  await expect(stay.locator('figcaption')).toContainText('21:50');
+  const flight = await demo(page, 'flightlog', '.flight');
+  const routes = await demo(page, 'flightlog', '.routes');
+  const samana = routes.getByRole('button', { name: /^Santiago, Samaná/ });
+  await expect(samana).toContainText('8 flights');
+  await expect(samana).toContainText('50 NM. Course 100°, back 280°');
+  await flight.getByRole('button', { name: 'Log the flight' }).click();
+  await expect(samana).toContainText('9 flights');
+  await flight.getByRole('button', { name: 'Void 1:' }).click();
+  await flight.getByRole('button', { name: 'Wrong student' }).click();
+  await expect(samana).toContainText('8 flights');
 
-  await stay.getByRole('button', { name: 'Change: 2 nights' }).click();
-  await expect(stay.locator('figcaption')).toContainText('10:00');
-  await stay.getByRole('button', { name: '1 night', exact: true }).click();
-  await expect(total).toHaveText('RD$7,080');
+  const money = await flight.locator('.flight-deck [data-account]').allTextContents();
+  await routes.getByRole('button', { name: 'Barahona', exact: true }).click();
+  await expect(routes.getByRole('button', { name: /^Santiago, Barahona/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(routes.getByRole('status')).toContainText('Only the map changed');
+  expect(await flight.locator('.flight-deck [data-account]').allTextContents()).toEqual(money);
 
-  await stay.getByRole('button', { name: 'Change: 2 people' }).click();
-  for (let i = 0; i < 8; i++) await stay.getByRole('button', { name: 'One person more' }).click();
-  await stay.getByRole('button', { name: 'That is all of us' }).click();
-  await expect(total).toHaveText('The farm sets the price');
+  for (const look of ['Cockpit', 'Chart']) {
+    await routes.getByRole('radio', { name: look }).check();
+    const { violations } = await new AxeBuilder({ page }).include('.routes').analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+  }
+});
+
+test('day: the hour moves the photograph, with and without WebGL', async ({ page }) => {
+  await page.addInitScript(() => delete (window as { WebGL2RenderingContext?: unknown }).WebGL2RenderingContext);
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind.startsWith('webgl') ? null : get.call(this, kind as '2d', ...(rest as [])); } as typeof get;
+  });
+  await page.goto('/');
+  const day = await demo(page, 'oconuco', '.day');
+  await expect(day.locator('.day-clock')).toHaveText('06:10');
+  await day.getByRole('slider', { name: 'Hour of the day' }).fill('3');
+  await expect(day.locator('.day-clock')).toHaveText('21:00');
+  await expect(day.locator('.day-title')).toHaveText('Your tent, among the trees');
+  await expect(day.getByRole('img', { name: /Two tents/ })).toBeVisible();
+  await expect(day).not.toHaveAttribute('data-alive');
+  await day.getByRole('button', { name: 'Play the day' }).click();
+  await expect(day.locator('.day-clock')).toHaveText('21:50', { timeout: 15_000 });
+  await expect(day.getByRole('button', { name: 'Play the day' })).toBeVisible();
+});
+
+test('tula: one sentence books, and a night only takes the people who fit', async ({ page }) => {
+  await page.goto('/');
+  const tula = await demo(page, 'oconuco', '.tula');
+  const total = tula.locator('[data-total] dd');
+  const last = tula.getByRole('log').locator('li').last();
+  const say = async (words: string) => { await tula.getByRole('textbox').fill(words); await page.keyboard.press('Enter'); };
+
+  await say('January 15 to 17, 8 of us with 2 children');
+  await expect(last).toContainText('only room for 6, and you are 8');
+  await expect(tula.getByRole('button', { name: 'January 15, room for 6' })).toBeDisabled();
+  await say('January 22 to 24');
+  await expect(last).toContainText('a retreat has the whole farm');
+  await say('from the 18th to the 20th');
+  await expect(last).toContainText('January 18 to 20, 8 people');
+  await tula.getByRole('button', { name: 'All the meals' }).click();
+  // Eight people, two nights: 12,000 for the tents and 22,400 for the meals, and 18% of taxes.
+  await expect(total).toHaveText('RD$40,592');
+  const { violations } = await new AxeBuilder({ page }).include('.tula').analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+
+  // The same, with the calendar.
+  await tula.getByRole('button', { name: 'Start again' }).click();
+  await tula.getByRole('button', { name: /^January 18,/ }).click();
+  await tula.getByRole('button', { name: /^January 19,/ }).click();
+  await tula.getByRole('button', { name: 'Use these dates' }).click();
+  await expect(last).toContainText('January 18 to 19, 2 people');
+  await expect(total).toHaveText('RD$1,770');
 });
 
 test('hour: the mood picks the songs, and the service what can be done with them', async ({ page }) => {

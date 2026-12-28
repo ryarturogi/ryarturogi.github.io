@@ -486,10 +486,17 @@ export const cases: Case[] = [
         },
       },
       {
+        title: { en: 'Every route on one map', es: 'Todas las rutas en un mapa' },
+        text: {
+          en: 'The routes in the logbook draw this map: the more flights, the thicker the line. Look at it from a satellite, from the cockpit or on a chart. One flight was saved without its route. Add it, and only the map changes.',
+          es: 'Las rutas de la bitácora dibujan este mapa: a más vuelos, más gruesa la línea. Míralo desde un satélite, desde la cabina o en una carta. Un vuelo se guardó sin su ruta. Agrégala y solo cambia el mapa.',
+        },
+      },
+      {
         title: { en: 'A screen that everyone can see', es: 'Una pantalla que todos pueden ver' },
         text: {
-          en: 'The school can leave this page on a television: the airplanes, the flights of the day and what needs attention. It never shows a student’s name or balance. Log a flight above and it appears here.',
-          es: 'La escuela puede dejar esta página en un televisor: las aeronaves, los vuelos del día y lo que requiere atención. Nunca muestra el nombre ni el saldo de un estudiante. Registra un vuelo arriba y aparece aquí.',
+          en: 'The school can leave this page on a television: the airplanes, the flights of the day and what needs attention. It never shows a student’s name or balance. Log a flight in the first chart and it appears here.',
+          es: 'La escuela puede dejar esta página en un televisor: las aeronaves, los vuelos del día y lo que requiere atención. Nunca muestra el nombre ni el saldo de un estudiante. Registra un vuelo en la primera carta y aparece aquí.',
         },
       },
     ],
@@ -500,8 +507,8 @@ export const cases: Case[] = [
         es: 'Un instructor puede anotar el estudiante o la lectura equivocada. Para entonces, el vuelo ya le cobró a alguien, le pagó a alguien y le sumó horas a un motor.',
       },
       why: {
-        en: 'There is money and payroll behind every flight, so an edit would leave old charges that nobody can explain. The record also has to work as proof. The wrong flight stays, with who voided it and why, and the same step can save the one that replaces it. An instructor can do it on the same day. After that, only an administrator can.',
-        es: 'Detrás de cada vuelo hay dinero y nómina, así que editarlo dejaría cobros viejos que nadie puede explicar. El registro también debe servir como prueba. El vuelo equivocado se queda, con quién lo anuló y por qué, y en el mismo paso se puede guardar el que lo reemplaza. El instructor puede hacerlo el mismo día. Después, solo un administrador.',
+        en: 'There is money and payroll behind every flight, so an edit would leave old charges that nobody can explain. The record also has to work as proof. The wrong flight stays, with who voided it and why, and the same step can save the one that replaces it. An instructor can do it on the same day. After that, only an administrator can. The route is the one exception: an administrator can correct it, because it moves no hours and no money.',
+        es: 'Detrás de cada vuelo hay dinero y nómina, así que editarlo dejaría cobros viejos que nadie puede explicar. El registro también debe servir como prueba. El vuelo equivocado se queda, con quién lo anuló y por qué, y en el mismo paso se puede guardar el que lo reemplaza. El instructor puede hacerlo el mismo día. Después, solo un administrador. La ruta es la única excepción: un administrador puede corregirla, porque no mueve horas ni dinero.',
       },
     }, {
       title: { en: 'Why the cockpit is glass and has no knobs', es: 'Por qué la cabina es de vidrio y no tiene perillas' },
@@ -533,20 +540,27 @@ export const cases: Case[] = [
       es: 'Oconuco es una finca de ecoturismo en las montañas de San José de Ocoa, en República Dominicana.',
     },
     body: {
-      en: 'I built its platform for people close to me: the site in two languages, the booking engine, the store, the blog, the community forum and the dashboard that runs them. Tula, its AI assistant, can take a whole reservation inside the chat.',
-      es: 'Construí su plataforma para gente cercana: el sitio en dos idiomas, el motor de reservas, la tienda, el blog, el foro de la comunidad y el panel que lo administra todo. Tula, su asistente de IA, puede tomar una reserva completa dentro del chat.',
+      en: 'I built its platform for people close to me: the site in two languages, the booking engine, the store, the blog, the community forum and the dashboard that runs them. Its home page is a day at the farm that plays as you scroll. Tula, its AI assistant, listens or reads, and can take a whole booking inside the chat.',
+      es: 'Construí su plataforma para gente cercana: el sitio en dos idiomas, el motor de reservas, la tienda, el blog, el foro de la comunidad y el panel que lo administra todo. Su página de inicio es un día en la finca que avanza cuando bajas. Tula, su asistente de IA, escucha o lee, y puede tomar una reserva completa dentro del chat.',
     },
     tools: 'Next.js, TypeScript, PostgreSQL, Prisma, Gemini, Tailwind CSS, Vitest, Playwright',
     own: {
-      en: 'Recreated for this site with invented prices and a shorter conversation. The photos, the name and the logo belong to Oconuco.',
-      es: 'Recreado para este sitio con precios inventados y una conversación más corta. Las fotos, el nombre y el logo son de Oconuco.',
+      en: 'Recreated for this site with invented prices and bookings, half of the day and a shorter conversation. The photos, the name and the logo belong to Oconuco.',
+      es: 'Recreado para este sitio con precios y reservas inventados, la mitad del día y una conversación más corta. Las fotos, el nombre y el logo son de Oconuco.',
     },
     chapters: [
       {
-        title: { en: 'Book a night while the day goes by', es: 'Reserva una noche mientras pasa el día' },
+        title: { en: 'One day, from first light to the stars', es: 'Un día, desde la primera luz hasta las estrellas' },
         text: {
-          en: 'Answer Tula one step at a time, and each step has its hour at the farm. Here the price comes from fixed rules, never from the AI, so you can go back and change any answer. A group of ten or more goes to a person.',
-          es: 'Contéstale a Tula paso a paso; cada paso tiene su hora en la finca. Aquí el precio sale de reglas fijas, nunca de la IA, así que puedes volver y cambiar cualquier respuesta. Un grupo de diez o más pasa a una persona.',
+          en: 'Move the hour. The river runs, the clouds pass and the mist rises, but there is no video: each one is a photograph with a map of its depth, and the graphics card moves it. The sounds are made in your browser too.',
+          es: 'Mueve la hora. El río corre, las nubes pasan y sube la neblina, pero no hay video: cada una es una foto con un mapa de su profundidad, y la tarjeta gráfica la mueve. Los sonidos también se crean en tu navegador.',
+        },
+      },
+      {
+        title: { en: 'Book it in one sentence', es: 'Resérvalo en una frase' },
+        text: {
+          en: 'Tell Tula the days and the people in your own words. Fixed rules read the sentence and set the price, never the AI. A night has room for 30 people, so the calendar closes days as your group grows, and a retreat takes the whole farm.',
+          es: 'Dile a Tula los días y las personas con tus palabras. Reglas fijas leen la frase y ponen el precio, nunca la IA. En una noche caben 30 personas, así que el calendario cierra días cuando tu grupo crece, y un retiro ocupa toda la finca.',
         },
       },
     ],

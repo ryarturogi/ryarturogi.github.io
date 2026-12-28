@@ -1,18 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Lang } from '../i18n/content';
 import { Counter, Gauge, Sign } from './Glass';
+import { FIELDS, leg } from './airfields';
 import { accountsOf, balanceTone, BASE, clocksOf, LOW, NAMES, STUDENT, TAIL, tenth, useBook, write, type Code, type Entry, type Reason } from './logbook';
 import { PLANE } from './plane';
 
-/** Real airfields: latitude, longitude, and the side of the mark where the name goes. */
-const FIELDS = {
-  MDST: { at: [19.406, -70.605], side: 'left' },
-  MDPP: { at: [19.758, -70.57], side: 'right' },
-  MDCY: { at: [19.267, -69.742], side: 'right' },
-  MDJB: { at: [18.573, -69.986], side: 'right' },
-  MDPC: { at: [18.567, -68.363], side: 'under' },
-  MDBH: { at: [18.251, -71.12], side: 'right' },
-} as const satisfies Record<Code, unknown>;
 const STOPS = (Object.keys(FIELDS) as Code[]).filter((code) => code !== BASE);
 
 /** The chart: the corner at the top left, its size in drawing units, and units per degree of latitude. */
@@ -45,14 +37,6 @@ const text = {
   },
 };
 
-const rad = (degrees: number) => (degrees * Math.PI) / 180;
-/** Nautical miles and true course between two airfields. */
-function leg(from: Code, to: Code) {
-  const [[a, b], [c, d]] = [FIELDS[from].at, FIELDS[to].at];
-  const h = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2;
-  const course = Math.atan2(Math.sin(rad(d - b)) * Math.cos(rad(c)), Math.cos(rad(a)) * Math.sin(rad(c)) - Math.sin(rad(a)) * Math.cos(rad(c)) * Math.cos(rad(d - b)));
-  return { miles: 6880.1 * Math.asin(Math.sqrt(h)), course: ((course * 180) / Math.PI + 360) % 360 };
-}
 const legsOf = (route: Code[]) => route.slice(1).map((to, i) => ({ from: route[i]!, to, ...leg(route[i]!, to) }));
 
 /** The Hobbs runs whenever the engine does. The Tach runs slower than a clock, because the engine seldom works at full power. */

@@ -2,28 +2,43 @@
 import '@fontsource-variable/cormorant-garamond/wght.css';
 import '@fontsource-variable/cormorant-garamond/wght-italic.css';
 import '../styles/cases/oconuco.css';
+import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
-import bench from '../assets/oconuco/bench.jpg';
-import river from '../assets/oconuco/river.jpg';
-import stars from '../assets/oconuco/stars.jpg';
-import tents from '../assets/oconuco/tents.jpg';
-import valley from '../assets/oconuco/valley.jpg';
+import bench from '../assets/oconuco/bench.webp';
+import river from '../assets/oconuco/river.webp';
+import stars from '../assets/oconuco/stars.webp';
+import tents from '../assets/oconuco/tents.webp';
+import valley from '../assets/oconuco/valley.webp';
 import logo from '../assets/logos/oconuco.png';
 import type { Case, Lang } from '../i18n/content';
+import Day from './Day';
+import { SCENES } from './farm';
 import Head from './Head.astro';
-import Stay from './Stay';
+import Tula from './Tula';
 
 interface Props { item: Case; lang: Lang }
 const { item, lang } = Astro.props;
-const [chapter] = item.chapters;
-const photos = await Promise.all([valley, river, bench, tents, stars].map(async (src) => {
-  const image = await getImage({ src, format: 'webp', quality: 74, widths: [760, 1280, 1920].filter((width) => width <= src.width) });
+const [day, talk] = item.chapters;
+const files = { valley, river, bench, tents, stars };
+const masks = import.meta.glob<{ default: ImageMetadata }>('../assets/oconuco/masks/*.webp', { eager: true });
+const small = async (src: ImageMetadata) => {
+  const image = await getImage({ src, format: 'webp', quality: 74, width: 1080, widths: [760, 1080, 1920].filter((width) => width <= src.width) });
   return { src: image.src, srcSet: image.srcSet.attribute };
+};
+const photos = await Promise.all(SCENES.map(async ({ id }) => {
+  const image = await small(files[id]);
+  // The graphics card gets the photograph as it is in the project, because its mask was made for it.
+  return { small: image.src, srcSet: image.srcSet, src: files[id].src, mask: masks[`../assets/oconuco/masks/${id}.webp`]!.default.src };
 }));
+const light = { morning: await small(bench), sunset: await small(valley), night: await small(stars) };
 ---
 <Head item={item} lang={lang} logo={logo} height={76} />
 <div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
 <div class="chapter">
-  <div class="chapter-head"><h3>{chapter!.title[lang]}</h3><p>{chapter!.text[lang]}</p></div>
-  <Stay client:visible lang={lang} photos={photos} />
+  <div class="chapter-head"><h3>{day!.title[lang]}</h3><p>{day!.text[lang]}</p></div>
+  <Day client:visible lang={lang} photos={photos} />
+</div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{talk!.title[lang]}</h3><p>{talk!.text[lang]}</p></div>
+  <Tula client:visible lang={lang} photos={light} />
 </div>
