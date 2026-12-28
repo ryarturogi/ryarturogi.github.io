@@ -3,15 +3,20 @@ import '@fontsource/b612/latin-400.css';
 import '@fontsource/b612/latin-700.css';
 import '@fontsource/b612-mono/latin-400.css';
 import '../styles/cases/flightlog.css';
+import { getImage } from 'astro:assets';
+import relief from '../assets/map/relief.webp';
+import ground from '../assets/map/satellite.webp';
 import logo from '../assets/logos/flightlog.svg';
 import type { Case, Lang } from '../i18n/content';
 import Flight from './Flight';
 import Head from './Head.astro';
+import Routes from './Routes';
 import Wall from './Wall';
 
 interface Props { item: Case; lang: Lang }
 const { item, lang } = Astro.props;
-const [clocks, wall] = item.chapters;
+const [clocks, map, wall] = item.chapters;
+const satellite = await getImage({ src: ground, format: 'webp', quality: 72, width: 1600, widths: [900, 1600, 2400, 3200] });
 const ticks = Array.from({ length: 72 }, (_, i) => i * 5);
 const winds = ['N', '3', '6', 'E', '12', '15', 'S', '21', '24', 'W', '30', '33'];
 ---
@@ -27,6 +32,10 @@ const winds = ['N', '3', '6', 'E', '12', '15', 'S', '21', '24', 'W', '30', '33']
 <div class="chapter">
   <div class="chapter-head"><h3>{clocks!.title[lang]}</h3><p>{clocks!.text[lang]}</p></div>
   <Flight client:visible lang={lang} />
+</div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{map!.title[lang]}</h3><p>{map!.text[lang]}</p></div>
+  <Routes client:visible lang={lang} satellite={{ src: satellite.src, srcSet: satellite.srcSet.attribute }} relief={relief.src} />
 </div>
 <div class="chapter">
   <div class="chapter-head"><h3>{wall!.title[lang]}</h3><p>{wall!.text[lang]}</p></div>

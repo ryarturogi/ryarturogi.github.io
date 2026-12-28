@@ -1,4 +1,4 @@
-/* Oconuco: a day at the farm. Leaf green, the italic of its own site, and photographs that move with the clock. */
+/* Oconuco: a day at the farm. Leaf green, the italic of its own site, and a day that moves with the hand of the reader. */
 .oconuco { --display: 'Cormorant Garamond Variable', 'Hoefler Text', Georgia, serif; --night: #10211a; --paper: #f6f7ec; }
 .oconuco .case-copy { grid-column: 1 / 9; grid-row: 1; }
 .oconuco .case-slot { grid-column: 8 / 13; grid-row: 1; min-height: 34rem; }
@@ -6,27 +6,54 @@
 .oconuco h3 { font-size: clamp(2.2rem, 4.4vw, 4.4rem); font-weight: 520; font-style: italic; line-height: 1; letter-spacing: -.025em; }
 .oconuco .case-text { max-width: 36rem; }
 
-.stay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); grid-template-rows: minmax(0, 1fr) auto; min-height: min(46rem, 88vh); margin-inline: calc(var(--gutter) * -1); background: var(--night); color: #eef3e4; }
-.stay :focus-visible { outline-color: #eef3e4; }
-.stay-view { position: relative; grid-area: 1 / 2 / 3 / 3; min-height: 24rem; overflow: hidden; }
-.stay-view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.4s var(--out); }
-.stay-view img[data-shown='true'] { opacity: 1; }
-.stay-view::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgb(8 18 13 / .82)); }
-.stay-view figcaption { position: absolute; z-index: 1; left: clamp(1.4rem, 2.6vw, 2.6rem); bottom: 1.6rem; font: italic 500 clamp(1.2rem, 1.8vw, 1.7rem)/1.2 var(--display); }
-.stay-view b { display: block; font-weight: 440; font-size: clamp(4rem, 9vw, 9.5rem); line-height: .85; letter-spacing: -.04em; font-variant-numeric: lining-nums; }
-.stay-talk { display: flex; flex-direction: column; min-height: 0; padding: clamp(1.4rem, 2.6vw, 2.6rem); padding-left: var(--gutter); }
-.stay-talk ol { flex: 1 1 15rem; min-height: 15rem; overflow-y: auto; scrollbar-color: #5d7a62 transparent; }
-.stay-talk li + li { margin-top: 1.2rem; }
-.stay-talk li > p:first-child { font: 500 clamp(1.4rem, 1.7vw, 1.7rem)/1.2 var(--display); }
-.stay-said { display: flex; align-items: baseline; gap: 0 .9rem; color: #a9dc7e; font-weight: 640; }
-.stay-said button { min-height: 2rem; padding: 0; border: 0; background: none; color: #c6d3bd; font-weight: 500; font-size: .95rem; text-decoration: underline; text-underline-offset: .22em; cursor: pointer; } .stay-said button:hover { color: #fff; }
-.stay-answers { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; padding-top: 1.4rem; min-height: 8.6rem; align-content: flex-start; }
-.oconuco .stay .button { background: #7cc243; color: #0d1c12; } .oconuco .stay .button:hover { background: #fff; color: #0d1c12; }
-.stay-count { display: flex; align-items: center; } .stay-count output { min-width: 8.5rem; text-align: center; font-weight: 640; font-variant-numeric: tabular-nums; }
-.stay-count button { width: 3rem; height: 3rem; border: 0; border-radius: 50%; background: #294534; font-size: 1.4rem; line-height: 1; cursor: pointer; } .stay-count button:hover:not(:disabled) { background: #3a5f48; } .stay-count button:disabled { opacity: .45; cursor: not-allowed; }
-.stay-bill { background: var(--paper); color: var(--ink); padding: 1.3rem clamp(1.4rem, 2.6vw, 2.6rem) 1.4rem var(--gutter); font-variant-numeric: tabular-nums lining-nums; }
-.stay-bill div { display: flex; justify-content: space-between; gap: 1rem; min-height: 1.8rem; }
-.stay-bill [data-total] { align-items: baseline; margin-top: .5rem; font: 600 1.8rem/1.25 var(--display); text-align: right; font-variant-numeric: lining-nums; } .stay-bill [data-total] dt { text-align: left; }
+/* The day of its home page: photographs that move, and a clock. */
+.day { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: end; align-items: end; gap: 0 2rem; min-height: min(50rem, 92vh); margin-inline: calc(var(--gutter) * -1); padding: 2rem var(--gutter); background: var(--night); color: #fff; overflow: hidden; isolation: isolate; }
+.day > :is(img, canvas) { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.day > img { opacity: 0; transition: opacity 1.2s var(--out); } .day > img[data-shown='true'] { opacity: 1; }
+.day > canvas { opacity: 0; transition: opacity .7s; } .day[data-alive] > canvas { opacity: 1; }
+.day::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to top, rgb(5 14 9 / .9), rgb(5 14 9 / .5) 26%, transparent 60%); }
+.day-title { font: 520 clamp(2.6rem, 6.4vw, 7rem)/.96 var(--display); letter-spacing: -.025em; max-width: 9em; min-height: 1.92em; display: flex; align-items: end; text-wrap: balance; }
+.day-clock { font: 480 clamp(3.4rem, 8.4vw, 9rem)/.8 var(--display); letter-spacing: -.04em; font-variant-numeric: lining-nums tabular-nums; }
+.day-desk { grid-column: 1 / -1; display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: start; gap: 1rem; margin-top: 2.2rem; }
+.oconuco :is(.day, .tula) .button { background: #fb9237; color: #1b1206; } .oconuco :is(.day, .tula) .button:hover:not(:disabled) { background: #fff; color: #0d1c12; }
+.oconuco .day .day-sound { background: rgb(5 14 9 / .72); color: #fff; min-width: 13.5rem; } .day-desk .button:first-child { min-width: 8.6rem; }
+.day-hour { display: block; margin-left: 1rem; padding-right: clamp(0rem, 9vw - .5rem, 9rem); } .day-hour input { width: 100%; height: 3rem; margin: 0; accent-color: #fb9237; cursor: pointer; }
+.day-hour > span:last-child { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; } .day-hour i { font-style: normal; opacity: .82; } .day-hour i[data-on] { opacity: 1; font-weight: 700; }
+.oconuco :is(.day, .tula) :focus-visible { outline-color: #fff; }
 
-@media (max-width: 980px) { .stay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; } .stay-view { grid-area: auto; min-height: 0; aspect-ratio: 3 / 2; } .stay-talk { padding-inline: var(--gutter); } .stay-bill { padding-inline: var(--gutter); } }
-@media (max-width: 760px) { .stay-talk ol { min-height: 9rem; flex-basis: auto; } .oconuco .case-slot { min-height: 0; } .oconuco h2 { font-size: clamp(2.9rem, 14vw, 4.4rem); } }
+/* Tula fills the screen, with the light that the farm has at that moment behind her. */
+.tula { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); margin-inline: calc(var(--gutter) * -1); background: #08120c; color: #f4f1e6; }
+.tula-farm { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: clamp(1.6rem, 3vw, 3rem) clamp(1.4rem, 3vw, 3rem) clamp(1.6rem, 3vw, 3rem) var(--gutter); isolation: isolate; }
+.tula-farm > img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tula-farm::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to right, transparent 45%, #08120c), linear-gradient(rgb(8 18 12 / .78), transparent 34%); }
+.tula-name { font: 520 clamp(2.8rem, 5vw, 5rem)/1 var(--display); letter-spacing: -.02em; } .tula-name span { display: block; margin-top: .6rem; font: 560 1.05rem/1.4 'Montserrat Variable', sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.tula-bill { width: min(100%, 25rem); padding: 1.2rem 1.5rem 1.3rem; border-radius: 1.2rem; background: var(--paper); color: #142c19; font-variant-numeric: tabular-nums lining-nums; }
+.tula-bill div { display: flex; justify-content: space-between; gap: 1rem; min-height: 2rem; } .tula-bill dd { margin: 0; white-space: nowrap; } .tula-bill small { display: block; min-height: 1.6em; font-size: .92rem; }
+.tula-bill [data-total] { align-items: baseline; margin-top: .4rem; font: 600 1.8rem/1.25 var(--display); font-variant-numeric: lining-nums tabular-nums; }
+.tula-talk { display: flex; flex-direction: column; gap: 1.2rem; min-width: 0; padding: clamp(1.6rem, 3vw, 3rem) var(--gutter) clamp(1.6rem, 3vw, 3rem) clamp(1.4rem, 2vw, 2rem); }
+.tula-log { flex: 1 0 14rem; height: 14rem; display: flex; flex-direction: column; overflow-y: auto; padding-right: .6rem; scrollbar-color: #5d7a62 transparent; } .tula-log ol { flex: 1 0 auto; display: flex; flex-direction: column; gap: .9rem; }
+.tula-talk li { max-width: 34rem; } .tula-talk li:first-child { margin-top: auto; } .tula-talk li b { display: block; font: 520 clamp(1.7rem, 2.5vw, 2.5rem)/1.2 var(--display); }
+.tula-talk li[data-you] { align-self: flex-end; padding: .55rem 1.2rem; border-radius: 1.4rem; background: #f4f1e6; color: #142c19; }
+.tula-pick { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.2rem 2rem; padding: 1.2rem 1.4rem 1.4rem; border-radius: 1.4rem; background: #12211a; }
+.tula-month { font: 540 1.6rem/1.2 var(--display); margin-bottom: .4rem; }
+.tula-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-variant-numeric: tabular-nums; } .tula-days > span { font-size: .92rem; color: #cbd6c6; }
+.tula-days button { position: relative; height: 2.7rem; padding: 0; border: 0; border-radius: .7rem; background: none; cursor: pointer; } .tula-days button:hover:not(:disabled) { background: #29402f; }
+/* How full the night already is. */
+.tula-days button::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: .28rem; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #8fd05a var(--taken), #31473a 0); }
+.tula-days button:disabled { opacity: .5; cursor: not-allowed; } .tula-days button[data-full] { text-decoration: line-through; } .tula-days button[data-inside] { background: #5d3a1c; border-radius: 0; opacity: 1; }
+.tula-days button[aria-pressed='true'] { background: #fb9237; color: #1b1206; font-weight: 700; opacity: 1; }
+.tula-who { display: flex; flex-direction: column; gap: .7rem; } .tula-who > div { display: flex; align-items: center; } .tula-who > div > span { flex: 1; } .tula-who output { min-width: 2.4rem; text-align: center; font-weight: 680; font-variant-numeric: tabular-nums; }
+.tula-who > div button { width: 2.75rem; height: 2.75rem; padding: 0; border: 1.5px solid #8ea596; border-radius: 50%; background: none; font-size: 1.3rem; line-height: 1; cursor: pointer; } .tula-who > div button:hover:not(:disabled) { background: #29402f; } .tula-who > div button:disabled { opacity: .4; cursor: not-allowed; }
+.tula-who .button { margin-top: auto; } .oconuco .tula .button:disabled { background: #2c3d33; color: #c5d0c4; }
+.tula-quick { display: flex; flex-wrap: wrap; align-content: flex-start; gap: .6rem; min-height: 9.45rem; } .tula-quick button { min-height: 2.75rem; padding: .35rem 1.15rem; border: 1.5px solid #8ea596; border-radius: 1.4rem; background: none; text-align: left; cursor: pointer; } .tula-quick button:hover { background: #f4f1e6; color: #142c19; }
+.tula form { display: flex; gap: .7rem; } .tula form input { flex: 1; min-width: 0; min-height: 3.2rem; padding: .4rem 1.3rem; border: 1.5px solid #fb9237; border-radius: 1.6rem; background: #0d1a13; caret-color: #fb9237; } .tula form input::placeholder { color: #c5d0c4; opacity: 1; }
+
+@media (max-width: 980px) {
+  .tula { grid-template-columns: minmax(0, 1fr); } .tula-farm { min-height: 27rem; padding-inline: var(--gutter); } .tula-farm::after { background: linear-gradient(rgb(8 18 12 / .78), transparent 45%); } .tula-talk { padding-inline: var(--gutter); }
+}
+@media (max-width: 760px) {
+  .day { grid-template-columns: minmax(0, 1fr); min-height: 40rem; } .day-title { min-height: 2.88em; } .day-clock { order: -1; margin-bottom: 1rem; }
+  .day-desk { grid-template-columns: 1fr 1fr; gap: 1rem; } .day-hour { grid-column: 1 / -1; order: -1; margin: 0; padding: 0; } .oconuco .day .button { min-width: 0; padding-inline: .8rem; }
+  .tula-pick { grid-template-columns: minmax(0, 1fr); padding: 1rem; } .tula-quick { min-height: 12rem; } .oconuco .case-slot { min-height: 0; } .oconuco h2 { font-size: clamp(2.9rem, 14vw, 4.4rem); }
+}
+@media (prefers-reduced-motion: reduce) { .day > img { transition: none; } }

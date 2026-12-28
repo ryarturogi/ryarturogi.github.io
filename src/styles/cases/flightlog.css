@@ -38,13 +38,13 @@ button.airfield { cursor: pointer; }
 .flight .button[aria-disabled='true'] { background: var(--well) !important; color: var(--text) !important; cursor: default; }
 
 /* The glass: one surface split into panes. Green, amber and red only say how a reading is, and blue only what a flight will change. */
-.flight, .tv { --page: #e6ebf2; --card: #fbfcfe; --line: #d0d8e4; --text: #0f1e36; --mute: #44536b; --well: #e3e9f1; --ok: #0b7a3b; --warn: #805000; --warn-fill: #e5a400; --bad: #c4120b; --proj: #00618c; --chosen: #0f1e36; --on-chosen: #fbfcfe; color: var(--text); }
-.flight[data-night], .tv[data-night] { --page: #050a13; --card: #0a1424; --line: #22344f; --text: #f0f4fa; --mute: #b3c0d3; --well: #1a2b48; --ok: #35d873; --warn: #ffd21f; --warn-fill: #ffd21f; --bad: #ff6a5f; --proj: #4fdcf5; --chosen: #eef3fa; --on-chosen: #0a1424; }
+.flight, .routes, .tv { --page: #e6ebf2; --card: #fbfcfe; --line: #d0d8e4; --text: #0f1e36; --mute: #44536b; --well: #e3e9f1; --ok: #0b7a3b; --warn: #805000; --warn-fill: #e5a400; --bad: #c4120b; --proj: #00618c; --chosen: #0f1e36; --on-chosen: #fbfcfe; color: var(--text); }
+.flight[data-night], .routes[data-night], .tv[data-night] { --page: #050a13; --card: #0a1424; --line: #22344f; --text: #f0f4fa; --mute: #b3c0d3; --well: #1a2b48; --ok: #35d873; --warn: #ffd21f; --warn-fill: #ffd21f; --bad: #ff6a5f; --proj: #4fdcf5; --chosen: #eef3fa; --on-chosen: #0a1424; }
 .flight[data-night] { --paper: #081120; --course: #ff7ad6; --grid: #22344f; --mark: #8fb4d6; --plan: #7d3a6b; }
 .flight :is([data-tone='ok']), .tv :is([data-tone='ok']) { --tone: var(--ok); --fill: var(--ok); }
 .flight :is([data-tone='warn']), .tv :is([data-tone='warn']) { --tone: var(--warn); --fill: var(--warn-fill); }
 .flight :is([data-tone='bad']), .tv :is([data-tone='bad']) { --tone: var(--bad); --fill: var(--bad); }
-.flight .segments { background: var(--well); } .flight .segments label:hover span { background: var(--line); } .flight .segments input:checked + span { background: var(--chosen); color: var(--on-chosen); } .flight .segments input:focus-visible + span, .flight :focus-visible { outline-color: var(--text); }
+:is(.flight, .routes) .segments { background: var(--well); } :is(.flight, .routes) .segments label:hover span { background: var(--line); } :is(.flight, .routes) .segments input:checked + span { background: var(--chosen); color: var(--on-chosen); } :is(.flight, .routes) .segments input:focus-visible + span, :is(.flight, .routes) :focus-visible { outline-color: var(--text); }
 .flight-deck { grid-column: 1 / 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 var(--gutter); border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: 0 18px 34px -26px rgb(5 10 19 / .7); }
 .flight-deck section { padding: 1.4rem clamp(1.2rem, 2vw, 2rem) 1.5rem; } .flight-deck section + section { border-left: 1px solid var(--line); }
 .flight-deck h4 span { font-weight: 400; color: var(--mute); }
@@ -71,6 +71,28 @@ button.airfield { cursor: pointer; }
 .flight-book li button { min-height: 2.75rem; padding: .3rem .95rem; border: 1.5px solid currentColor; border-radius: 10px; background: none; color: inherit; font-weight: 600; cursor: pointer; } .flight-book li button:hover:not(:disabled) { background: var(--chosen); color: var(--on-chosen); } .flight-book li button:disabled { opacity: .5; cursor: default; }
 .flight-book .flight-why { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .flight-why > span { margin-right: .4rem; }
 
+/* Every route in the logbook, on one map with three looks. Magenta is the color of the active route in GPS navigators. */
+.routes { --sea: #c6d7ea; --land: #f7f9fc; --abroad: #e4eaf2; --shore: #56739c; --lines: rgb(15 30 54 / .16); --track: #a8157f; --halo: #fff; --tag: rgb(255 255 255 / .86); --tag-ink: #0f1e36; display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(19rem, 1fr); background: var(--card); margin-inline: calc(var(--gutter) * -1); }
+.routes[data-night] { --sea: #050d1b; --land: #1b2f54; --abroad: #101d36; --shore: #7fa3d8; --lines: rgb(190 214 255 / .16); --track: #ff7bdc; --halo: #050d1b; --tag: rgb(5 13 27 / .82); --tag-ink: #f0f4fa; }
+.routes[data-view='satellite'] { --sea: #0a1f45; --lines: rgb(255 255 255 / .22); --track: #ff8fe3; --halo: #071226; --tag: rgb(7 18 38 / .8); --tag-ink: #fff; }
+.routes[data-view='chart'] { --sea: #f3f7f8; --lines: #a9c4d2; --shore: #7ba4ba; --track: #c0288f; --halo: #f3f7f8; } .routes[data-view='chart'][data-night] { --sea: #07111f; --lines: #1f3a55; --shore: #6592af; --track: #ff8fe3; --halo: #07111f; }
+.routes-map { grid-area: 1 / 1; position: relative; aspect-ratio: 815 / 540; align-self: start; overflow: hidden; background: var(--sea); }
+.routes-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .routes-map > img { position: absolute; max-width: none; } .routes-relief { opacity: .4; } .routes[data-night] .routes-relief { opacity: .6; }
+.routes-map svg path, .routes-map circle { vector-effect: non-scaling-stroke; fill: none; } .routes-map svg .routes-land { fill: var(--land); stroke: var(--shore); stroke-width: 1.5; } .routes-map svg .routes-abroad { fill: var(--abroad); stroke: var(--shore); } .routes-border { stroke: var(--shore); stroke-dasharray: 7 5; }
+.routes-grid { stroke: var(--lines); } .routes-rose { stroke: var(--shore); stroke-width: 1.25; }
+.routes-leg { cursor: pointer; stroke-linecap: round; } .routes-leg path:nth-child(1) { stroke: var(--halo); stroke-width: calc(var(--w) * .11rem + .18rem); } .routes-leg path:nth-child(2) { stroke: var(--track); stroke-width: calc(var(--w) * .11rem); } .routes-leg path:nth-child(3) { stroke: transparent; stroke-width: 1.6rem; }
+.routes-leg:not([data-on]) path:nth-child(-n + 2) { opacity: .5; } .routes[data-view='chart'] .routes-leg:not([data-on]) path:nth-child(2) { stroke: var(--shore); stroke-width: 1.75px; stroke-dasharray: 9 7; opacity: 1; }
+.routes-map svg .routes-plane path { transform: scale(2.1); fill: var(--tag-ink); stroke: var(--halo); stroke-width: 1.5px; paint-order: stroke; filter: drop-shadow(1px 2px 1.5px rgb(5 13 27 / .5)); } .routes-plane { pointer-events: none; }
+.routes-field { position: absolute; width: 0; height: 0; pointer-events: none; } .routes-field i { position: absolute; width: .95rem; height: .95rem; margin: -.475rem; border: .16rem solid var(--halo); border-radius: 50%; background: var(--tag-ink); } .routes-field[data-flown] i { background: var(--track); box-shadow: 0 0 0 .1rem var(--track); }
+.routes-field > span { position: absolute; top: 0; translate: 0 -50%; padding: .12rem .45rem; border-radius: 4px; background: var(--tag); color: var(--tag-ink); white-space: nowrap; font-size: .9rem; line-height: 1.25; font-weight: 600; } .routes-field b { display: block; font: 400 .88rem/1.2 var(--digits); }
+.routes-field[data-side='right'] > span { left: 1rem; } .routes-field[data-side='left'] > span { right: 1rem; text-align: right; } .routes-field[data-side='under'] > span { top: .9rem; right: -1.4rem; translate: none; text-align: right; }
+.routes > .choice { grid-area: 1 / 1; place-self: end start; z-index: 1; margin: 0 0 1.4rem var(--gutter); } .routes .segments { box-shadow: 0 10px 24px -14px rgb(5 10 19 / .9); color: var(--text); }
+.routes-side { display: flex; flex-direction: column; gap: 1rem; padding: clamp(1.4rem, 2.2vw, 2.2rem) var(--gutter) clamp(1.4rem, 2.2vw, 2.2rem) clamp(1.4rem, 2.2vw, 2.2rem); } .routes h4 { font: 700 1.15rem/1.3 var(--display); }
+.routes-side li + li { border-top: 1px solid var(--line); } .routes-side li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem 1rem; width: 100%; padding: .6rem .8rem; border: 0; border-radius: 10px; background: none; color: inherit; text-align: left; cursor: pointer; } .routes-side li button:hover { background: var(--well); } .routes-side li button[aria-pressed='true'] { background: var(--chosen); color: var(--on-chosen); } .routes-side li span { grid-column: 1 / -1; font: 400 .92rem/1.4 var(--display); }
+.routes-lost { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: .4rem 2.4rem; padding: 1.4rem var(--gutter); background: var(--well); } .routes-lost > div { grid-area: 1 / 2 / 3 / 3; display: flex; flex-wrap: wrap; align-content: center; gap: .5rem; } .routes-lost > p:first-child { min-height: 3.2em; font-weight: 600; }
+.routes-lost button { min-height: 2.75rem; padding: .3rem .95rem; border: 1.5px solid currentColor; border-radius: 10px; background: none; color: inherit; font-weight: 600; cursor: pointer; } .routes-lost button:hover { background: var(--chosen); color: var(--on-chosen); }
+.routes-credit { grid-column: 1 / -1; padding: .8rem var(--gutter); border-top: 1px solid var(--line); font-size: .92rem; }
+
 /* The school's television. Everything on it grows with the screen, as it does on the real one. */
 .wall { margin-top: 1rem; } .wall-ask { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 2rem; margin-bottom: 1.5rem; } .wall-ask p { max-width: 34rem; min-height: 3.2em; }
 .wall .segments { background: #a9c9da; } .wall .segments label:hover span { background: #97bbce; } .wall .segments input:checked + span { background: var(--ink); color: #fff; }
@@ -86,7 +108,7 @@ button.airfield { cursor: pointer; }
 .tv em { font-style: normal; background: color-mix(in srgb, var(--proj) 16%, transparent); box-shadow: 0 0 0 .2em color-mix(in srgb, var(--proj) 16%, transparent); border-radius: 2px; } .tv-rows li > span > em { display: block; width: fit-content; margin-top: .4em; } .tv-alerts li > span > em { margin: 0; }
 
 @media (max-width: 980px) {
-  .flight, .flight-deck, .flight-book { grid-template-columns: minmax(0, 1fr); } .flight-deck, .flight-book, .flight-book ol { grid-column: auto; } .flight-deck section + section { border-left: 0; border-top: 1px solid var(--line); }
+  .routes, .flight, .flight-deck, .flight-book { grid-template-columns: minmax(0, 1fr); } .routes-side { padding-inline: var(--gutter); } .routes-lost { grid-template-columns: minmax(0, 1fr); } .routes-lost > div { grid-area: auto; } .routes > .choice { grid-area: auto; place-self: start; margin: 1.2rem 0 0 var(--gutter); } .routes .segments { box-shadow: none; } .flight-deck, .flight-book, .flight-book ol { grid-column: auto; } .flight-deck section + section { border-left: 0; border-top: 1px solid var(--line); }
   .flight-plan { margin-top: -1.4rem; padding-inline: var(--gutter); } .flight-route, .flight-says { min-height: 0; } .flight-says { min-height: 5rem; }
 }
 @media (max-width: 760px) {
@@ -96,7 +118,8 @@ button.airfield { cursor: pointer; }
   .flight-chart .leg { font-size: 32px; } .flight-chart .grid-name { font-size: 26px; }
   .airfield { width: 2.25rem; height: 2.25rem; margin: -1.125rem 0 0 -1.125rem; } .airfield > span { font-size: .76rem; } .airfield b { display: none; }
   .airfield[data-side='right'] > span { left: 1.8rem; } .airfield[data-side='left'] > span { right: 1.8rem; }
-  .flight-chart svg .plane { transform: scale(4); }
+  .flight-chart svg .plane { transform: scale(4); } .routes-map svg .routes-plane path { transform: scale(3.6); }
+  .routes-field > span { font-size: .76rem; } .routes-field b { display: none; }
   .flight-book li { grid-template-columns: 1.6rem minmax(0, 1fr); } .flight-book li > :is(button, strong, .flight-why) { grid-column: 2; justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { .counter-digit > span, .deck-bar :is(i, u), .gauge path { transition: none !important; } }
