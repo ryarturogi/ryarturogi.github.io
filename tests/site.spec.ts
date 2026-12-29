@@ -606,6 +606,68 @@ test('tula: one sentence books, and a night only takes the people who fit', asyn
   await expect(total).toHaveText('RD$1,770');
 });
 
+test('carta: marked dishes are spread over the days, and a special needs a table', async ({ page }) => {
+  await page.goto('/');
+  const carta = await demo(page, 'oconuco', '.carta');
+  await expect(carta.getByRole('button', { name: 'Lunch', exact: true })).toBeHidden();
+  await carta.getByRole('button', { name: 'Untie it and open' }).click();
+  await expect(carta.locator('.carta-cover')).toHaveCount(0);
+  await expect(carta.getByRole('heading', { name: 'Breakfast' })).toBeFocused();
+  await carta.getByRole('checkbox', { name: 'Mangú with eggs' }).check();
+  await carta.getByRole('button', { name: 'Turn to: Lunch' }).click();
+  await carta.getByRole('checkbox', { name: 'Seven-meat sancocho' }).check();
+  for (const dish of ['Small corn cakes', 'Pork loin with plantain', 'Pig from the clay oven']) await carta.getByRole('checkbox', { name: dish }).check();
+  // One special for each visit: the second takes the place of the first.
+  await expect(carta.getByRole('checkbox', { name: 'Seven-meat sancocho' })).not.toBeChecked();
+  await expect(carta.locator('[data-leaving]')).toHaveCount(0);
+  const axe = async () => {
+    const { violations } = await new AxeBuilder({ page }).include('.carta').analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+  };
+  await axe();
+
+  await carta.getByRole('navigation').getByRole('button', { name: 'Your menu' }).click();
+  const days = carta.locator('.carta-plan > ol > li');
+  await expect(days).toHaveCount(3);
+  await expect(days.nth(0)).toContainText('Small corn cakes + Pork loin with plantain');
+  await expect(days.nth(1)).toContainText('Pig from the clay oven');
+  await expect(days.nth(2)).toContainText('Pork loin with plantain');
+  // Four adults: two breakfasts (3,840), two mains (6,240), one starter (1,280) and one pig for the table (3,200).
+  await expect(carta.locator('.carta-total output')).toHaveText('RD$14,560');
+  await carta.getByRole('button', { name: 'Adults: One less' }).click();
+  await expect(carta.locator('.carta-plan [role="status"]')).toContainText('Pig from the clay oven: needs 4 adults or more');
+  await expect(carta.locator('.carta-total output')).toHaveText('RD$10,860');
+  await expect(carta.locator('[data-leaving]')).toHaveCount(0);
+  await axe();
+});
+
+test('build: a shape only takes its own walls, and the design goes to the real site', async ({ page }) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind.startsWith('webgl') ? null : get.call(this, kind as '2d', ...(rest as [])); } as typeof get;
+  });
+  await page.goto('/');
+  const build = await demo(page, 'oconuco', '.build');
+  const wall = (name: string) => build.getByRole('radio', { name, exact: true });
+  const link = build.getByRole('link', { name: 'Open this house in Oconuco' });
+  await expect(build.getByRole('img', { name: 'Dome, walls: Superadobe, in Rancho Arriba' })).toBeVisible();
+  await expect(wall('Wood')).toBeDisabled();
+  await wall('Cabin').check();
+  await wall('Wood').check();
+  await wall('Samaná').check();
+  await build.getByRole('slider', { name: 'Size' }).fill('60');
+  await expect(build.getByRole('img', { name: 'Cabin, walls: Wood, in Samaná' })).toBeVisible();
+  await expect(link).toHaveAttribute('href', 'https://oconuco.vercel.app/en/bioconstruction?obra=cabin-madera-60-2-thatch#solicitud');
+  // A dome cannot be raised with planks, so it goes back to the sacks of earth.
+  await wall('Dome').check();
+  await expect(wall('Superadobe')).toBeChecked();
+  // Without a graphics card there is nothing to raise or to turn, only the finished house.
+  await expect(build).not.toHaveAttribute('data-alive');
+  await expect(build.getByRole('button', { name: 'Raise it' })).toBeHidden();
+  const { violations } = await new AxeBuilder({ page }).include('.build').analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+});
+
 test('hour: the mood picks the songs, and the service what can be done with them', async ({ page }) => {
   await page.goto('/');
   const hour = await demo(page, 'moodoo', '.hour');

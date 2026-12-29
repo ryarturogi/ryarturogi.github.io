@@ -56,7 +56,7 @@ What I built alone: four projects of my own and one for a client. They make the 
 <table>
   <tr>
     <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#flightlog"><img src="docs/images/flightlog.webp" alt="Flight Log case study, pale blue like a flight chart, with a compass around the magenta glass" /></a><br /><b>Flight Log, a chart and a glass cockpit.</b> Choose where to fly and log it. One entry moves the student's hours, two sums of money and the engine. Then see its route on a map, and the flight on the school's screen, which never names a student.</td>
-    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#oconuco"><img src="docs/images/oconuco.webp" alt="Oconuco case study, leaf green with large italic letters and an arch of green glass" /></a><br /><b>Oconuco, a day at the farm.</b> Move the hour from first light to the stars, in photographs that come alive. Then book a stay with Tula in one sentence.</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#oconuco"><img src="docs/images/oconuco.webp" alt="Oconuco case study, leaf green with large italic letters and an arch of green glass" /></a><br /><b>Oconuco, a day at the farm.</b> Move the hour from first light to the stars, in photographs that come alive. Untie the paper menu and mark dishes with a pencil, book a stay with Tula in one sentence, and raise a house of earth in 3D.</td>
   </tr>
   <tr>
     <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#moodoo"><img src="docs/images/moodoo.webp" alt="Moodoo case study, a dark room with one pink lamp behind the glass" /></a><br /><b>Moodoo, a room with one lamp.</b> Pick a mood and hear the next hour. Then change the music service, and see what each one allows.</td>
@@ -84,6 +84,8 @@ The ten editions of the Front-End Engineer Thoughts newsletter, each on its own 
 **The cabin is six photographs of light.** [`film.ts`](src/cases/film.ts) loads one picture of the StockPulse cabin for each group of lamps, made in Blender with every other lamp off. Light adds up, so the graphics card can add those pictures with any power and get a true room. The price chart is drawn on the main screen, along the curve of its glass.
 
 **The day at the farm has no video.** [`farm.ts`](src/cases/farm.ts) moves five photographs on the graphics card, each one with a mask that says how far things are, what flows and what gives light. The river, the wind and the crickets are made in the browser. Without WebGL, or with less motion, the photographs stay still.
+
+**The house of earth is laid piece by piece.** [`wall.ts`](src/cases/obra/wall.ts) says where each sack, brick or plank goes, and the graphics card draws them all together, up to the point that the slider asks for. A change of size only stretches the house until the hand rests, and then it is built again. Without WebGL the case shows a still of each house.
 
 **The card is HTML and an object at once.** The 3D camera is set so that one world unit is one CSS pixel. The glass block in WebGL and the HTML on its face share a single matrix, so the text stays real while it turns.
 
@@ -125,6 +127,9 @@ GitHub's runners have no GPU, so CI tests the plain layout. Run `npm test` on yo
 | [`src/assets/covers/`](src/assets/covers) | The newsletter covers |
 | [`src/assets/cabin/`](src/assets/cabin) | The photographs of light of the StockPulse cabin, in four eras |
 | [`src/assets/oconuco/`](src/assets/oconuco) | Five photographs of the farm, and a mask for each one: red is depth, green is what flows, blue is light |
+| [`src/assets/oconuco/carta/`](src/assets/oconuco/carta) | Paper, raffia, ivy and ink drawings of the menu, from the Oconuco project |
+| [`src/assets/oconuco/obra/`](src/assets/oconuco/obra) | Materials and mountains of the 3D houses, and a still of each house for devices without WebGL |
+| [`src/cases/obra/`](src/cases/obra) | The 3D houses of earth, brought from the Oconuco project: `wall.ts` places every piece, `house.ts` raises them, `land.ts` and `places.ts` make the landscape |
 | [`src/assets/map/`](src/assets/map) | The map of routes: satellite image from NASA, USGS and Landsat, terrain from NASA, METI and ASTER, coastline from Natural Earth |
 | [`src/content/writing/`](src/content/writing) | The text of each edition. A new one needs this file, a cover with the same name, and an entry in `profile.ts` |
 | [`src/cases/`](src/cases) | The thirteen case studies and their demos |
