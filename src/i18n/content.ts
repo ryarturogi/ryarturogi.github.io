@@ -540,13 +540,13 @@ export const cases: Case[] = [
       es: 'Oconuco es una finca de ecoturismo en las montañas de San José de Ocoa, en República Dominicana.',
     },
     body: {
-      en: 'I built its platform for people close to me: the site in two languages, the booking engine, the store, the blog, the community forum and the dashboard that runs them. Its home page is a day at the farm that plays as you scroll. Tula, its AI assistant, listens or reads, and can take a whole booking inside the chat.',
-      es: 'Construí su plataforma para gente cercana: el sitio en dos idiomas, el motor de reservas, la tienda, el blog, el foro de la comunidad y el panel que lo administra todo. Su página de inicio es un día en la finca que avanza cuando bajas. Tula, su asistente de IA, escucha o lee, y puede tomar una reserva completa dentro del chat.',
+      en: 'I built its platform for people close to me: the site in two languages, the booking engine, the store, the blog, the community forum and the dashboard that runs them. Its home page is a day at the farm that plays as you scroll. Its menu is a paper card that you mark with a pencil. Tula, its AI assistant, listens or reads, and can take a whole booking inside the chat. And if you want a house of earth, you shape it in 3D and send it with your request.',
+      es: 'Construí su plataforma para gente cercana: el sitio en dos idiomas, el motor de reservas, la tienda, el blog, el foro de la comunidad y el panel que lo administra todo. Su página de inicio es un día en la finca que avanza cuando bajas. Su menú es una carta de papel que marcas con lápiz. Tula, su asistente de IA, escucha o lee, y puede tomar una reserva completa dentro del chat. Y si quieres una casa de tierra, la armas en 3D y la envías con tu solicitud.',
     },
-    tools: 'Next.js, TypeScript, PostgreSQL, Prisma, Gemini, Tailwind CSS, Vitest, Playwright',
+    tools: 'Next.js, TypeScript, Three.js, PostgreSQL, Prisma, Gemini, Tailwind CSS, Vitest, Playwright',
     own: {
-      en: 'Recreated for this site with invented prices and bookings, half of the day and a shorter conversation. The photos, the name and the logo belong to Oconuco.',
-      es: 'Recreado para este sitio con precios y reservas inventados, la mitad del día y una conversación más corta. Las fotos, el nombre y el logo son de Oconuco.',
+      en: 'Recreated for this site with invented dishes, prices and bookings, half of the day, a shorter conversation and fewer choices for the house. The photos, the name and the logo belong to Oconuco.',
+      es: 'Recreado para este sitio con platos, precios y reservas inventados, la mitad del día, una conversación más corta y menos opciones para la casa. Las fotos, el nombre y el logo son de Oconuco.',
     },
     chapters: [
       {
@@ -557,10 +557,24 @@ export const cases: Case[] = [
         },
       },
       {
+        title: { en: 'A menu on paper, tied with raffia', es: 'Una carta de papel, atada con rafia' },
+        text: {
+          en: 'Untie it and mark dishes with the pencil. Then say how many nights and how many adults: the code spreads the dishes over the days. The mains take turns, a starter is served once, and the pig in the clay oven waits for a table of four.',
+          es: 'Desátala y marca los platos con el lápiz. Después di cuántas noches y cuántos adultos son: el código reparte los platos por día. Los platos fuertes se turnan, la entrada se sirve una vez y el lechón al horno de barro espera una mesa de cuatro.',
+        },
+      },
+      {
         title: { en: 'Book it in one sentence', es: 'Resérvalo en una frase' },
         text: {
           en: 'Tell Tula the days and the people in your own words. Fixed rules read the sentence and set the price, never the AI. A night has room for 30 people, so the calendar closes days as your group grows, and a retreat takes the whole farm.',
           es: 'Dile a Tula los días y las personas con tus palabras. Reglas fijas leen la frase y ponen el precio, nunca la IA. En una noche caben 30 personas, así que el calendario cierra días cuando tu grupo crece, y un retiro ocupa toda la finca.',
+        },
+      },
+      {
+        title: { en: 'A house that rises from the earth', es: 'Una casa que sale de la tierra' },
+        text: {
+          en: 'The farm also builds with earth. Choose a shape, the walls and a landscape, and raise the house from its first stones to its first night. It is not a video: your browser lays every piece. The last button opens your design on the real site, ready to be requested.',
+          es: 'La finca también construye con tierra. Elige la forma, las paredes y el paisaje, y levanta la casa desde las primeras piedras hasta su primera noche. No es un video: tu navegador pone cada pieza. El último botón abre tu diseño en el sitio real, listo para pedirlo.',
         },
       },
     ],
