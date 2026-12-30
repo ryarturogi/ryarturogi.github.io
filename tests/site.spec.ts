@@ -797,6 +797,10 @@ test('corner RG: it fills as cases go by, and says where the reader is', async (
   await expect(dock.locator('[data-collected]')).toHaveCount(4);
   await expect(dock.locator('[data-here]')).toHaveAttribute('data-piece', 'stem');
   await expect(dock).toBeInViewport({ ratio: 1 });
+  // It stands on the paper of the case being read, and on green everywhere else.
+  await expect(dock).toHaveAttribute('data-on', 'alayacare');
+  await page.locator('#career').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }));
+  await expect(dock).toHaveAttribute('data-on', 'contact');
 });
 
 test('menu: a name leads to its case, and the page is free again', async ({ page }) => {
@@ -865,6 +869,7 @@ test('menu: it works from the keyboard, and Escape gives the page back', async (
   await page.keyboard.press('Enter');
   await links.filter({ hasText: 'AlayaCare' }).focus();
   await expect(menu(page).locator('.map-cases [data-active]')).toHaveAttribute('href', '#alayacare');
+  await expect(menu(page)).toHaveAttribute('data-on', 'alayacare');
   await page.keyboard.press('Enter');
   await expect(menu(page)).toBeHidden();
   await expect(headingOf(page, 'alayacare')).toBeInViewport({ ratio: 1 });
@@ -883,6 +888,26 @@ for (const [name, scene] of [['with less motion', true], ['without WebGL', false
     const axe = new AxeBuilder({ page }).include('.map');
     if (await page.locator('html.gl').count()) axe.disableRules('color-contrast');
     expect((await axe.analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+    if (!scene) {
+      // Every case brings its own paper, and all the names stay readable on it.
+      await dialog.evaluate((element) => element.append(Object.assign(document.createElement('style'), { textContent: '.map, .map * { transition: none !important; }' })));
+      await page.keyboard.press('ArrowDown');
+      for (const { slug } of cases) {
+        await dialog.locator(`a[href="#${slug}"]`).focus();
+        await expect(dialog).toHaveAttribute('data-on', slug);
+        const [ground, ...inks] = await dialog.evaluate((element) => {
+          const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+          const hex = (color: string) => {
+            pen.fillStyle = color;
+            pen.fillRect(0, 0, 1, 1);
+            return `#${[...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+          };
+          const words = [...element.querySelectorAll('a')].map((word) => getComputedStyle(word).color);
+          return [getComputedStyle(element).backgroundColor, ...new Set(words)].map(hex);
+        });
+        for (const ink of inks) expect(contrast(ground!, ink), `${ink} on ${slug}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
     await dialog.getByRole('button', { name: 'Cerrar' }).click();
     await expect(dialog).toBeHidden();
     await page.getByRole('button', { name: 'Abrir el menú' }).click();
@@ -932,6 +957,50 @@ test('both RG: the pieces stay apart, however the letters are turned', async ({ 
       expect(gap, `${PARTS[i]!.id} and ${PARTS[i + 1 + j]!.id} at ${turn}`).toBeGreaterThan(8);
     }));
   }
+});
+
+test('case glass: the kaleidoscope moves with the cursor and stops with it', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'A finger does not hover');
+  await page.goto('/');
+  await page.waitForSelector('html.gl, html:not(.has-gl)');
+  test.skip((await page.locator('html.gl').count()) === 0, 'Needs a GPU');
+  await page.locator('#carbonweb').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(1500);
+  const clip = (await page.locator('#carbonweb [data-slot]').boundingBox())!;
+  const [x, y] = [clip.x + clip.width / 2, clip.y + clip.height / 2];
+  const look = async (move: number) => {
+    await page.mouse.move(x + move, y, { steps: 4 });
+    await page.waitForTimeout(2500);
+    return page.screenshot({ clip });
+  };
+  const middle = await look(0);
+  expect((await look(25)).equals(middle)).toBe(false);
+  const left = await look(-25);
+  await page.waitForTimeout(1000);
+  expect((await page.screenshot({ clip })).equals(left)).toBe(true);
+});
+
+test('large RG: a piece brings the paper of its case, and the words stay readable', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'A finger does not hover');
+  await page.goto('/');
+  await page.waitForSelector('html.gl, html:not(.has-gl)');
+  test.skip((await page.locator('html.gl').count()) === 0, 'Needs a GPU');
+  await page.getByRole('link', { name: 'Get in touch' }).click();
+  await expect(page.locator('.dock')).toBeHidden();
+  await page.waitForTimeout(2500);
+  const title = page.locator('#contact h2');
+  await expect(title).toHaveAttribute('data-on', 'contact');
+  const green = await title.evaluate((element) => getComputedStyle(element).color);
+  const box = (await page.locator('[data-stage="finale"]').boundingBox())!;
+  const unit = Math.min(box.width / (RG_SIZE[0] + 58), box.height / (RG_SIZE[1] + 68));
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  // The arc on top of the R is Moonrate, on pale paper.
+  await page.mouse.move(x - 205 * unit, y - 225 * unit, { steps: 4 });
+  await expect(title).toHaveAttribute('data-on', 'moonrate');
+  await expect(title).not.toHaveCSS('color', green);
+  await page.mouse.move(box.x + 4, box.y + 4);
+  await expect(title).toHaveAttribute('data-on', 'contact');
+  await expect(title).toHaveCSS('color', green);
 });
 
 test('large RG: clicking a piece leads to its case', async ({ page }) => {
