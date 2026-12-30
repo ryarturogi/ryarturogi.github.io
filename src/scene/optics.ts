@@ -14,8 +14,8 @@ export const CUT = 9;
 export const RIDGE = 3;
 export const MAX_STOPS = 20;
 export const MAX_SPOTS = 6;
-/** A spot that lights dark paper only, wherever that is. Any other number is the top of the sheet it lights. */
-export const DARK_ONLY = -1e6;
+/** How many colors can be on their way over the table of the RG at once. */
+export const WAVES = 4;
 
 /** The backdrop as every shader sees it, so glass shows the same paper the page does. */
 export interface Backdrop {
@@ -23,9 +23,17 @@ export interface Backdrop {
   uTops: { value: number[] };
   uSize: { value: THREE.Vector2 };
   uPaperZ: { value: number };
-  /** Lamps aimed at the paper behind a piece: x, y and radius in CSS pixels, and the top of its sheet. */
-  uSpots: { value: THREE.Vector4[] };
+  /** Lamps aimed at dark paper behind a piece: x, y and radius in CSS pixels. */
+  uSpots: { value: THREE.Vector3[] };
   uSpotColors: { value: THREE.Color[] };
+  /** The table of the RG: its color, its lamp (x, y, radius) and where the table begins. */
+  uTable: { value: THREE.Color };
+  uLamp: { value: THREE.Vector4 };
+  uLampColor: { value: THREE.Color };
+  /** Colors poured over it, each one a circle (x, y, radius) over the ones before. */
+  uWaves: { value: THREE.Vector3[] };
+  uWaveGrounds: { value: THREE.Color[] };
+  uWaveLamps: { value: THREE.Color[] };
   /** The kaleidoscope behind the piece under the pointer: x, y and radius in CSS pixels, and its power. */
   uPrism: { value: THREE.Vector4 };
   /** The box it stays in, so it never lies behind text: left, top, right, bottom. */
@@ -39,8 +47,14 @@ export const createBackdrop = (): Backdrop => ({
   uTops: { value: new Array<number>(MAX_STOPS).fill(1e6) },
   uSize: { value: new THREE.Vector2(1, 1) },
   uPaperZ: { value: -120 },
-  uSpots: { value: Array.from({ length: MAX_SPOTS }, () => new THREE.Vector4(0, 1e6, 1, DARK_ONLY)) },
+  uSpots: { value: Array.from({ length: MAX_SPOTS }, () => new THREE.Vector3(0, 1e6, 1)) },
   uSpotColors: { value: Array.from({ length: MAX_SPOTS }, () => new THREE.Color()) },
+  uTable: { value: new THREE.Color() },
+  uLamp: { value: new THREE.Vector4(0, 0, 1, -1e6) },
+  uLampColor: { value: new THREE.Color() },
+  uWaves: { value: Array.from({ length: WAVES }, () => new THREE.Vector3()) },
+  uWaveGrounds: { value: Array.from({ length: WAVES }, () => new THREE.Color()) },
+  uWaveLamps: { value: Array.from({ length: WAVES }, () => new THREE.Color()) },
   uPrism: { value: new THREE.Vector4(0, 0, 1, 0) },
   uPrismBox: { value: new THREE.Vector4() },
   uPrismTurn: { value: 0 },
@@ -50,7 +64,9 @@ export const createBackdrop = (): Backdrop => ({
 /** One softbox at the top left lights a sheet of paper; each section is its own sheet, cut clean. */
 const BACKDROP = /* glsl */ `
   uniform vec3 uColors[${MAX_STOPS}]; uniform float uTops[${MAX_STOPS}]; uniform vec2 uSize; uniform float uPaperZ;
-  uniform vec4 uSpots[${MAX_SPOTS}]; uniform vec3 uSpotColors[${MAX_SPOTS}];
+  uniform vec3 uSpots[${MAX_SPOTS}]; uniform vec3 uSpotColors[${MAX_SPOTS}];
+  uniform vec3 uTable; uniform vec4 uLamp; uniform vec3 uLampColor;
+  uniform vec3 uWaves[${WAVES}]; uniform vec3 uWaveGrounds[${WAVES}]; uniform vec3 uWaveLamps[${WAVES}];
   uniform vec4 uPrism; uniform vec4 uPrismBox; uniform float uPrismTurn; uniform vec3 uPrismColors[${CHIPS}];
   // One layer of glass chips: a color for each, thicker toward one corner, and a bright line where it was cut.
   vec3 chips(vec2 p, float layer) {
@@ -87,14 +103,30 @@ const BACKDROP = /* glsl */ `
   vec3 backdrop(vec2 px) {
     vec3 col = uColors[0];
     for (int i = 1; i < ${MAX_STOPS}; i++) col = mix(col, uColors[i], clamp(px.y - uTops[i] + .5, 0., 1.));
+    float table = clamp(px.y - uLamp.w + .5, 0., 1.);
+    vec3 lamp = uLampColor;
+    if (table > 0.) {
+      vec3 ground = uTable;
+      for (int i = 0; i < ${WAVES}; i++) {
+        float far = uWaves[i].z;
+        if (far == 0.) continue;
+        float over = 1. - smoothstep(far * .84, far, length(px - uWaves[i].xy));
+        ground = mix(ground, uWaveGrounds[i], over);
+        lamp = mix(lamp, uWaveLamps[i], over);
+      }
+      col = mix(col, ground, table);
+    }
     vec2 q = (px / uSize - vec2(.30, .18)) * vec2(uSize.x / uSize.y, 1.);
     float light = exp(-dot(q, q) * .62);
     float dark = 1. - smoothstep(.02, .25, dot(col, vec3(.2126, .7152, .0722)));
     col *= mix(mix(.80, 1.05, light), mix(.55, 1.5, light), dark);
     for (int i = 0; i < ${MAX_SPOTS}; i++) {
       vec2 s = (px - uSpots[i].xy) / uSpots[i].z;
-      float on = uSpots[i].w == ${DARK_ONLY.toFixed(1)} ? dark : clamp(px.y - uSpots[i].w + .5, 0., 1.);
-      col += uSpotColors[i] * on * exp(-dot(s, s) * 2.6);
+      col += uSpotColors[i] * dark * (1. - table) * exp(-dot(s, s) * 2.6);
+    }
+    if (table > 0.) {
+      vec2 s = (px - uLamp.xy) / uLamp.z;
+      col += lamp * table * exp(-dot(s, s) * 2.6);
     }
     if (uPrism.w > 0.) {
       vec4 light = prism(px);
@@ -166,7 +198,7 @@ const VERTEX = /* glsl */ `
 const FRAGMENT = /* glsl */ `
   centroid varying vec3 vSpot; varying vec3 vEye;
   uniform mat4 modelMatrix; uniform mat4 projectionMatrix;
-  uniform samplerCube uStudio; uniform vec3 uTint; uniform float uReach; uniform float uClear; uniform vec3 uSun; uniform int uLooks;
+  uniform samplerCube uStudio; uniform vec3 uTint; uniform float uReach; uniform float uWhite; uniform float uClear; uniform vec3 uSun; uniform int uLooks;
   #ifdef BLOCK
     uniform vec4 uPrint; uniform vec3 uPrintTop; uniform vec3 uPrintBottom; // half width, half height, corner radius, z
   #endif
@@ -176,23 +208,39 @@ const FRAGMENT = /* glsl */ `
 
   // Light that has bounced inside for a while is spread out, so it reads a softer room.
   float haze;
+  bool outside;
   vec3 studio(vec3 dir) { return textureLod(uStudio, dir, haze).rgb; }
+
+  /** Paper of a strong color would stain the glass, so there each piece has a white lamp of its own close behind it. Past the lamp it is dark, and that draws the edges. */
+  vec3 lampBehind(vec3 from, vec3 dir, vec3 sun) {
+    // A piece that turns over on its way has the lamp behind it all the same.
+    float back = toWorld[2].z < 0. ? 1. : -1.;
+    if (dir.z * back < .04) return vec3(0.);
+    vec2 at = (from + dir * ((back * (HALF + 62.) - from.z) / dir.z)).xy;
+    float edge = flatDistance(at);
+    float inside = 1. - smoothstep(-16., 26., edge);
+    return mix(vec3(1.), uTint * .9 + .1, inside * .6) * mix(1.75, .1, smoothstep(-26., 44., edge)) * (1. + lee(at, sun) * inside * .62);
+  }
 
   /** What a ray sees once it is out in the open. */
   vec3 seen(vec3 from, vec3 dir) {
     if (dir.z > -.04) return studio(dir);
     float size = length(modelMatrix[0].xyz);
     mat3 toPiece = transpose(toWorld);
-    vec3 sun = toPiece * uSun;
-    vec3 hit = from + dir * ((uPaperZ - from.z) / dir.z);
-    vec4 clip = projectionMatrix * viewMatrix * vec4(hit, 1.);
-    vec2 px = (vec2(clip.x, -clip.y) / clip.w * .5 + .5) * uSize;
-    vec3 paper = backdrop(clamp(px, -uSize, uSize * 2.));
-    // The piece stands in its own shadow, and the glass shows it.
-    vec3 spot = toPiece * (hit - modelMatrix[3].xyz) / size;
-    spot += sun * (-spot.z / max(sun.z, .2));
-    float shade = 1. - smoothstep(-16., 26., flatDistance(spot.xy));
-    paper *= mix(vec3(1.), uTint * .9 + .1, shade * .6) * (1. + lee(spot.xy, sun) * shade * .3);
+    vec3 sun = toPiece * uSun, paper = vec3(0.);
+    if (uWhite < 1.) {
+      vec3 hit = from + dir * ((uPaperZ - from.z) / dir.z);
+      vec4 clip = projectionMatrix * viewMatrix * vec4(hit, 1.);
+      vec2 px = (vec2(clip.x, -clip.y) / clip.w * .5 + .5) * uSize;
+      paper = backdrop(clamp(px, -uSize, uSize * 2.));
+      // The piece stands in its own shadow, and the glass shows it.
+      vec3 spot = toPiece * (hit - modelMatrix[3].xyz) / size;
+      spot += sun * (-spot.z / max(sun.z, .2));
+      float shade = 1. - smoothstep(-16., 26., flatDistance(spot.xy));
+      paper *= mix(vec3(1.), uTint * .9 + .1, shade * .6) * (1. + lee(spot.xy, sun) * shade * .3);
+    }
+    // Its light shows through the glass, never on the outside of it.
+    if (uWhite > 0.) paper = mix(paper, outside ? vec3(.02) : lampBehind(toPiece * (from - modelMatrix[3].xyz) / size, toPiece * dir, sun), uWhite);
     return mix(paper, studio(dir), smoothstep(-.22, -.04, dir.z));
   }
 
@@ -208,6 +256,7 @@ const FRAGMENT = /* glsl */ `
   vec3 trace(vec3 p) {
     vec3 dir = normalize(p - vEye);
     haze = .6;
+    outside = true;
     p -= dir * 2.;
     for (int i = 0; i < 9; i++) p += dir * solid(p);
     vec3 n = facing(p);
@@ -218,6 +267,7 @@ const FRAGMENT = /* glsl */ `
     float bounce = mirror(-dot(dir, n));
     vec3 color = bounce * seen(origin + toWorld * p * size, toWorld * reflect(dir, n));
     vec3 through = vec3(1. - bounce), density = -log(clamp(uTint, .004, .996)) / uReach;
+    outside = false;
     dir = refract(dir, n, 1. / 1.5);
     p = within(p, -n);
 
@@ -297,6 +347,8 @@ export interface GlassUniforms {
   uTint: { value: THREE.Color };
   /** Distance, in the piece's own units, after which light has fully taken the tint. */
   uReach: { value: number };
+  /** 1 when a white lamp behind the glass shows the tint as it is; 0 when the paper behind does, in its own color. */
+  uWhite: { value: number };
   /** 0 is glass, 1 is an open window onto the page under the canvas. */
   uClear: { value: number };
   uBlock: { value: THREE.Vector4 };
@@ -309,8 +361,8 @@ export interface GlassUniforms {
 }
 export type Glass = THREE.ShaderMaterial & { uniforms: GlassUniforms };
 
-/** The table the finished RG stands on is lit from behind in white, the way glass is photographed: it shows every tint as it is, and its edges draw themselves. */
-export const LAMP = new THREE.Color(0.72, 0.72, 0.72);
+/** How strong the color is that the glass of the RG throws on dark paper. */
+const GLOW = 0.36;
 /** Where the main light stands, seen from the paper. */
 export const SUN = new THREE.Vector3(-0.42, 0.56, 1).normalize();
 
@@ -391,6 +443,7 @@ export function createGlass(studio: THREE.CubeTexture, backdrop: Backdrop, outli
       uFrame: { value: outline?.frame ?? null },
       uTint: { value: new THREE.Color() },
       uReach: { value: DEPTH },
+      uWhite: { value: 0 },
       uClear: { value: 0 },
       uBlock: { value: new THREE.Vector4() },
       uPrint: { value: new THREE.Vector4() },
@@ -429,8 +482,10 @@ export interface Shadow {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   /** Puts the shadow where the body now throws it; `reach` is the body's size on the page. */
   follow(paperZ: number, reach: number): void;
-  /** Thirteen shadows share a screen in the finished RG, so there each one takes a shorter way to nearly the same picture. */
-  crowd(on: boolean): void;
+  /** Alone beside its case, traced with care. */
+  alone(): void;
+  /** Among the thirteen of the RG, where each one takes a shorter way to nearly the same picture. On dark paper (1) it is no shadow but a pool of colored light. */
+  among(dark: number, share: number): void;
 }
 
 /**
@@ -452,15 +507,15 @@ export function createShadow(body: THREE.Mesh, glass: Glass, opaque = false): Sh
       // Twice source times destination: the glass can also gather light and leave the paper brighter.
       blendSrc: THREE.DstColorFactor,
       blendDst: THREE.SrcColorFactor,
-      uniforms: { uOutline: uOutline!, uFrame: uFrame!, uBlock: uBlock!, uTint: uTint!, uPolish: uPolish!, uBody: { value: new THREE.Matrix4() }, uReach: { value: 1 }, uCrowd: { value: false }, uSun: { value: SUN } },
+      uniforms: { uOutline: uOutline!, uFrame: uFrame!, uBlock: uBlock!, uTint: uTint!, uPolish: uPolish!, uBody: { value: new THREE.Matrix4() }, uReach: { value: 1 }, uCrowd: { value: 0 }, uPower: { value: 1 }, uSun: { value: SUN } },
       vertexShader: `varying vec3 vAt; varying vec2 vUv; void main(){ vUv = uv; vec4 at = modelMatrix * vec4(position, 1.); vAt = at.xyz; gl_Position = projectionMatrix * viewMatrix * at; }`,
-      fragmentShader: `varying vec3 vAt; varying vec2 vUv; uniform mat4 uBody; uniform vec3 uSun; uniform vec3 uTint; uniform float uReach; uniform bool uCrowd; ${SOLID}
+      fragmentShader: `varying vec3 vAt; varying vec2 vUv; uniform mat4 uBody; uniform vec3 uSun; uniform vec3 uTint; uniform float uReach; uniform int uCrowd; uniform float uPower; ${SOLID}
         void main(){
           vec3 side = normalize(cross(uSun, vec3(0., 1., 0.))), up = cross(side, uSun);
           vec3 start = (uBody * vec4(vAt, 1.)).xyz;
           vec3 ahead = normalize((uBody * vec4(uSun, 0.)).xyz);
           vec2 border = smoothstep(0., .14, min(vUv, 1. - vUv));
-          if (uCrowd) {
+          if (uCrowd > 0) {
             // The piece cut in five slices, instead of traced from fourteen places.
             float way = -start.z / max(ahead.z, .05);
             // Beyond the line where a tilted piece's plane meets the paper, no light comes through it.
@@ -473,6 +528,11 @@ export function createShadow(body: THREE.Mesh, glass: Glass, opaque = false): Sh
             }
             if (cover < .002) discard;
             cover *= min(1., 40. / soft) * border.x * border.y;
+            if (uCrowd == 2) {
+              gl_FragColor = vec4(pow(uTint, vec3(1. / 2.2)) * cover * uPower, 0.);
+              return;
+            }
+            cover *= uPower;
             gl_FragColor = vec4(pow(mix(vec3(1.), uTint * mix(.45, 1., clear) * .74 + .26, cover), vec3(1. / 2.2)) * .5, 1.);
             return;
           }
@@ -514,10 +574,22 @@ export function createShadow(body: THREE.Mesh, glass: Glass, opaque = false): Sh
   mesh.renderOrder = -1;
   const middle = new THREE.Vector3();
   const scale = new THREE.Vector3();
+  const set = (crowd: number, power: number) => {
+    mesh.material.uniforms['uCrowd']!.value = crowd;
+    mesh.material.uniforms['uPower']!.value = power;
+    // Light adds to the paper, and a shadow multiplies it.
+    mesh.material.blendSrc = crowd === 2 ? THREE.OneFactor : THREE.DstColorFactor;
+    mesh.material.blendDst = crowd === 2 ? THREE.OneFactor : THREE.SrcColorFactor;
+  };
   return {
     mesh,
-    crowd(on) {
-      mesh.material.uniforms['uCrowd']!.value = on;
+    alone() {
+      set(0, 1);
+    },
+    among(dark, share) {
+      // One fades out before the other comes in.
+      if (dark > 0.5) set(2, (dark * 2 - 1) * GLOW * share);
+      else set(1, 1 - dark * 2);
     },
     follow(paperZ, reach) {
       body.updateMatrixWorld();

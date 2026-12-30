@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { live } from '../live/card';
 import { map } from '../live/map';
-import { REACH, type DockSource } from './dock';
-import { createBackdrop, createGlass, createGround, createShadow, LAMP, type Backdrop } from './optics';
+import type { TableId } from '../live/table';
+import type { DockSource } from './dock';
+import { createBackdrop, createGlass, createGround, createShadow, type Backdrop } from './optics';
 import { DOCK_TURN, RG_CENTER, RG_SIZE, type PartId } from './parts';
+import { createWash, reachOn, settle, type Table } from './wash';
 
 /** Seconds for the RG to leave its corner and stand open, and for the flight through a piece. */
 const OPEN = 1.5;
@@ -42,6 +43,8 @@ export interface Corner {
   /** Size of one logo unit in the corner tile. */
   unit: number;
   landed: number[];
+  /** What it stands on. */
+  table: Table;
 }
 interface View { width: number; height: number; distance: number }
 
@@ -59,19 +62,19 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
 
   const scene = new THREE.Scene();
   const paper: Backdrop = { ...createBackdrop(), uSize: page.uSize };
-  paper.uSpotColors.value[0]!.copy(LAMP);
+  const wash = createWash(paper);
+  const words = [dialog, ...dialog.querySelectorAll<HTMLElement>('nav a, .map-hint, .map-close')];
   scene.add(createGround(paper));
-  const pieces = sources.map(({ spec, geometry, center, distances, tint }) => {
+  const pieces = sources.map(({ spec, geometry, center, distances, tint, id }) => {
     const glass = createGlass(studio, paper, distances);
     glass.uniforms.uTint.value.set(tint);
-    glass.uniforms.uReach.value = REACH;
     const body = new THREE.Mesh(geometry, glass);
     const shadow = createShadow(body, glass);
-    shadow.crowd(true);
     scene.add(body, shadow.mesh);
     const [away, ...turn] = HOLD[spec.id];
     return {
       id: spec.id,
+      world: id,
       body,
       glass,
       shadow,
@@ -80,6 +83,8 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
       home: new THREE.Vector3(center.x - RG_CENTER[0], RG_CENTER[1] - center.y, 0),
       heart: distances.heart,
       lift: 0,
+      own: 0,
+      dark: 0,
     };
   });
 
@@ -90,6 +95,7 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
   let flight: { piece: (typeof pieces)[number]; t: number; arrive: (() => void) | null; done: () => void } | null = null;
   let folded: (() => void) | null = null;
   let stage = new DOMRect();
+  let last: readonly [number, number] = [0, 0];
 
   const corner = new THREE.Quaternion().setFromEuler(new THREE.Euler(...DOCK_TURN));
   const turn = new THREE.Quaternion();
@@ -158,7 +164,7 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
       shadow.mesh.visible = body.visible && !(flight && flight.t > 0.3);
       if (shadow.mesh.visible) shadow.follow(paper.uPaperZ.value, (Math.hypot(x, y) * 0.35 + 190) * body.scale.x);
     }
-    light(view, home);
+    light(home);
   }
 
   const onScreen = (view: View, { x, y, z }: THREE.Vector3) => {
@@ -179,12 +185,26 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
     dot.style.opacity = String(clamp(reveal * 4 - 3));
   }
 
-  /** The white lamp under the table stays below the RG as it grows. */
-  function light(view: View, { box }: Corner) {
+  /** The lamp stays behind the RG as it grows. */
+  function light({ box }: Corner) {
     const grown = during(open, 0, 0.8);
     const x = lerp(box.left + box.width / 2, stage.left + stage.width / 2, grown);
     const y = lerp(box.top + box.height / 2, stage.top + stage.height / 2, grown);
-    paper.uSpots.value[0]!.set(x, y, lerp(box.height * 0.65, Math.max(stage.height, stage.width) * 0.72, grown), -view.height);
+    paper.uLamp.value.set(x, y, lerp(box.height * 0.65, Math.max(stage.height, stage.width) * 0.72, grown), -1e6);
+  }
+
+  /** Green, or the paper of the piece being chosen. It grows out of that piece, and in the corner it is the corner's again. */
+  function paint(view: View, home: Corner, tables: Record<TableId, Table>, delta: number, still: boolean) {
+    const piece = flight?.piece ?? pieces.find(({ id }) => id === map.active);
+    const nook = [home.box.left + home.box.width / 2, home.box.top + home.box.height / 2] as const;
+    if (piece) last = onScreen(view, piece.body.position);
+    if (piece) wash.want(tables[piece.world], last, delta, still);
+    else wash.want(goal ? tables.contact : home.table, goal && open === 1 ? last : nook, delta, still, 0, open < 1);
+    wash.dress(words);
+    for (const part of pieces) {
+      settle(part, part.glass, part.shadow, wash.at(...onScreen(view, part.body.position)), delta, still);
+      part.glass.uniforms.uReach.value = reachOn(part);
+    }
   }
 
   /** The canvas is cut to the tile, and the cut grows until it is the screen. */
@@ -199,11 +219,10 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
     get busy() {
       return goal > 0 || open > 0;
     },
-    repaint() {
-      const { ground } = live.palette.sections.contact;
-      for (const color of paper.uColors.value) color.set(ground);
-    },
-    open() {
+    /** `table` is what the corner stands on now. */
+    open(table: Table) {
+      wash.lay(table);
+      for (const piece of pieces) Object.assign(piece, { own: table.own, dark: table.dark });
       goal = 1;
     },
     shut(done: () => void) {
@@ -222,7 +241,7 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
       return pieces.find((piece) => piece.body === hit)?.id ?? null;
     },
     /** Moves the RG for one frame; false once it is back in the corner or behind the reader. */
-    update(delta: number, view: View, lean: THREE.Vector2, home: Corner, canvas: HTMLCanvasElement, still: boolean): boolean {
+    update(delta: number, view: View, lean: THREE.Vector2, home: Corner, tables: Record<TableId, Table>, canvas: HTMLCanvasElement, still: boolean): boolean {
       time += delta;
       const step = still ? 1 : delta / OPEN;
       open = goal ? Math.min(1, open + step) : Math.max(0, open - step * 1.5);
@@ -240,6 +259,7 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
         }
       }
       pose(view, lean, home, still);
+      paint(view, home, tables, delta, still);
       clip(canvas, view, home);
       if (flight?.t === 1 || (open === 0 && goal === 0)) {
         finish();

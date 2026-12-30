@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { live, onCardChange } from '../live/card';
 import { map as menu } from '../live/map';
 import { prismOf, WORLDS, type CaseId, type SectionId } from '../live/palette';
+import { tableOf, type TableId } from '../live/table';
 import { createCard } from './card';
-import { createDock, REACH } from './dock';
+import { createDock } from './dock';
 import { createMap } from './map';
 import { buildPart } from './geometry';
-import { createBackdrop, createGlass, createGround, createShadow, createStudio, DARK_ONLY, LAMP, looks, MAX_SPOTS, MAX_STOPS, SUN, type Glass, type Shadow } from './optics';
+import { createBackdrop, createGlass, createGround, createShadow, createStudio, looks, MAX_SPOTS, MAX_STOPS, SUN, type Glass, type Shadow } from './optics';
 import { DEPTH, DOCK_TURN, PARTS, RG_CENTER, RG_LEAN, RG_SIZE, RG_TURN, type PartSpec } from './parts';
+import { createWash, layTables, reachOn, settle, type Stand, type Table } from './wash';
 
 /**
  * One fixed canvas behind the whole page. The camera is set so that one world
@@ -18,7 +20,7 @@ const FOV = 24;
 /** Gap between the pieces and the paper; smaller screens get smaller pieces and a closer paper. */
 const PAPER_GAP = 120;
 
-interface Piece {
+interface Piece extends Stand {
   spec: PartSpec;
   body: THREE.Mesh;
   glass: Glass;
@@ -36,6 +38,7 @@ interface Piece {
   lift: number;
   /** What light splits into behind it. */
   prism: string[];
+  id: CaseId;
 }
 
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
@@ -74,7 +77,11 @@ export function startStage(canvas: HTMLCanvasElement) {
   const closingSection = finale.closest<HTMLElement>('[data-section]')!;
   const chapters = [...document.querySelectorAll<HTMLElement>('[data-section]')].slice(0, MAX_STOPS);
   /** Only the cases on dark paper have a lamp. */
-  const lit = [...[...document.querySelectorAll<HTMLElement>('[data-slot]')].filter((slot) => worldOf(slot)?.lamp), finale].slice(-MAX_SPOTS);
+  const lit = [...document.querySelectorAll<HTMLElement>('[data-slot]')].filter((slot) => worldOf(slot)?.lamp).slice(-MAX_SPOTS);
+  /** The words of the last section, which take the ink of the paper under them. */
+  const words = [...closingSection.querySelectorAll<HTMLElement>('h2, a, button, .sign')];
+  const wash = createWash(backdrop);
+  let tables: Record<TableId, Table>;
   const card = createCard(scene, studio, backdrop);
 
   const parts = PARTS.map((spec) => {
@@ -82,20 +89,24 @@ export function startStage(canvas: HTMLCanvasElement) {
     const world = worldOf(slot)!;
     const part = buildPart(spec.path);
     part.center.add(new THREE.Vector2(...spec.apart));
-    return { spec, slot, world, tint: world.glass, ...part };
+    const id = slot.closest<HTMLElement>('[data-section]')!.dataset['section'] as CaseId;
+    return { id, spec, slot, world, tint: world.glass, ...part };
   });
   const dock = createDock(scene, studio.sharp, parts);
   const map = createMap(studio.sharp, backdrop, parts);
   /** What the page's scene looked like when the menu took the canvas. It lies under the page meanwhile. */
   const photo = document.querySelector<HTMLCanvasElement>('[data-still]')!;
-  const pieces: Piece[] = parts.map(({ spec, slot, world, tint, ...part }) => {
+  const pieces: Piece[] = parts.map(({ id, spec, slot, world, tint, ...part }) => {
     const glass = createGlass(studio.sharp, backdrop, part.distances);
     glass.uniforms.uTint.value.set(tint);
     const body = new THREE.Mesh(part.geometry, glass);
     const shadow = createShadow(body, glass);
     scene.add(body, shadow.mesh);
     return {
+      id,
       spec,
+      own: 0,
+      dark: 0,
       body,
       glass,
       shadow,
@@ -135,14 +146,24 @@ export function startStage(canvas: HTMLCanvasElement) {
     return { position: place(box.left + box.width / 2, box.top + box.height / 2).add(offset), rotation };
   }
 
+  /** The case in the middle of the screen, or green between them. */
+  function reading(): TableId {
+    const middle = window.innerHeight / 2;
+    return tableOf(chapters.find((chapter) => {
+      const { top, bottom } = chapter.getBoundingClientRect();
+      return top <= middle && bottom > middle;
+    })?.dataset['section']);
+  }
+
   function repaint() {
     const { palette } = live;
-    dock.repaint();
-    map.repaint();
+    tables = layTables(palette, closingSection.dataset['section'] as SectionId);
+    wash.lay(tables.contact);
+    dock.repaint(tables[reading()]);
     chapters.forEach((chapter, i) => {
       backdrop.uColors.value[i]!.set(palette.sections[chapter.dataset['section'] as SectionId].ground);
     });
-    lit.forEach((slot, i) => backdrop.uSpotColors.value[i]!.set(worldOf(slot)?.lamp ?? (closingSection.dataset['section'] === 'dark' ? palette.glow : LAMP)));
+    lit.forEach((slot, i) => backdrop.uSpotColors.value[i]!.set(worldOf(slot)!.lamp!));
     wake();
   }
 
@@ -170,12 +191,29 @@ export function startStage(canvas: HTMLCanvasElement) {
     chapters.forEach((chapter, i) => {
       backdrop.uTops.value[i] = chapter.getBoundingClientRect().top;
     });
-    // Dark paper gets a lamp behind its piece, the way dark-field photographs light glass. The last section is a light table.
+    // Dark paper gets a lamp behind its piece, the way dark-field photographs light glass.
     lit.forEach((slot, i) => {
       const box = slot.getBoundingClientRect();
-      backdrop.uSpots.value[i]!.set(box.left + box.width / 2, box.top + box.height / 2, slot === finale ? Math.max(box.height, box.width) * 0.92 : Math.min(view.height, Math.max(box.width, box.height)) * 0.5, slot === finale ? closingSection.getBoundingClientRect().top : DARK_ONLY);
+      backdrop.uSpots.value[i]!.set(box.left + box.width / 2, box.top + box.height / 2, Math.min(view.height, Math.max(box.width, box.height)) * 0.5);
     });
+    const box = finale.getBoundingClientRect();
+    backdrop.uLamp.value.set(box.left + box.width / 2, box.top + box.height / 2, Math.max(box.height, box.width) * 0.92, closingSection.getBoundingClientRect().top);
   }
+
+  let source: readonly [number, number] = [0, 0];
+  /** The last section is green until a piece of the finished letters is pointed at. Then the paper of its case grows out of it. */
+  function pour(delta: number, still: boolean): boolean {
+    const { top } = closingSection.getBoundingClientRect();
+    const chosen = gathered === 1 ? hovered : null;
+    if (chosen) source = onScreen(chosen.body.position);
+    const moving = wash.want(tables[chosen?.id ?? 'contact'], source, delta, still, top);
+    wash.dress(words, top);
+    return moving;
+  }
+  const onScreen = ({ x, y, z }: THREE.Vector3) => {
+    const near = view.distance / (view.distance - z);
+    return [view.width / 2 + x * near, view.height / 2 - y * near] as const;
+  };
 
   let turn = 0;
   /** Opens the kaleidoscope behind the piece that is up, only beside its case: the finished letters are read whole. One piece has to come down before the next one gets it. */
@@ -188,9 +226,9 @@ export function startStage(canvas: HTMLCanvasElement) {
     const { position, scale } = piece.body;
     const box = piece.slot.getBoundingClientRect();
     // Past the piece the light goes on, away from the hand that holds it.
-    const near = view.distance / (view.distance - position.z);
+    const [x, y] = onScreen(position);
     const reach = Math.min(Math.max(piece.size.x, piece.size.y, 210) * scale.x * 1.15, box.width * 0.56);
-    backdrop.uPrism.value.set(view.width / 2 + position.x * near + reach * 0.08, view.height / 2 - position.y * near + reach * 0.1, reach * (0.7 + power * 0.3), power);
+    backdrop.uPrism.value.set(x + reach * 0.08, y + reach * 0.1, reach * (0.7 + power * 0.3), power);
     backdrop.uPrismBox.value.set(box.left, box.top, box.right, box.bottom);
     backdrop.uPrismTurn.value = turn + (reduced.matches ? 0 : lean.x * 5 + lean.y * 3);
     piece.prism.forEach((color, i) => backdrop.uPrismColors.value[i]!.set(color));
@@ -219,6 +257,8 @@ export function startStage(canvas: HTMLCanvasElement) {
     let moving = gathered !== gathering;
     dock.button.toggleAttribute('data-away', gathered > 0.3);
     landed = [];
+    if (pour(delta, still)) moving = true;
+    const { top } = closingSection.getBoundingClientRect();
 
     for (const [order, piece] of pieces.entries()) {
       const { spec, body } = piece;
@@ -285,13 +325,18 @@ export function startStage(canvas: HTMLCanvasElement) {
       body.scale.setScalar(scale);
 
       // The glass clears as its kaleidoscope opens, or every color in it would turn into the glass's own.
-      piece.glass.uniforms.uReach.value = lerp(DEPTH * (piece.world.lamp ? 2.6 : 1.6), REACH, flight) * (1 + piece.lift * (1 - flight) * 1.6);
-      piece.shadow.crowd(large > 0);
+      piece.glass.uniforms.uReach.value = lerp(DEPTH * (piece.world.lamp ? 2.6 : 1.6), reachOn(piece), flight) * (1 + piece.lift * (1 - flight) * 1.6);
+      if (large > 0) {
+        if (settle(piece, piece.glass, piece.shadow, wash.at(...onScreen(position), top), delta, still, large)) moving = true;
+      } else {
+        piece.glass.uniforms.uWhite.value = 0;
+        piece.shadow.alone();
+      }
       piece.shadow.follow(backdrop.uPaperZ.value, Math.hypot(piece.size.x, piece.size.y) * scale * 1.15);
     }
     shine(delta);
     if (backdrop.uPrism.value.w && !reduced.matches) moving = true;
-    if (dock.update(delta, landed)) moving = true;
+    if (dock.update(delta, landed, tables[reading()], still)) moving = true;
     return moving;
   }
 
@@ -331,7 +376,7 @@ export function startStage(canvas: HTMLCanvasElement) {
 
     if (map.busy) {
       const { button, element, unit } = dock;
-      const open = map.update(delta, view, lean, { tile: button.getBoundingClientRect(), box: element.getBoundingClientRect(), unit, landed }, canvas, reduced.matches);
+      const open = map.update(delta, view, lean, { tile: button.getBoundingClientRect(), box: element.getBoundingClientRect(), unit, landed, table: dock.wash.table }, tables, canvas, reduced.matches);
       if (open) {
         renderer.render(map.scene, camera);
         requestAnimationFrame(frame);
@@ -470,7 +515,7 @@ export function startStage(canvas: HTMLCanvasElement) {
     open() {
       photograph();
       html.classList.add('map-open');
-      map.open();
+      map.open(dock.wash.table);
       wake();
     },
     shut(done) {

@@ -1,4 +1,5 @@
 import type { PartId } from '../scene/parts';
+import { dress, tableOf } from './table';
 
 /**
  * The menu inside the corner RG. Everything here works on real links in a real
@@ -48,6 +49,8 @@ function show() {
   const active = map.active;
   dialog.toggleAttribute('data-choosing', active !== null);
   for (const element of dialog.querySelectorAll('[data-map-part]')) element.toggleAttribute('data-active', partOf(element) === active);
+  // With the scene, the color comes as a wave and the words change when it reaches them.
+  if (!stage) dress(dialog, active ? tableOf(linkOf(active).hash.slice(1)) : 'contact');
   stage?.wake();
 }
 
@@ -182,6 +185,7 @@ const locate = () => {
     else link.removeAttribute('aria-current');
     const name = section.id === 'top' ? menu : link.dataset['name']!;
     if (here && label && label.textContent !== name) label.textContent = name;
+    if (here && button && !stage) dress(button, tableOf(section.id));
   }
 };
 if (dialog) {
