@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, CylinderGeometry, Matrix4, MeshStandardMaterial } from "three";
+import { BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Matrix4, MeshStandardMaterial, Shape, ShapeGeometry, Vector2 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { House, Spread } from "./house";
 import { plankGeometry } from "./kit";
@@ -18,6 +18,18 @@ export const plain = (parts: BufferGeometry[]) => mergeGeometries(parts.map((par
 /** Shows something from one point of the work on. */
 export const shows = (house: House, meshes: { visible: boolean }[], when: (view: View) => boolean) =>
   house.fades.push({ objects: [], part: (view) => { for (const mesh of meshes) mesh.visible = when(view); return 1; } });
+
+/** A door leaf under an arch, or the pane beside it: from `x1` to `x2`, with thin bars of wood. */
+export function archedPane(half: number, straight: number, x1: number, x2: number, solid = 0.12): { bars: BufferGeometry[]; glass: BufferGeometry } {
+  const topAt = (x: number) => straight + Math.sqrt(Math.max(0, half * half - x * x));
+  const steps = Array.from({ length: 13 }, (_, i) => x1 + ((x2 - x1) * i) / 12);
+  const under = (away: number) => steps.map((x) => new Vector2(x, topAt(x) - away));
+  const [wide, middle] = [x2 - x1, (x1 + x2) / 2];
+  const curve = new ExtrudeGeometry(new Shape([...under(0.02), ...under(0.09).reverse()]), { depth: 0.08, bevelEnabled: false }).translate(0, 0, -0.04);
+  const bars = [curve.index ? curve.toNonIndexed() : curve, block(wide, solid, 0.07, middle, solid / 2 + 0.02, 0), block(wide, 0.05, 0.08, middle, straight, 0)];
+  for (const [x, side] of [[x1, 1], [x2, -1]]) bars.push(block(0.055, topAt(x! + side! * 0.03) - 0.04, 0.085, x! + side! * 0.028, topAt(x! + side! * 0.03) / 2, 0));
+  return { bars, glass: new ShapeGeometry(new Shape([new Vector2(x1, solid), ...under(0.05), new Vector2(x2, solid)])) };
+}
 
 /** Boards side by side, along x. */
 export function deck(house: House, wide: number, deep: number, where: Matrix4, when: (view: View) => boolean) {

@@ -1,9 +1,11 @@
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, IcosahedronGeometry, InstancedMesh, Matrix4, MeshStandardMaterial,
-  PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3, type IUniform, type Material, type Texture,
+  PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3, type IUniform, type Material, type Texture, type Vector4,
 } from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { dice, type Placed, toOpening, type Wall } from "./wall";
+import type { Steps } from "./steps";
+import { LIFT } from "./view";
 
 /** Layers of materials.webp, in the order of scripts/obra/materials.py. */
 const LAYERS = { clay: 0, bag: 1, wood: 2, stone: 3, thatch: 4, soil: 5, grass: 6, cane: 7 } as const;
@@ -21,7 +23,7 @@ function fade(pixels: Uint8ClampedArray, keep: number) {
   }
 }
 
-export function cutFabrics(sheet: HTMLImageElement, sharpness: number): Fabrics {
+export function* cutFabrics(sheet: HTMLImageElement, sharpness: number): Steps<Fabrics> {
   const side = sheet.naturalWidth;
   const cut = (layer: number, span: number, change?: (pixels: Uint8ClampedArray) => void) => {
     const canvas = document.createElement("canvas");
@@ -40,10 +42,12 @@ export function cutFabrics(sheet: HTMLImageElement, sharpness: number): Fabrics 
     texture.repeat.setScalar(1 / span);
     return texture;
   };
-  const fabrics = Object.fromEntries(Object.entries(LAYERS).map(([name, layer]) => {
-    const keep = COLOUR[name as keyof typeof LAYERS];
-    return [name, cut(layer, SPAN[name as keyof typeof LAYERS], keep ? (pixels) => fade(pixels, keep) : undefined)];
-  })) as unknown as Fabrics;
+  const fabrics = {} as Fabrics;
+  for (const name of Object.keys(LAYERS) as (keyof typeof LAYERS)[]) {
+    const keep = COLOUR[name];
+    fabrics[name] = cut(LAYERS[name], SPAN[name], keep ? (pixels) => fade(pixels, keep) : undefined);
+    yield;
+  }
   // Loose stones have the grain of the soil without its colour.
   fabrics.rock = cut(LAYERS.soil, 0.9, (pixels) => {
     for (let i = 0; i < pixels.length; i += 4) {
@@ -53,6 +57,7 @@ export function cutFabrics(sheet: HTMLImageElement, sharpness: number): Fabrics 
       pixels[i + 2] = grey * 0.96;
     }
   });
+  yield;
   // Lime with sand: the clay again, pale and smooth.
   fabrics.plaster = cut(LAYERS.clay, 2.4, (pixels) => {
     for (let i = 0; i < pixels.length; i += 4) {
@@ -209,32 +214,36 @@ export function bunch(blades: number, { height, width, lean, spread, parts = 3, 
 }
 
 /** The surface of a wall, moved in or out: mortar, clay or the plaster inside. `wall` says where each point is. */
-export function shellOf(wall: Wall, away: number, step = 0.13, rough = 0): BufferGeometry {
-  const parts = wall.sides.map((side) => {
+export function* shellOf(wall: Wall, away: number, step = 0.13, rough = 0): Steps<BufferGeometry> {
+  const parts: BufferGeometry[] = [];
+  for (const side of wall.sides) {
     const [low, top] = [side.low ?? 0, side.top ?? wall.top];
     const rows = Math.ceil((top - low) / step);
     const widest = (side.limits(low)[1] - side.limits(low)[0]) * side.metres(low);
     const columns = Math.ceil(widest / step);
     const [position, uv, where, index]: [number[], number[], number[], number[]] = [[], [], [], []];
     for (let row = 0; row <= rows; row++) {
+      yield;
       const c = low + (row / rows) * (top - low);
       const [a, b] = side.limits(c);
-      const extra = !side.round && b > a ? away / side.metres(c) : 0;
+      // Two walls cross a little in the corner of a room, so that no light comes in between them.
+      const extra = !side.round && b > a ? (away < -0.2 ? away + 0.12 : away) / side.metres(c) : 0;
       for (let column = 0; column <= columns; column++) {
         const s = a - extra + ((b - a + 2 * extra) * column) / columns;
         const swell = rough * (Math.sin(s * side.metres(c) * 2.3 + c * 1.7) * Math.sin(c * 2.9 + 1) + 0.4 * Math.sin(s * side.metres(c) * 6.1) * Math.sin(c * 7.3));
         const at = new Vector3(0, 0, away + swell).applyMatrix4(side.frame(s, c));
         position.push(at.x, at.y, at.z);
         uv.push((s * widest) / (side.limits(low)[1] - side.limits(low)[0]), c);
-        where.push(column / columns, c, toOpening(side, s, c));
+        where.push(column / columns, c, Math.min(toOpening(side, s, c), wall.within?.(at) ?? 9));
         if (row < rows && column < columns) {
           const i = row * (columns + 1) + column;
           index.push(i, i + 1, i + columns + 1, i + 1, i + columns + 2, i + columns + 1);
         }
       }
     }
-    return shellGeometry(position, uv, where, index);
-  });
+    parts.push(shellGeometry(position, uv, where, index));
+  }
+  yield;
   return mergeGeometries(parts);
 }
 
@@ -254,6 +263,8 @@ export interface Growth {
   /** 1 while hands are still working on it: the edge is wet. */
   wet: IUniform<number>;
   glow: IUniform<number>;
+  /** The paint at the foot of the walls of a room: its colour, and on how many floors it is. */
+  foot?: IUniform<Vector4>;
 }
 
 /** A drawing on the plaster, in a band that goes around the wall. */
@@ -282,20 +293,29 @@ const DRAWING = `
         diffuseColor.rgb *= 1.0 + 0.3 * clamp(body - under, -1.0, 1.0);
       }`;
 
+// Each floor has its band, with a thin white line over it.
+const FOOT = `
+      float obraRise = foot.w > 1.5 && vPlace.y > ${(LIFT + 0.05).toFixed(2)} ? vPlace.y - ${LIFT.toFixed(2)} : vPlace.y;
+      float obraHand = (obraSoft(obraAt * 5.0) - 0.5) * 0.012;
+      float obraFoot = min(foot.w, 1.0) * (1.0 - smoothstep(0.985, 0.992, obraRise + obraHand));
+      float obraLine = min(foot.w, 1.0) * smoothstep(0.985, 0.992, obraRise + obraHand) * (1.0 - smoothstep(1.02, 1.027, obraRise + obraHand));
+      diffuseColor.rgb = mix(diffuseColor.rgb, foot.rgb * (0.95 + 0.08 * obraSoft(obraAt * 1.3)), obraFoot * (0.94 + 0.06 * obraSoft(obraAt * 16.0)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.95, 0.88), obraLine);`;
+
 /** A layer of earth that grows up the wall with an uneven edge. Openings stay open. */
-export const shellMaterial = (map: Texture, bump: number, { level, wet, glow }: Growth, options: ConstructorParameters<typeof MeshStandardMaterial>[0] = {}, drawing?: Drawing) =>
-  patch(new MeshStandardMaterial({ map, bumpMap: map, bumpScale: bump, roughness: 0.96, ...options }), `shell-${options.side ?? 0}-${drawing ? "drawn" : ""}`, {
-    uniforms: { level, wet, glow, ...(drawing && { drawing: { value: drawing.map }, band: { value: new Vector3(drawing.from, drawing.to, drawing.wide) } }) },
+export const shellMaterial = (map: Texture, bump: number, { level, wet, glow, foot }: Growth, options: ConstructorParameters<typeof MeshStandardMaterial>[0] = {}, drawing?: Drawing) =>
+  patch(new MeshStandardMaterial({ map, bumpMap: map, bumpScale: bump, roughness: 0.96, ...options }), `shell-${options.side ?? 0}-${drawing ? "drawn" : ""}${foot ? "foot" : ""}`, {
+    uniforms: { level, wet, glow, ...(foot && { foot }), ...(drawing && { drawing: { value: drawing.map }, band: { value: new Vector3(drawing.from, drawing.to, drawing.wide) } }) },
     vertexHead: "attribute vec3 wall; varying vec3 vWall; varying vec3 vPlace; varying float vAlong;",
     vertex: "vWall = wall; vPlace = position; vAlong = uv.x;",
-    fragmentHead: `uniform float level, wet, glow; varying vec3 vWall; varying vec3 vPlace; varying float vAlong; float obraWet;${drawing ? " uniform sampler2D drawing; uniform vec3 band;" : ""}`,
+    fragmentHead: `uniform float level, wet, glow; varying vec3 vWall; varying vec3 vPlace; varying float vAlong; float obraWet;${drawing ? " uniform sampler2D drawing; uniform vec3 band;" : ""}${foot ? " uniform vec4 foot;" : ""}`,
     colour: `
       vec2 obraAt = vMapUv * 1.6;
       float obraEdge = vWall.y - level + (obraSoft(obraAt * 2.6) - 0.5) * 0.7 + (obraSoft(obraAt * 9.0) - 0.5) * 0.2 + 1.2 * (vWall.x - 0.5) * wet;
       if (vWall.z < 0.0 || obraEdge > 0.0) discard;
       obraWet = wet * smoothstep(-1.6, -0.05, obraEdge);
       diffuseColor.rgb *= (0.84 + 0.3 * obraSoft(obraAt * 0.7 + 3.0)) * (1.0 - 0.5 * obraWet);
-      diffuseColor.rgb *= 0.72 + 0.28 * smoothstep(0.0, 0.6, vWall.y + obraSoft(obraAt * 3.0) * 0.4);${drawing ? DRAWING : ""}`,
+      diffuseColor.rgb *= 0.72 + 0.28 * smoothstep(0.0, 0.6, vWall.y + obraSoft(obraAt * 3.0) * 0.4);${drawing ? DRAWING : ""}${foot ? FOOT : ""}`,
     roughness: "roughnessFactor = mix(roughnessFactor, 0.38, obraWet);",
     light: options.side === undefined ? "" : "float obraLamp = distance(vPlace, vec3(0.0, 1.5, 0.0)); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.5, 0.17) * glow * 9.0 / (1.2 + obraLamp * obraLamp);",
   });

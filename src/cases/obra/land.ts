@@ -3,16 +3,18 @@ import {
   InstancedMesh, LinearFilter, Matrix4, Mesh, MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry, Points, PointsMaterial, RGBAFormat, Scene,
   ShaderMaterial, SphereGeometry, Vector3, Vector4, type IUniform, type Material, type Texture,
 } from "three";
-import { writeDesign, type Design } from "./design";
 import { boulderGeometry, bunch, patch, type Fabrics } from "./kit";
-import { flowOf, heightAt, SCENERY, soft, step, TO_WATER, toWater, WATER, type Lie, type Place } from "./places";
+import { flowOf, heightAt, SCENERY, soft, step, TO_WATER, toWater, WATER, type Lie } from "./places";
 import { bananaCrown, branchPicture, broadCrown, frondPicture, leafPicture, PALM, palmCrown, palmShape, pineCrown, pineShape, standing, treeShape, trunk, veinPicture } from "./plants";
-import { lightAt, shapeOf, type View } from "./view";
+import type { Steps } from "./steps";
+import { lightAt, shapeOf, type Scene as Shown, type View } from "./view";
 import { awayFrom, dice } from "./wall";
 
 const FIELD = 60;
 /** Metres from the middle to the end of the ground. */
 const EDGE = 125;
+/** Points of the picture of the shadows that nobody sees. */
+const SPARE = 16;
 
 /** Metres from the walls. */
 const SKY = /* glsl */ `
@@ -47,7 +49,7 @@ void main() {
   vec3 day = mix(land * (sunColour * 0.36 + skyColour * 0.3), low * 0.7, 0.05 + 0.13 * smoothstep(0.0, 0.25, up));
   land = mix(day, land * vec3(0.07, 0.1, 0.18) + vec3(0.004, 0.007, 0.015), night);
   vec3 all = mix(air, land, photo.a);
-  // Mist lies low, and covers everything while the landscape changes.
+  // Mist lies low.
   float veil = clamp(mist * 1.3 - max(d.y - 0.02, 0.0) * 5.0 * (1.0 - mist), 0.0, 1.0);
   gl_FragColor = vec4(mix(all, mistColour, veil), 1.0);
   #include <tonemapping_fragment>
@@ -119,67 +121,91 @@ void main() {
 interface Field {
   group: Group;
   grass: InstancedMesh;
+  blades: number;
   far: number;
   reach: number;
 }
 
 /** What every landscape uses, so that it is sent only once to the graphics card. */
-function makeStock(fabrics: Fabrics, time: IUniform<number>, detail: number) {
+function* makeStock(fabrics: Fabrics, time: IUniform<number>, detail: number) {
   const sway = { uniforms: { time }, vertexHead: "uniform float time;" };
   const leaf = (name: string, material: Material, vertex: string) => patch(material, name, { ...sway, leaf: true, vertex });
   const breeze = "transformed.xz += 0.05 * sin(time * 1.1 + position.y * 2.0 + instanceMatrix[3].x) * vec2(1.0, 0.6);";
   const card = (map: Texture) => new MeshLambertMaterial({ map, side: DoubleSide, vertexColors: true, alphaTest: 0.4 });
   const bark = (color: string) => new MeshLambertMaterial({ map: fabrics.wood, color });
-  return {
-    blades: bunch(detail < 1 ? 8 : 9, { height: 1, width: 0.055, lean: 0.6, spread: 0.6, parts: detail < 1 ? 2 : 3, base: 0.6 }),
-    grass: leaf("grass", new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), `
-      float wind = sin(time * 1.5 + instanceMatrix[3].x * 0.5 + instanceMatrix[3].z * 0.35) * 0.6 + sin(time * 3.1 + instanceMatrix[3].x * 1.9) * 0.25;
-      transformed.xz += position.y * position.y * wind * vec2(0.3, 0.18);`),
-    broad: { crowns: [1, 2, 3].map(broadCrown), leaves: leaf("leaves", card(leafPicture()), breeze), trunk: trunk(3.7, 0.19, 0.08, 0.2), bark: bark("#c3b5a2") },
-    pine: { crowns: [4, 5].map(pineCrown), leaves: leaf("leaves", card(branchPicture()), breeze), trunk: trunk(10.6, 0.2, 0.05, 0.15), bark: bark("#c4ab98") },
-    palm: { crowns: [6, 7].map(palmCrown), leaves: leaf("palm", card(frondPicture()), "transformed.xz += 0.02 * (position.y - 3.0) * sin(time * 1.3 + instanceMatrix[3].x + position.z) * vec2(1.0, 0.5);"), trunk: trunk(PALM.high, 0.19, 0.095, PALM.lean), bark: bark("#cfc4b4") },
-    banana: { crowns: [bananaCrown(6)], leaves: leaf("banana", new MeshStandardMaterial({ side: DoubleSide, vertexColors: true, color: "#5c7c2f", roughness: 0.62, map: veinPicture() }), "transformed.xz += 0.03 * position.y * sin(time * 1.2 + instanceMatrix[3].x + position.y) * vec2(1.0, 0.5);"), trunk: trunk(1.55, 0.1, 0.05, 0), bark: new MeshLambertMaterial({ color: "#6d6a3c" }) },
-    tussock: bunch(detail < 1 ? 18 : 30, { height: 1, width: 0.03, lean: 1.0, spread: 0.13, parts: detail < 1 ? 2 : 3, base: 0.4, seed: 6 }),
-    crop: bunch(detail < 1 ? 15 : 18, { height: 0.27, width: 0.21, lean: 1.05, spread: 0.07, parts: 3, base: 0.26, seed: 14 }),
-    woods: {
-      broad: { shape: standing(1.3), leaves: leaf("far", card(treeShape()), "") },
-      pine: { shape: standing(0.5), leaves: leaf("far", card(pineShape()), "") },
-      palm: { shape: standing(0.62), leaves: leaf("far", card(palmShape()), "") },
-    },
-    // Half a tube: the plastic roof of a greenhouse.
-    tunnel: new CylinderGeometry(1, 1, 1, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2),
-    plastic: new MeshStandardMaterial({ color: "#e9ece6", roughness: 0.45, side: DoubleSide }),
-    greens: leaf("grass", new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), ""),
-    pebble: new SphereGeometry(0.05, 7, 5),
-    boulder: boulderGeometry(),
-    rock: new MeshStandardMaterial({ map: fabrics.rock, bumpMap: fabrics.rock, bumpScale: 4, roughness: 0.95 }),
+  const blades = bunch(detail < 1 ? 8 : 9, { height: 1, width: 0.055, lean: 0.6, spread: 0.6, parts: detail < 1 ? 2 : 3, base: 0.6 });
+  yield;
+  const grass = leaf("grass", new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), `
+    float wind = sin(time * 1.5 + instanceMatrix[3].x * 0.5 + instanceMatrix[3].z * 0.35) * 0.6 + sin(time * 3.1 + instanceMatrix[3].x * 1.9) * 0.25;
+    transformed.xz += position.y * position.y * wind * vec2(0.3, 0.18);`);
+  const broad = { crowns: [1, 2, 3].map(broadCrown), leaves: leaf("leaves", card(leafPicture()), breeze), trunk: trunk(3.7, 0.19, 0.08, 0.2), bark: bark("#c3b5a2") };
+  yield;
+  const pine = { crowns: [4, 5].map(pineCrown), leaves: leaf("leaves", card(branchPicture()), breeze), trunk: trunk(10.6, 0.2, 0.05, 0.15), bark: bark("#c4ab98") };
+  yield;
+  const palm = { crowns: [6, 7].map(palmCrown), leaves: leaf("palm", card(frondPicture()), "transformed.xz += 0.02 * (position.y - 3.0) * sin(time * 1.3 + instanceMatrix[3].x + position.z) * vec2(1.0, 0.5);"), trunk: trunk(PALM.high, 0.19, 0.095, PALM.lean), bark: bark("#cfc4b4") };
+  yield;
+  const banana = { crowns: [bananaCrown(6)], leaves: leaf("banana", new MeshStandardMaterial({ side: DoubleSide, vertexColors: true, color: "#5c7c2f", roughness: 0.62, map: veinPicture() }), "transformed.xz += 0.03 * position.y * sin(time * 1.2 + instanceMatrix[3].x + position.y) * vec2(1.0, 0.5);"), trunk: trunk(1.55, 0.1, 0.05, 0), bark: new MeshLambertMaterial({ color: "#6d6a3c" }) };
+  yield;
+  const tussock = bunch(detail < 1 ? 18 : 30, { height: 1, width: 0.03, lean: 1.0, spread: 0.13, parts: detail < 1 ? 2 : 3, base: 0.4, seed: 6 });
+  yield;
+  const crop = bunch(detail < 1 ? 15 : 18, { height: 0.27, width: 0.21, lean: 1.05, spread: 0.07, parts: 3, base: 0.26, seed: 14 });
+  yield;
+  const woods = {
+    broad: { shape: standing(1.3), leaves: leaf("far", card(treeShape()), "") },
+    pine: { shape: standing(0.5), leaves: leaf("far", card(pineShape()), "") },
+    palm: { shape: standing(0.62), leaves: leaf("far", card(palmShape()), "") },
   };
+  yield;
+  // Half a tube: the plastic roof of a greenhouse.
+  const tunnel = new CylinderGeometry(1, 1, 1, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2);
+  const plastic = new MeshStandardMaterial({ color: "#e9ece6", roughness: 0.45, side: DoubleSide });
+  const greens = leaf("grass", new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), "");
+  const pebble = new SphereGeometry(0.05, 7, 5);
+  const boulder = boulderGeometry();
+  const rock = new MeshStandardMaterial({ map: fabrics.rock, bumpMap: fabrics.rock, bumpScale: 4, roughness: 0.95 });
+  return { blades, grass, broad, pine, palm, banana, tussock, crop, woods, tunnel, plastic, greens, pebble, boulder, rock };
 }
 
-/** The next moment in which the browser has nothing else to do. */
-export const wait = () => new Promise<void>((resolve) => ("requestIdleCallback" in window ? window.requestIdleCallback(() => resolve(), { timeout: 400 }) : setTimeout(resolve, 30)));
+type Stock = ReturnType<typeof makeStock> extends Generator<unknown, infer All> ? All : never;
+
+/** The land depends on how much room the house takes, and not on its walls or its roof. */
+const nameOf = ({ place, design }: Shown) => `${place} ${design.kind} ${design.size}`;
+
+/** The shape of the ground around a house that is seen from this distance. */
+export function lieOf({ design, place }: Shown, distance: number): Lie {
+  const [a, b] = shapeOf(design);
+  const { water, relief } = SCENERY[place];
+  return { water, relief, room: Math.max(a, b) + 3.7, clear: distance * 1.3 + 7 };
+}
 
 /** The land around the house, with its mountains, plants and water, and the light of each hour. */
 export class Land {
   scene = new Scene();
   private sun = new DirectionalLight("#fff", 1);
+  private bounce = new Color("#e6cdac");
   private sky = new HemisphereLight("#fff", "#6b5a3a", 1);
-  private time: IUniform<number> = { value: 0 };
   private built: IUniform<number> = { value: 0 };
   private uniforms: Record<string, IUniform>;
   private fog = new Fog("#fff", 24, 85);
   private flies: Points;
-  private stock: ReturnType<typeof makeStock>;
   private fields = new Map<string, Field>();
   private shown: Field | null = null;
   private thinned = false;
+  private spare: DirectionalLight["shadow"]["map"] = null;
+  private sharp: number;
 
-  constructor(private fabrics: Fabrics, private horizons: (name: string) => Texture, private detail: number) {
+  /** Makes what every landscape needs, in short steps. */
+  static *start(fabrics: Fabrics, horizons: (name: string) => Texture, detail: number): Steps<Land> {
+    const time = { value: 0 };
+    const stock = yield* makeStock(fabrics, time, detail);
+    return new Land(fabrics, horizons, detail, stock, time);
+  }
+
+  private constructor(private fabrics: Fabrics, private horizons: (name: string) => Texture, private detail: number, private stock: Stock, private time: IUniform<number>) {
     this.uniforms = {
       mountains: { value: null }, sunDir: { value: new Vector3() }, sunColour: { value: new Vector3() }, skyColour: { value: new Vector3() }, mistColour: { value: this.fog.color },
       blue: { value: new Vector3() }, clouds: { value: 0 }, peaks: { value: 1 }, night: { value: 0 }, time: this.time, mist: { value: 0 }, near: { value: 0 }, far: { value: 0 },
     };
-    this.stock = makeStock(fabrics, this.time, detail);
     const dome = new Mesh(new SphereGeometry(285, 32, 20), new ShaderMaterial({
       uniforms: this.uniforms, side: BackSide, depthWrite: false, fog: false,
       vertexShader: "varying vec3 vRay; void main() { vRay = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }",
@@ -188,7 +214,8 @@ export class Land {
     dome.frustumCulled = false;
     dome.renderOrder = 1; // after the ground, so that hidden sky costs nothing
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.setScalar(detail < 1 ? 1024 : 2048);
+    this.sharp = detail < 1 ? 1024 : 2048;
+    this.sun.shadow.mapSize.setScalar(this.sharp);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.radius = 3;
@@ -213,41 +240,61 @@ export class Land {
     this.scene.add(this.flies);
   }
 
-  /** Shows the land of this place around this design. */
-  show(design: Design, place: Place, distance: number) {
-    const name = `${place} ${writeDesign(design)}`;
-    let field = this.fields.get(name);
-    if (!field) {
-      // The last landscapes stay, so going back to one is instant.
-      if (this.fields.size > 6) this.forget();
-      field = this.plant(design, place, distance);
-      this.fields.set(name, field);
-    }
-    if (field === this.shown) return false;
+  /** The spare picture of the shadows takes the place of the real one, which stays as it is, or the other way round. */
+  changeShadows() {
+    const { shadow } = this.sun;
+    [shadow.map, this.spare] = [this.spare, shadow.map];
+    shadow.mapSize.setScalar(shadow.mapSize.x === SPARE ? this.sharp : SPARE);
+    shadow.needsUpdate = true;
+  }
+
+  /** The lights that also reach the things of this layer. */
+  lightLayer(layer: number) {
+    for (const light of [this.sun, this.sky]) light.layers.enable(layer);
+  }
+
+  /** The land of this scene, if it is already made. */
+  of(scene: Shown): Group | undefined {
+    return this.fields.get(nameOf(scene))?.group;
+  }
+
+  /** Makes the land of a scene, hidden, in short steps. */
+  *make(scene: Shown, distance: number): Steps {
+    // The last landscapes stay, so going back to one is instant.
+    if (this.fields.size > 6) this.forget();
+    this.fields.set(nameOf(scene), yield* this.plant(scene, distance));
+  }
+
+  /** Changes the land for the one of this scene, which is already made. */
+  show(scene: Shown) {
+    const field = this.fields.get(nameOf(scene))!;
+    if (field === this.shown) return;
     if (this.shown) this.shown.group.visible = false;
     field.group.visible = true;
     this.shown = field;
-    this.uniforms.mountains!.value = this.horizons(SCENERY[place].horizon);
-    this.uniforms.haze = { value: SCENERY[place].haze };
-    this.uniforms.blue!.value.set(...SCENERY[place].sky.blue);
-    this.uniforms.clouds!.value = SCENERY[place].sky.clouds;
-    this.uniforms.peaks!.value = SCENERY[place].peaks;
+    const { horizon, haze, sky, peaks } = SCENERY[scene.place];
+    this.uniforms.mountains!.value = this.horizons(horizon);
+    this.uniforms.haze = { value: haze };
+    this.uniforms.blue!.value.set(...sky.blue);
+    this.uniforms.clouds!.value = sky.clouds;
+    this.uniforms.peaks!.value = peaks;
+    // Fewer blades of grass on a device that is late. They go now, when nobody can see it.
+    if (this.thinned) field.grass.count = Math.floor(field.blades * 0.6);
     Object.assign(this.sun.shadow.camera, { left: -field.reach, right: field.reach, top: field.reach, bottom: -field.reach, near: 1, far: 60 });
     this.sun.shadow.camera.updateProjectionMatrix();
-    return true;
   }
 
-  private plant(design: Design, place: Place, distance: number): Field {
+  private *plant({ design, place }: Shown, distance: number): Steps<Field> {
     const { fabrics, detail, stock } = this;
     const scenery = SCENERY[place];
     const { water, crops } = scenery;
     const group = new Group();
     const away = awayFrom(design);
     const [a, b] = shapeOf(design);
-    const wide = Math.max(a, b) + 1.2;
-    const room = wide + 2.5;
+    const lie = lieOf({ design, place }, distance);
+    const { room } = lie;
+    const wide = room - 2.5;
     const door = design.kind === "dome" || design.kind === "oven" ? a : b;
-    const lie: Lie = { water, relief: scenery.relief, room, clear: distance * 1.3 + 7 };
     const rim = lie.clear + scenery.relief.from;
     const flow = { value: new Vector4(...flowOf(lie)) };
     const height = (x: number, z: number) => heightAt(lie, x, z);
@@ -271,6 +318,7 @@ export class Land {
     const cells = detail < 1 ? 192 : 320;
     const known = new Uint8Array(cells * cells * 4);
     for (let j = 0; j < cells; j++) {
+      yield;
       for (let i = 0; i < cells; i++) {
         const [x, z] = [((i + 0.5) / cells - 0.5) * FIELD, ((j + 0.5) / cells - 0.5) * FIELD];
         const bed = cropAt(x, z);
@@ -287,12 +335,15 @@ export class Land {
     const at = ground.getAttribute("position");
     const uv = ground.getAttribute("uv");
     for (let i = 0; i < at.count; i++) {
+      if (i % 400 === 0) yield;
       // Smaller squares near the house.
       const [x, z] = [at.getX(i), at.getZ(i)].map((v) => Math.sign(v) * (Math.abs(v) / EDGE) ** 1.7 * EDGE);
       at.setXYZ(i, x!, height(x!, z!), z!);
       uv.setXY(i, x!, z!);
     }
+    yield;
     ground.computeVertexNormals();
+    yield;
     const { hue, strong, light, tall } = scenery.grass;
     const lawn = new Color().setHSL(hue, strong * 0.8, light * 2.1);
     const earth = new Mesh(ground, patch(new MeshStandardMaterial({ map: fabrics.soil, bumpMap: fabrics.soil, bumpScale: sand ? 1.2 : 3, roughness: 1, color: scenery.soil }), "ground", {
@@ -354,6 +405,7 @@ export class Land {
     const tufts: { x: number; z: number; size: number }[] = [];
     const wanted = Math.round((detail < 1 ? 6200 : 19_000) * (crops || sand ? 0.55 : tussock ? (detail < 1 ? 0.95 : 0.62) : 1));
     for (let tries = 0; tufts.length < wanted && tries < wanted * 4; tries++) {
+      if (tries % 200 === 0) yield;
       const q = Math.sqrt(random()) ** 1.25 * close;
       const turn = random() * Math.PI * 2;
       const [x, z] = [Math.cos(turn) * q, Math.sin(turn) * q];
@@ -361,16 +413,18 @@ export class Land {
       if (random() < green * 1.05 - 0.05) tufts.push({ x, z, size: (0.45 + 0.75 * random()) * (0.55 + 0.45 * green) * (0.7 + 0.75 * soft(x * 0.6, z * 0.6)) });
     }
     const grass = new InstancedMesh(tussock ? stock.tussock : stock.blades, stock.grass, tufts.length);
-    tufts.forEach(({ x, z, size }, i) => {
+    for (const [i, { x, z, size }] of tufts.entries()) {
+      if (i % 200 === 0) yield;
       set(grass, i, x, z, -0.01, tussock ? [tall * size * 1.5, tall * size * 1.1, tall * size * 1.5] : [0.3, tall * size * (1 + 0.5 * step(close * 0.4, close, Math.hypot(x, z))), 0.3]);
       const dry = soft(x * 0.22, z * 0.22);
       grass.setColorAt(i, colour.setHSL(hue + 0.035 * (0.5 - dry) - random() * 0.045, strong * (0.85 + random() * 0.4), light * (0.75 + random() * 0.65 + dry * 0.3)));
-    });
+    }
     grass.receiveShadow = true;
     add(grass);
 
     // Small stones where the ground is bare.
     const pebbles = new InstancedMesh(stock.pebble, stock.rock, sand ? 60 : 220);
+    yield;
     for (let i = 0; i < pebbles.count; i++) {
       const [q, turn] = [wide * 0.8 + random() * 6, random() * Math.PI * 2];
       const [x, z] = [Math.cos(turn) * q, Math.sin(turn) * q];
@@ -384,6 +438,7 @@ export class Land {
     if (scenery.boulders) {
       const boulders = new InstancedMesh(stock.boulder, stock.rock, scenery.boulders);
       for (let i = 0; i < boulders.count; i++) {
+        yield;
         let [x, z] = [0, 0];
         const beside = water && random() < 0.85;
         const [sin, cos, middle, half] = flow.value.toArray();
@@ -407,32 +462,38 @@ export class Land {
     if (crops) {
       const places: [number, number, number][] = [];
       const [across, along] = [0.7, detail < 1 ? 0.62 : 0.46];
-      for (let x = -24.5; x < 25; x += across) for (let z = -25; z < 25; z += along) if (cropAt(x, z) > 0.6) places.push([x + 0.175, z + (random() - 0.5) * 0.12, Math.floor((x + 40) / 11.2) + 3 * Math.floor((z + 50) / 11)]);
+      for (let x = -24.5; x < 25; x += across) {
+        yield;
+        for (let z = -25; z < 25; z += along) if (cropAt(x, z) > 0.6) places.push([x + 0.175, z + (random() - 0.5) * 0.12, Math.floor((x + 40) / 11.2) + 3 * Math.floor((z + 50) / 11)]);
+      }
       const beds = new InstancedMesh(stock.crop, stock.greens, places.length);
       // Each plot has its own vegetable: cabbage, potato, garlic, lettuce, beans.
-      const plots: [number, number, number, number, number][] = [[0.27, 0.6, 0.15, 1.5, 1], [0.28, 0.58, 0.1, 1.7, 1.3], [0.31, 0.32, 0.16, 1, 1.5], [0.26, 0.6, 0.145, 1.45, 0.95], [0.28, 0.6, 0.12, 1.6, 1.15]];
-      places.forEach(([x, z, plot], i) => {
+      const plots = [[0.27, 0.6, 0.15, 1.5, 1], [0.28, 0.58, 0.1, 1.7, 1.3], [0.31, 0.32, 0.16, 1, 1.5], [0.26, 0.6, 0.145, 1.45, 0.95], [0.28, 0.6, 0.12, 1.6, 1.15]];
+      for (const [i, [x, z, plot]] of places.entries()) {
+        if (i % 200 === 0) yield;
         const [h, s, l, w, t] = plots[(plot * 7) % plots.length]!;
         const size = 0.85 + random() * 0.35;
-        set(beds, i, x, z, 0, [w * size, t * size, w * size]);
-        beds.setColorAt(i, colour.setHSL(h, s, l * (0.8 + random() * 0.4)));
-      });
+        set(beds, i, x, z, 0, [w! * size, t! * size, w! * size]);
+        beds.setColorAt(i, colour.setHSL(h!, s!, l! * (0.8 + random() * 0.4)));
+      }
       beds.receiveShadow = true;
       add(beds);
     }
 
     const { pines, broad, palms, bananas } = scenery;
-    const grow = (kind: typeof stock.broad, count: number, where: (i: number) => [x: number, z: number, size: number], tint: (colour: Color) => void, shade = false, sunk = 0) => {
+    const grow = function* (kind: typeof stock.broad, count: number, where: (i: number) => [x: number, z: number, size: number], tint: (colour: Color) => void, shade = false, sunk = 0): Steps {
       if (!count) return;
       const spots = Array.from({ length: count }, (_, i) => where(i)).filter(([x, z]) => shoreAt(x, z) > 0.8);
       const trunks = new InstancedMesh(kind.trunk, kind.bark, spots.length);
       const tops = kind.crowns.map((crown, k) => new InstancedMesh(crown, kind.leaves, Math.ceil((spots.length - k) / kind.crowns.length)));
-      spots.forEach(([x, z, size], i) => {
+      yield;
+      for (const [i, [x, z, size]] of spots.entries()) {
+        if (i % 100 === 0) yield;
         const [mesh, slot] = [tops[i % tops.length], Math.floor(i / tops.length)];
         set(mesh!, slot, x, z, -0.05 - sunk * size, [size, size * (0.9 + random() * 0.25), size]);
         mesh!.setColorAt(slot, (tint(colour), colour));
         trunks.setMatrixAt(i, matrix);
-      });
+      }
       for (const mesh of [trunks, ...tops]) mesh.castShadow = shade;
       add(trunks, ...tops);
     };
@@ -446,15 +507,15 @@ export class Land {
     const [hue2, strong2, light2] = scenery.woods.tint;
     const leafy = (more: number) => (c: Color) => { c.setHSL(hue2 + (random() - 0.5) * 0.05, strong2 + 0.04, light2 * more * (0.8 + random() * 0.4)); };
     const deep = Math.max(6, scenery.relief.from + 6);
-    grow(stock.pine, manyPines, ring(manyPines, 0, deep, 1, 0.6), leafy(1.35));
-    grow(stock.broad, manyBroad, ring(manyBroad, 0, deep, 1.05, 0.6), leafy(1.3));
+    yield* grow(stock.pine, manyPines, ring(manyPines, 0, deep, 1, 0.6), leafy(1.35));
+    yield* grow(stock.broad, manyBroad, ring(manyBroad, 0, deep, 1.05, 0.6), leafy(1.3));
     // Not between the camera and the house.
     const aside = (from: number, to: number): [number, number] => {
       const q = from + random() * (to - from);
       const turn = q < distance * 1.25 ? 1.15 + random() * (Math.PI * 2 - 2.3) : random() * Math.PI * 2;
       return [Math.sin(turn) * q, Math.cos(turn) * q];
     };
-    grow(stock.pine, scenery.young, () => [...aside(room + 6, rim), 0.24 + random() * 0.28], leafy(1.45), false, 4.2);
+    yield* grow(stock.pine, scenery.young, () => [...aside(room + 6, rim), 0.24 + random() * 0.28], leafy(1.45), false, 4.2);
     // The forest covers the hills, and its first bushes come down to the meadow.
     const { kind, cover, tall: canopy } = scenery.woods;
     const { shape, leaves } = stock.woods[kind];
@@ -463,6 +524,7 @@ export class Land {
     for (const [mesh, high, last] of [[wood, canopy, EDGE - 8], [mixed, kind === "pine" ? 2 : 3.4, rim + 34]] as const) {
       let i = 0;
       for (let tries = 0; i < mesh.count && tries < mesh.count * 4; tries++) {
+        if (tries % 200 === 0) yield;
         const [turn, q] = [random() * Math.PI * 2, rim - 3 + random() ** 0.8 * (last - rim + 3)];
         const [x, z] = [Math.sin(turn) * q, Math.cos(turn) * q];
         if (shoreAt(x, z) < shoal + 1 || soft(x * 0.07 + 3, z * 0.07) > cover * 0.62 + 0.3 * step(rim, rim + 30, q)) continue;
@@ -491,25 +553,22 @@ export class Land {
       add(tunnels, windbreak);
     }
     // A few pines stand near the house, where their shadow reaches it.
-    if (pines > 8) grow(stock.pine, 4, (i) => { const [turn, q] = [[2.3, 3.0, 3.9, 4.6][i], room + 2.4 + (i % 2) * 2.2]; return [Math.sin(turn!) * q, Math.cos(turn!) * q, 0.62 + random() * 0.2]; }, leafy(1.5), true);
+    if (pines > 8) yield* grow(stock.pine, 4, (i) => { const [turn, q] = [[2.3, 3.0, 3.9, 4.6][i], room + 2.4 + (i % 2) * 2.2]; return [Math.sin(turn!) * q, Math.cos(turn!) * q, 0.62 + random() * 0.2]; }, leafy(1.5), true);
     const tops = [2.0, 2.35, 2.6, 3.5, 3.75, 4.3, 4.55, 1.8, 3.05];
-    grow(stock.banana, bananas, (i) => { const q = wide + 3.2 + ((i * 1.7) % 2.6); return [Math.sin(tops[i]!) * q, Math.cos(tops[i]!) * q, (0.95 + random() * 0.45) * Math.min(1, 0.55 + wide * 0.1)]; }, (c) => c.setScalar(0.85 + random() * 0.3), true);
-    grow(stock.palm, palms, (i) => {
+    yield* grow(stock.banana, bananas, (i) => { const q = wide + 3.2 + ((i * 1.7) % 2.6); return [Math.sin(tops[i]!) * q, Math.cos(tops[i]!) * q, (0.95 + random() * 0.45) * Math.min(1, 0.55 + wide * 0.1)]; }, (c) => c.setScalar(0.85 + random() * 0.3), true);
+    yield* grow(stock.palm, palms, (i) => {
       if (i < 6) { const [turn, q] = [[2.05, 4.15, 2.5, 3.75, 1.7, 4.6][i], room + 0.6 + (i % 3) * 1.1]; return [Math.sin(turn!) * q, Math.cos(turn!) * q, 0.85 + random() * 0.3]; }
       return [...aside(room + 3, rim + 8), 1.15 + random() * 0.55];
     }, (c) => c.setHSL(0.19 + random() * 0.04, 0.26, 0.25 + random() * 0.14), true);
 
     group.visible = false;
     this.scene.add(group);
-    if (this.thinned) grass.count = Math.floor(grass.count * 0.6);
-    return { group, grass, far: distance, reach: wide + 3.4 };
+    return { group, grass, blades: grass.count, far: distance, reach: wide + 3.4 };
   }
 
-  /** Fewer blades of grass, for a device that is late. */
+  /** The next landscapes will have fewer blades of grass, for a device that is late. */
   thin() {
-    if (this.thinned) return;
     this.thinned = true;
-    for (const { grass } of this.fields.values()) grass.count = Math.floor(grass.count * 0.6);
   }
 
   update(view: View, seconds: number, moved: boolean) {
@@ -529,14 +588,16 @@ export class Land {
     this.sun.intensity = 6.4 - 4.2 * night;
     this.sky.color.setRGB(...sky);
     this.sky.groundColor.setRGB(0.3 * colour[0] / 3, 0.23 * colour[1] / 3, 0.14 * colour[2] / 3);
-    this.sky.intensity = 1.8 - 0.35 * night;
+    // In a room the light comes back from the floor and the walls.
+    const inside = view.tour?.inside ?? 0;
+    this.sky.groundColor.lerp(this.bounce, inside * (1 - 0.75 * night));
+    this.sky.intensity = (1.8 - 0.35 * night) * (1 + (0.35 - 0.7 * night) * inside);
 
-    const veil = view.mist ?? 0;
     const haze = this.uniforms.haze!.value * (1 - night * 0.6);
     const { far: distance } = this.shown!;
-    this.fog.near = near!.value = distance * 1.3 * (1 - veil);
-    this.fog.far = far!.value = (distance * 1.3 + 270 - 235 * Math.sqrt(Math.min(1, haze * 1.6))) * (1 - veil) + distance * 0.75 * veil;
-    mist!.value = Math.max(veil, haze * 0.62);
+    this.fog.near = near!.value = distance * 1.3;
+    this.fog.far = far!.value = distance * 1.3 + 270 - 235 * Math.sqrt(Math.min(1, haze * 1.6));
+    mist!.value = haze * 0.62;
     this.fog.color.setRGB(0.12 * colour[0] + sky[0] * 0.2, 0.135 * colour[1] + sky[1] * 0.23, 0.12 * colour[2] + sky[2] * 0.3).lerp(new Color(0.014, 0.021, 0.04), night);
     (this.flies.material as PointsMaterial).opacity = Math.max(0, (night - 0.4) / 0.6);
     this.flies.visible = night > 0.4;
@@ -563,5 +624,6 @@ export class Land {
   destroy() {
     this.shown = null;
     this.forget();
+    this.spare?.dispose();
   }
 }

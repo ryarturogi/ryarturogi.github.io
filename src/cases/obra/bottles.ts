@@ -114,7 +114,7 @@ export function layBottles(design: Design, walls: { wall: Wall; drawing?: Drawin
     // Around a door or a window there is wood or a rim of plaster.
     if (!inside || toOpening(side, s, c) < 0.2) return [];
     const matrix = side.frame(s, c);
-    if (holder.hides?.(new Vector3().setFromMatrixPosition(matrix))) return [];
+    if (holder.within && holder.within(new Vector3().setFromMatrixPosition(matrix)) < 0) return [];
     const scale = size * (0.9 + random() * 0.25);
     return [{ matrix: matrix.multiply(new Matrix4().makeTranslation(0, 0, face)).scale(new Vector3(scale, scale, 1)), key: side.height(c) }];
   });

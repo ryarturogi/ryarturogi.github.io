@@ -25,11 +25,29 @@ export interface View {
   shiftY: number;
   /** While the visitor changes the size, how much of the new one is shown. */
   stretch?: number;
-  /** A cloud that covers everything at 1, while one landscape gives way to the next. */
-  mist?: number;
+  /** The visitor goes around in the scene, with their own eyes. */
+  tour?: Eyes;
 }
 
-type Vector = [number, number, number];
+/** What a visitor sees who can go anywhere. */
+export interface Eyes {
+  eye: Vector;
+  /** Where they look, in radians: around, and up. */
+  yaw: number;
+  pitch: number;
+  /** How much closer things look: 1 is with bare eyes. */
+  lens: number;
+  /** How far the doors are open, and how much of the light of a room there is, from 0 to 1. */
+  open: number;
+  inside: number;
+  /** The lamp of the room. */
+  lamp: Vector;
+}
+
+/** A house in its landscape. */
+export type Scene = Pick<View, "place" | "design">;
+
+export type Vector = [number, number, number];
 
 /** How much clay covers a finished wall. The rest shows how it was made. */
 const FINISHED_COAT: Record<Wall, number> = { superadobe: 1, quincha: 1, coB: 1, adobe: 0, madera: 0, piedra: 0 };
@@ -102,8 +120,14 @@ export function lightAt(hour: number) {
   return { sun: unit(blend(a!.sun, b!.sun, t)), colour: blend(a!.colour, b!.colour, t), sky: blend(a!.sky, b!.sky, t), night: mix(a!.night, b!.night, t) };
 }
 
+/** Metres from the camera to a building that is seen whole. */
+export const distanceTo = (design: Design) => cameraAt({ design, turn: 0, tilt: 0, zoom: 1 }, 1, 1).distance;
+
+/** Half of the height that bare eyes see one metre away. A phone held upright shows more of it. */
+export const sightOf = (width: number, height: number) => (height > width ? 0.95 : 0.62);
+
 /** Where the camera stands, for a canvas of this size. */
-export function cameraAt({ design, turn, tilt, zoom }: View, width: number, height: number) {
+export function cameraAt({ design, turn, tilt, zoom }: Pick<View, "design" | "turn" | "tilt" | "zoom">, width: number, height: number) {
   const { wide, high } = boundsOf(design);
   const short = Math.min(width, height);
   const middle = high * 0.46;

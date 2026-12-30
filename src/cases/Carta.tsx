@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Lang } from '../i18n/content';
 import { DISHES, mark, MEALS, PaperSound, planMenu, TABLE, type Dish } from './menu';
+import type { PaperTurn } from './obra/turn/paper-turn';
 
 interface Props { lang: Lang; art: { inks: Record<string, string>; bow: string[]; corner: string; sprig: string } }
 /** The raffia comes loose, and then the cover turns. */
 const UNTIE = 1350;
+/** On a slow connection the cover waits this long for the paper that bends, at most. */
+const WAIT = 700;
 const TURN = 1000;
+/** The same with paper that bends: the cover, and a page. Thick paper takes its time. */
+const [HEAVY, LIGHT] = [1500, 1250];
 const LAST = MEALS.length;
 
 const text = {
@@ -34,8 +40,12 @@ export default function Carta({ lang, art }: Props) {
   const sound = useRef<PaperSound | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const card = useRef<HTMLDivElement>(null);
+  /** The page in the air is a drawing, and the real one waits for it without being seen. */
+  const [air, setAir] = useState(false);
+  const paper = useRef<PaperTurn | null>(null);
+  const closed = useRef(false);
 
-  useEffect(() => () => { clearTimeout(timer.current); sound.current?.close(); }, []);
+  useEffect(() => { closed.current = false; return () => { closed.current = true; clearTimeout(timer.current); sound.current?.close(); paper.current?.dispose(); paper.current = null; }; }, []);
   const hear = () => {
     sound.current ??= new PaperSound();
     if (!hearing) sound.current.play('page');
@@ -50,13 +60,26 @@ export default function Carta({ lang, art }: Props) {
     if (card.current!.getBoundingClientRect().top < 0) card.current!.scrollIntoView({ block: 'start' });
   }, [page, cover]);
 
+  const find = (name: string) => card.current!.querySelector<HTMLElement>(name)!;
+  /** What bends the paper arrives when somebody is about to open the card. Without it the pages turn as flat cards. */
+  const ready = useRef<Promise<void> | null>(null);
+  const prepare = () => (ready.current ??= still() ? Promise.resolve() : bend());
+  const bend = async () => {
+    for (const image of card.current!.querySelectorAll('img')) image.loading = 'eager';
+    const made = await import('./obra/turn/paper-turn').then(({ createPaperTurn }) => createPaperTurn(find('.carta-card'))).catch(() => null);
+    if (closed.current) made?.dispose(); else paper.current = made;
+  };
   const open = () => {
     if (cover !== 'tied') return;
     play('raffia');
     if (still()) { setCover('open'); return; }
+    const isReady = prepare();
     setCover('loose');
-    timer.current = setTimeout(() => {
+    timer.current = setTimeout(async () => {
+      await Promise.race([isReady, new Promise((resolve) => setTimeout(resolve, WAIT))]);
+      if (closed.current) return;
       play('page');
+      if (paper.current?.start({ first: find('.carta-cover'), second: find(`[data-page="${page}"]`), isForward: true, milliseconds: HEAVY, onEnd: () => {} })) { flushSync(() => setCover('open')); return; }
       setCover('turning');
       timer.current = setTimeout(() => setCover('open'), TURN);
     }, UNTIE);
@@ -65,10 +88,15 @@ export default function Carta({ lang, art }: Props) {
     if (next === page) return;
     clearTimeout(timer.current);
     play('page');
-    setCover('open');
-    setPage(next);
-    setLeft(still() ? undefined : page);
-    timer.current = setTimeout(() => setLeft(undefined), TURN);
+    const calm = still();
+    // Both pages have to be there to be drawn, before anything is seen to change.
+    flushSync(() => { setCover('open'); setPage(next); setLeft(calm ? undefined : page); setAir(!calm && !!paper.current); });
+    if (calm) return;
+    const end = () => { setLeft(undefined); setAir(false); };
+    const [first, second] = [Math.min(page, next), Math.max(page, next)].map((i) => find(`[data-page="${i}"]`));
+    if (paper.current?.start({ first: first!, second: second!, isForward: next > page, milliseconds: LIGHT, onEnd: () => flushSync(end) })) return;
+    setAir(false);
+    timer.current = setTimeout(end, TURN);
   };
 
   const line = (dish: Dish) => (
@@ -118,10 +146,10 @@ export default function Carta({ lang, art }: Props) {
         <div className="carta-card">
           <i className="carta-under" /><i className="carta-under" />
           {t.titles.map((title, i) => {
-            const turning = left !== undefined && i === Math.min(left, page);
+            const upper = left !== undefined && i === Math.min(left, page);
             return (
               <section key={title} className="carta-sheet" data-page={i} hidden={(i !== page || cover === 'tied') && i !== left} inert={i !== page || tied}
-                data-leaving={i === left || undefined} data-turn={turning ? (left < page ? 'on' : 'back') : undefined} data-folded={i !== LAST || undefined}>
+                data-leaving={i === left || undefined} data-air={air && (i === page || i === left) ? (upper ? 'up' : 'under') : undefined} data-turn={upper && !air ? (left < page ? 'on' : 'back') : undefined} data-folded={i !== LAST || undefined}>
                 <img className="carta-corner" src={art.corner} alt="" width="640" height="600" /><img className="carta-corner" src={art.corner} alt="" width="640" height="600" />
                 <h4 tabIndex={-1}>{title}</h4>
                 <img className="carta-sprig" src={art.sprig} alt="" width="420" height="150" />
@@ -135,7 +163,7 @@ export default function Carta({ lang, art }: Props) {
           })}
           {cover !== 'open' && (
             // The whole card can be pressed. The button is there for the keyboard, and says what happens.
-            <div className="carta-sheet carta-cover" data-state={cover} data-turn={cover === 'turning' ? 'on' : undefined} onClick={open}>
+            <div className="carta-sheet carta-cover" data-state={cover} data-turn={cover === 'turning' ? 'on' : undefined} onPointerEnter={() => void prepare()} onFocus={() => void prepare()} onClick={open}>
               <img className="carta-corner" src={art.corner} alt="" width="640" height="600" /><img className="carta-corner" src={art.corner} alt="" width="640" height="600" />
               <p className="carta-title">{t.cover}</p>
               <p>{t.from}</p>

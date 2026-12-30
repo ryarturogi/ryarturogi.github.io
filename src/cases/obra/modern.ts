@@ -1,13 +1,14 @@
 import { BoxGeometry, BufferGeometry, Float32BufferAttribute, CircleGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Matrix4, MeshStandardMaterial, Shape, ShapeGeometry, Vector2, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Design, Wall as WallName } from "./design";
-import type { House, Spread } from "./house";
+import { flush, LIME, type House, type Spread } from "./house";
+import type { Steps } from "./steps";
 import { plankGeometry, type Drawing } from "./kit";
-import { block, deck, flatRoof, move, plain, pole, posts, railing, shows, spin, stairs } from "./carpentry";
+import { archedPane, block, deck, flatRoof, move, plain, pole, posts, railing, shows, spin, stairs } from "./carpentry";
 import { finishPatio, finishTerrace } from "./gardens";
 import { patternPicture, type Pattern } from "./patterns";
 import { coatOf, LIFT, shapeOf, type View } from "./view";
-import { blocksOf, dice, domesOf, floorsOf, ovalAt, OVAL_GLASS, ovalOf, partsOf, SILL, terraceOf, type Dome, type Placed, type Wall } from "./wall";
+import { blocksOf, dice, domesOf, floorsOf, LINING, ovalAt, OVAL_GLASS, ovalOf, partsOf, passage, SILL, terraceOf, VAULT, type Dome, type Placed, type Wall } from "./wall";
 
 interface Part {
   wall: Wall;
@@ -73,8 +74,8 @@ export function planOf({ design }: House): Part[] {
   ];
 }
 
-export function finishModern(house: House) {
-  ({ domes: finishDomes, flat: finishFlat, curve: finishCurve, loft: finishLoft, patio: finishPatio, terrace: finishTerrace } as Record<string, (house: House) => void>)[house.design.kind]!(house);
+export function* finishModern(house: House): Steps {
+  yield* ({ domes: finishDomes, flat: finishFlat, curve: finishCurve, loft: finishLoft, patio: finishPatio, terrace: finishTerrace } as Record<string, (house: House) => Steps>)[house.design.kind]!(house);
 }
 
 const limeOf = (house: House) => new MeshStandardMaterial({ map: house.fabrics.plaster, bumpMap: house.fabrics.plaster, bumpScale: 0.8, color: "#f4e2c4", roughness: 0.95 });
@@ -95,18 +96,28 @@ function glazedArch(house: House, where: Matrix4, { half, straight, leaves }: Do
   rim.absarc(0, straight, half - 0.08, 0, Math.PI, false);
   rim.lineTo(-half + 0.08, 0);
   const parts: BufferGeometry[] = [new ExtrudeGeometry(rim, { depth: 0.14, bevelEnabled: false, curveSegments: 28 }).translate(0, 0, -0.07)];
-  for (let i = 1; i < leaves; i++) {
-    const x = ((i / leaves) * 2 - 1) * half;
-    const top = straight + Math.sqrt(half * half - x * x) - 0.05;
-    parts.push(block(i * 2 === leaves ? 0.12 : 0.06, top, 0.09, x, top / 2, 0));
+  const [inner, free] = [half - 0.06, Math.min(half - 0.06, passage(half, leaves))];
+  const across = (x: number) => (x / inner + 1) / 2;
+  for (const side of [-1, 1]) {
+    const pane = (x1: number, x2: number) => {
+      const [a, b] = side < 0 ? [-x2, -x1] : [x1, x2];
+      const { bars, glass } = archedPane(inner, straight, a, b);
+      return { bars, glass: fitGlass(glass, across(a), across(b)) };
+    };
+    // The two leaves in the middle open, and the panes beside them do not.
+    if (inner - free > 0.05) {
+      const { bars, glass } = pane(free, inner);
+      parts.push(...bars);
+      house.frame(glass, where, from, house.glass).castShadow = false;
+    }
+    const { bars, glass } = pane(0.004, free);
+    bars.push(new CylinderGeometry(0.013, 0.013, 0.42, 8).toNonIndexed().translate(side * 0.11, 1, 0.09));
+    house.leaf(bars, glass, where, side * free, -side, from);
   }
-  parts.push(block(half * 2 - 0.1, 0.06, 0.09, 0, straight, 0), block(half * 2 - 0.1, 0.12, 0.09, 0, 0.06, 0));
-  for (const side of [-1, 1]) parts.push(new CylinderGeometry(0.013, 0.013, 0.42, 8).toNonIndexed().translate(side * 0.11, 1, 0.09));
   house.frame(mergeGeometries(parts), where, from, house.plainWood);
-  house.frame(fitGlass(new ShapeGeometry(outline(half - 0.04), 28)), where.clone().multiply(move(0, 0, -0.01)), from, house.glass).castShadow = false;
 }
 
-function finishDomes(house: House) {
+function* finishDomes(house: House): Steps {
   const domes = domesOf(house.design);
   const walls = partsOf(house.design);
   const lime = limeOf(house);
@@ -115,7 +126,7 @@ function finishDomes(house: House) {
     const place = new Matrix4().makeRotationY(turn).setPosition(centre[0], 0, centre[1]);
     house.layBase(walls[i]!);
     house.floor(new CircleGeometry(radius - 0.2, 40).translate(centre[0], -centre[1], 0));
-    house.portal(radius, dome, 1.5, place);
+    house.portal(radius, dome, 1.5, walls[i]!, place);
     // A line of lime around the arch.
     const shape = new Shape();
     const [outer, inner] = [half + 0.33, half + 0.17];
@@ -140,8 +151,32 @@ function finishDomes(house: House) {
     }
   });
   const { radius, half } = domes[0]!;
+  // A short vault joins the rooms, where the domes meet.
+  const inside = LINING[house.design.wall] + 0.01;
+  const passages = limeOf(house);
+  passages.color.set(LIME).multiplyScalar(1.3);
+  house.painted.push(passages);
+  for (const { centre: [x, z], radius: side } of domes.slice(1)) {
+    const profile = new Shape();
+    const thick = VAULT.half + 0.2;
+    profile.moveTo(-thick, 0);
+    profile.lineTo(-thick, VAULT.straight);
+    profile.absarc(0, VAULT.straight, thick, Math.PI, 0, true);
+    profile.lineTo(thick, 0);
+    profile.lineTo(VAULT.half, 0);
+    profile.lineTo(VAULT.half, VAULT.straight);
+    profile.absarc(0, VAULT.straight, VAULT.half, 0, Math.PI, false);
+    profile.lineTo(-VAULT.half, 0);
+    const long = Math.hypot(x, z);
+    const vault = new ExtrudeGeometry(profile, { depth: long, bevelEnabled: false, curveSegments: 24 });
+    const [here, there] = [walls[0]!.skin!, walls[domes.findIndex(({ radius: one, centre }) => one === side && centre[0] === x)]!.skin!];
+    flush(vault, (px, py, pz) => (pz < long / 2 ? Math.min(here(px, py, inside), long - there(px, py, 0)) : Math.max(long - there(px, py, inside), here(px, py, 0))));
+    // It is only seen from the rooms, and has their colour.
+    shows(house, [house.add(vault, passages, new Matrix4().makeRotationY(Math.atan2(x, z)))], (view) => view.coat > 0.42);
+  }
   house.lamp.position.set(0, 1.6, radius + 0.6);
   house.lamp.distance = 8;
+  yield;
   // A round terrace of stone in front of the big arch.
   const terrace = house.add(new CylinderGeometry(half + 1.5, half + 1.6, 0.12, 48).scale(1, 1, 0.75).translate(0, 0.02, radius + 0.9), new MeshStandardMaterial({ map: house.fabrics.rock, bumpMap: house.fabrics.rock, bumpScale: 2.5, color: "#d9c3a8", roughness: 0.95 }));
   shows(house, [terrace], (view) => view.footing > 0.9);
@@ -149,11 +184,14 @@ function finishDomes(house: House) {
   house.ladder(radius + 1, 0.62, 3.4);
 }
 
-function finishFlat(house: House) {
+function* finishFlat(house: House): Steps {
   const { a, b, high, tower, glass, side } = blocksOf(house.design);
   for (const wall of partsOf(house.design)) house.layBase(wall, 0.14);
   house.floor(new BoxGeometry(a * 2 - 0.3, b * 2 - 0.3, 0.04));
-  house.opening(move(glass.x, 0, b), glass.half, glass.from, glass.to, Math.max(4, 2 * Math.round(glass.half / 0.85)), 0, false);
+  house.opening(move(glass.x, 0, b), glass.half, glass.from, glass.to, glass.panes, 0, false);
+  // The way from the long block to the tall one.
+  const { door } = tower;
+  house.frame(mergeGeometries([block(door.half * 2 + 0.16, 0.08, 0.56, 0, door.to, -0.2), ...[-1, 1].map((side) => block(0.08, door.to, 0.56, side * (door.half + 0.03), door.to / 2, -0.2))]), spin(Math.PI / 2, 0, 0, tower.x + tower.half), door.to, house.plainWood);
   house.opening(spin(Math.PI / 2, 0, 0, a), side, 0.75, glass.to, 2, 0, false);
   house.opening(move(tower.x, 0, tower.z).multiply(spin(-Math.PI / 2, 0, 0, tower.half)), 0.4, 1.1, 3, 1, 0, false);
   const front = 1.75;
@@ -171,29 +209,41 @@ function finishFlat(house: House) {
   house.ladder(a + 0.9, Math.PI / 2, 3);
 }
 
-function finishCurve(house: House) {
+function* finishCurve(house: House): Steps {
   const { design } = house;
-  const { shape, frame, glass, portholes, long } = ovalOf(design);
+  const { shape, frame, glass, panes, portholes, long } = ovalOf(design);
   const [wall] = partsOf(design);
-  house.layBase(wall!, 0.14);
+  house.layBase(wall!, 0.14, 0.09);
   const inside = new Shape(Array.from({ length: 80 }, (_, i) => { const [x, z] = ovalAt(shape, (i / 80) * Math.PI * 2); return new Vector2(x * 0.95, -z * 0.95); }));
   house.floor(new ShapeGeometry(inside));
 
+  yield;
   // The glass follows the curve in flat panes, with a post between them.
   const { from, to } = OVAL_GLASS;
-  const count = 2 * Math.round(glass / 0.85);
+  const count = panes;
   const wide = (glass * 2) / count;
   const bars: BufferGeometry[] = [];
-  for (let i = 0; i <= count; i++) bars.push(block(i * 2 === count ? 0.13 : 0.08, to - from, 0.2, 0, (from + to) / 2, -0.12).applyMatrix4(frame(-glass + i * wide, 0)));
+  for (let i = 0; i <= count; i++) if (i * 2 !== count) bars.push(block(0.08, to - from, 0.2, 0, (from + to) / 2, -0.12).applyMatrix4(frame(-glass + i * wide, 0)));
   for (let i = 0; i < count; i++) {
     const at = frame(-glass + (i + 0.5) * wide, 0);
-    for (const y of [from + 0.04, to - 0.45, to]) bars.push(block(wide + 0.02, 0.08, 0.18, 0, y, -0.12).applyMatrix4(at));
-    house.frame(fitGlass(new BoxGeometry(wide, to - from, 0.02), i / count, (i + 1) / count).translate(0, (from + to) / 2, -0.13), at, to, house.glass).castShadow = false;
+    const isLeaf = i === count / 2 - 1 || i === count / 2;
+    const rails = (isLeaf ? [from + 0.04, to - 0.45, to - 0.06] : [from + 0.04, to - 0.45]).map((y) => block(isLeaf ? wide - 0.09 : wide + 0.02, 0.08, isLeaf ? 0.07 : 0.18, 0, y, -0.12));
+    const glazing = fitGlass(new BoxGeometry(isLeaf ? wide - 0.09 : wide, to - from, 0.02), i / count, (i + 1) / count).translate(0, (from + to) / 2, -0.13);
+    bars.push(block(wide + 0.02, 0.08, 0.18, 0, to, -0.12).applyMatrix4(at));
+    if (isLeaf) {
+      const side = i < count / 2 ? 1 : -1;
+      for (const x of [-1, 1]) rails.push(block(0.06, to - from - 0.04, 0.07, x * (wide / 2 - 0.065), (from + to) / 2, -0.12));
+      house.leaf(rails, glazing, at, -side * (wide / 2 - 0.05), side, to);
+    } else {
+      bars.push(...rails.map((rail) => rail.applyMatrix4(at)));
+      house.frame(glazing, at, to, house.glass).castShadow = false;
+    }
   }
   house.frame(mergeGeometries(bars), new Matrix4(), to, house.plainWood);
   for (const s of [-glass * 0.5, glass * 0.5]) house.halo(new Vector3(0, 1.3, 0.35).applyMatrix4(frame(s, 0)), 2.8);
   for (const s of portholes) house.porthole(frame(s, SILL));
 
+  yield;
   // The roof is a hat that rises and falls as it goes around.
   const [a, b, high] = shape;
   const edge = 1 + 1.25 / Math.sqrt(a * b);
@@ -220,6 +270,7 @@ function finishCurve(house: House) {
     return geometry;
   };
   const ceiling = house.add(surface(0, 0.02), new MeshStandardMaterial({ map: house.fabrics.cane, color: design.roof === "living" ? "#7b5a3c" : "#a88a5c", roughness: 1, side: DoubleSide }));
+  yield;
   // Rafters come out like the ribs of an umbrella, and a bent beam joins their ends.
   const ribs: BufferGeometry[] = [];
   const beams = Math.round(long! / 0.85);
@@ -268,6 +319,7 @@ function finishCurve(house: House) {
   const tip = house.add(new CylinderGeometry(0.12, 0.34, 0.26, 20), new MeshStandardMaterial({ map: design.roof === "thatch" ? house.fabrics.thatch : house.fabrics.wood, color: design.roof === "living" ? "#5f6f35" : "#b3a287", roughness: 1 }), new Matrix4().setPosition(roofAt(0.01, 0).add(new Vector3(0, 0.2, 0))));
   shows(house, [tip], (view) => view.roof > 0.97);
 
+  yield;
   const front = b * 1.18;
   const columns = Array.from({ length: 6 }, (_, i) => ((i + 0.5) / 6 - 0.5) * 2.1).map((angle) => roofAt(edge - 0.12, angle));
   for (const at of columns) posts(house, [[at.x, at.z]], at.y, (view) => view.roof > 0.05);
@@ -279,7 +331,7 @@ function finishCurve(house: House) {
   house.ladder(a + 0.7, Math.PI / 2, 2.9);
 }
 
-function finishLoft(house: House) {
+function* finishLoft(house: House): Steps {
   const { a, b, eaves, glass, door, upper } = floorsOf(house.design);
   const [ground] = partsOf(house.design);
   house.layBase(ground!, 0.14);
@@ -291,6 +343,7 @@ function finishLoft(house: House) {
     house.opening(spin((sign * Math.PI) / 2, 0, 0, a), 0.7, 0.8, 2.2, 2, 0);
     house.opening(spin((sign * Math.PI) / 2, 0, 0, a), 0.6, LIFT + 0.8, LIFT + 2, 2, 0, false);
   }
+  yield;
   // Heavy beams carry the upper floor and come out under the balcony.
   const deep = 1.5;
   const count = Math.round((a * 2) / 0.9);
@@ -300,13 +353,17 @@ function finishLoft(house: House) {
   house.frame(plain(carried), new Matrix4(), LIFT - 0.7, house.beam);
   const isUp = (view: View) => view.rise * (house.wall.top + 0.6) > LIFT + 0.4;
   deck(house, a * 2 + 0.3, deep, move(0, LIFT + 0.02, b + 0.08), isUp);
+  // The floor of the rooms above is the ceiling of those below.
+  deck(house, a * 2 - 0.3, b * 2 - 0.1, move(0, LIFT + 0.02, -b + 0.1), isUp);
   posts(house, [-1, -0.34, 0.34, 1].map((x) => [x * (a - 0.05), b + deep - 0.05]), LIFT - 0.05, isUp);
 
+  yield;
   // The rail leaves a way in from the stairs at the right.
   const front = b + deep + 0.02;
   railing(house, [[-a - 0.08, b], [-a - 0.08, front], [a + 0.08, front]], LIFT + 0.04, isUp);
   stairs(house, a, b + deep - 0.4, front, isUp);
 
+  yield;
   house.roof(a, b, eaves, deep + 0.25, false);
   const top = eaves - (deep + 0.05) * 0.62 + 0.06;
   const high = [-1, -0.34, 0.34, 1].map((x) => new CylinderGeometry(0.06, 0.07, top - LIFT, 12).translate(x * (a - 0.05), (top + LIFT) / 2, b + deep - 0.05));
