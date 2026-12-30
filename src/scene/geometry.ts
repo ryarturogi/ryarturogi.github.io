@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { measureOutline, POLISH, type Outline } from './optics';
+import { CUT, measureOutline, RIDGE, type Outline } from './optics';
 import { DEPTH } from './parts';
 
 export interface PartGeometry {
+  /** Without normals: the shader of the glass takes them from the shape itself. */
   geometry: THREE.BufferGeometry;
   outline: THREE.Vector2[];
   /** Centre of the piece in logo coordinates (y down). */
@@ -24,6 +25,65 @@ function extrude(shape: THREE.Shape, depth: number, bevel: number) {
     bevelSegments: 6,
     curveSegments: 40,
   });
+  return geometry;
+}
+
+/** The outline moved inwards. Where a corner is tighter than the move, its points would cross to the other side, so they gather in the corner. */
+function inset(outline: THREE.Vector2[], by: number): THREE.Vector2[] {
+  if (!by) return outline;
+  const n = outline.length;
+  const at = (i: number) => outline[(i + n) % n]!;
+  const moved = outline.map((point, i) => {
+    const along = at(i + 1).clone().sub(at(i - 1)).normalize();
+    return new THREE.Vector2(-along.y, along.x).multiplyScalar(by).add(point);
+  });
+  const free = moved.map(({ x, y }, i) => {
+    // Only the outline near the point can be in its way.
+    for (let k = i - 45; k < i + 45; k++) {
+      const a = at((k + n) % n);
+      const b = at((k + 1 + n) % n);
+      const ex = b.x - a.x;
+      const ey = b.y - a.y;
+      const t = Math.min(1, Math.max(0, ((x - a.x) * ex + (y - a.y) * ey) / (ex * ex + ey * ey)));
+      if (Math.hypot(x - a.x - ex * t, y - a.y - ey * t) < by - 0.12) return false;
+    }
+    return true;
+  });
+  return moved.map((_, i) => {
+    let far = 0;
+    while (!free[(i + far) % n] && !free[(i - far + n) % n] && far < n / 2) far++;
+    return moved[free[(i + far) % n] ? (i + far) % n : (i - far + n) % n]!;
+  });
+}
+
+/** A flat outline with thickness, and a facet cut along both of its edges. */
+function cutSolid(drawn: THREE.Vector2[], depth: number): THREE.BufferGeometry {
+  const outline = THREE.ShapeUtils.isClockWise(drawn) ? [...drawn].reverse() : drawn;
+  const n = outline.length;
+  const half = depth / 2;
+  // Each ridge is polished round, so the facet starts and ends a little apart from where the flat sides would meet.
+  const flat = RIDGE * Math.tan(Math.PI / 8);
+  const slope = flat * Math.SQRT1_2;
+  const front = [[CUT + flat, half], [CUT - slope, half - slope], [slope, half - CUT + slope], [0, half - CUT - flat]] as const;
+  const upper = front.map(([by, z]) => ({ ring: inset(outline, by), z }));
+  const rings = [...upper, ...[...upper].reverse().map(({ ring, z }) => ({ ring, z: -z }))];
+  const spots: number[] = [];
+  const put = (point: THREE.Vector2, z: number) => spots.push(point.x, point.y, z);
+  for (let k = 0; k < rings.length - 1; k++) {
+    const above = rings[k]!;
+    const below = rings[k + 1]!;
+    for (let i = 0; i < n; i++) {
+      const next = (i + 1) % n;
+      for (const [{ ring, z }, index] of [[above, i], [below, i], [below, next], [above, i], [below, next], [above, next]] as const) put(ring[index]!, z);
+    }
+  }
+  const face = upper[0]!.ring.filter((point, i, ring) => point !== ring[(i + 1) % n]);
+  for (const triangle of THREE.ShapeUtils.triangulateShape(face, [])) {
+    for (const index of triangle) put(face[index]!, half);
+    for (const index of [...triangle].reverse()) put(face[index]!, -half);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
   return geometry;
 }
 
@@ -63,23 +123,19 @@ export function buildPart(path: string): PartGeometry {
   const parsed = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${path}"/></svg>`);
   const source = parsed.paths[0]!.toShapes()[0]!;
   const drawn: THREE.Vector2[] = [];
-  for (const point of source.getPoints(40)) {
+  for (const point of source.getPoints(110)) {
     const flipped = new THREE.Vector2(point.x, -point.y);
     const last = drawn.at(-1);
     if (!last || last.distanceTo(flipped) > 0.9) drawn.push(flipped);
   }
   if (drawn[0]!.distanceTo(drawn.at(-1)!) < 0.9) drawn.pop();
-  const outline = grind(drawn, 15);
+  const outline = grind(drawn, 13);
 
-  const shape = new THREE.Shape(outline);
   const box = new THREE.Box2().setFromPoints(outline);
   const center = box.getCenter(new THREE.Vector2());
-  let geometry: THREE.BufferGeometry = extrude(shape, DEPTH, POLISH);
-  geometry.translate(-center.x, -center.y, -DEPTH / 2 + POLISH);
-  geometry = toCreasedNormals(geometry, 0.4);
   const centered = outline.map((point) => point.clone().sub(center));
   return {
-    geometry,
+    geometry: cutSolid(centered, DEPTH),
     outline: centered,
     distances: measureOutline(centered),
     center: new THREE.Vector2(center.x, -center.y),

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { live } from '../live/card';
 import { mix } from '../live/palette';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { blockPolish, buildBlock, buildPart } from './geometry';
 import { createGlass, createShadow, type Backdrop } from './optics';
 import { LOGO, LOGO_SIZE } from './parts';
@@ -26,7 +27,7 @@ export function createCard(scene: THREE.Scene, studio: { sharp: THREE.CubeTextur
   const metal = new THREE.MeshPhysicalMaterial({ envMap: studio.blurred, metalness: 1, roughness: 0.16, envMapIntensity: 1.1 });
   for (const path of LOGO) {
     const part = buildPart(path);
-    const mesh = new THREE.Mesh(part.geometry, metal);
+    const mesh = new THREE.Mesh(toCreasedNormals(part.geometry, 0.4), metal);
     mesh.position.set(part.center.x - LOGO_SIZE[0] / 2, LOGO_SIZE[1] / 2 - part.center.y, 0);
     mark.add(mesh);
   }

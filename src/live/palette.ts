@@ -9,11 +9,13 @@ type Triple = [number, number, number];
 export const DEFAULT_FROM = '#1FC98A';
 export const DEFAULT_TO = '#04332B';
 
-/** The paper of each section: which color stains it, how light it is, and how much stain it takes. */
+/** The paper of each section: which color stains it, how light it is, and how much stain it takes. The letters stand on black with no color of its own, so all thirteen show as they are. */
 export const PAPERS = {
   hero: ['from', 0.93, 0.014],
   light: ['from', 0.93, 0.014],
-  contact: ['to', 0.2, 0.04],
+  contact: ['to', 0.15, 0.003],
+  /** The foot of the articles and the cover of the CV. */
+  dark: ['to', 0.2, 0.04],
 } as const;
 
 /**

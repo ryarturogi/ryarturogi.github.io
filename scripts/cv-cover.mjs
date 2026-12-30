@@ -6,6 +6,11 @@ const server = await preview({ root: '.', server: { port: 4392 }, logLevel: 'err
 const browser = await chromium.launch({ channel: 'chrome' });
 // 210 by 66 mm, the shape of the CV's first block.
 const page = await browser.newPage({ viewport: { width: 1260, height: 396 }, deviceScaleFactor: 2 });
+// The cover keeps the dark paper, since its text is light.
+await page.route('http://localhost:4392/', async (route) => {
+  const response = await route.fetch();
+  await route.fulfill({ response, body: (await response.text()).replaceAll('data-section="contact"', 'data-section="dark"') });
+});
 await page.goto('http://localhost:4392/');
 await page.waitForSelector('html.gl');
 await page.addStyleTag({

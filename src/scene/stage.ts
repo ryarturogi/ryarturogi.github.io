@@ -6,7 +6,7 @@ import { createCard } from './card';
 import { createDock, REACH } from './dock';
 import { createMap } from './map';
 import { buildPart } from './geometry';
-import { createBackdrop, createGlass, createGround, createShadow, createStudio, looks, MAX_SPOTS, MAX_STOPS, SUN, type Glass, type Shadow } from './optics';
+import { createBackdrop, createGlass, createGround, createShadow, createStudio, GLOW, LAMP, looks, MAX_SPOTS, MAX_STOPS, SUN, type Glass, type Shadow } from './optics';
 import { DEPTH, DOCK_TURN, PARTS, RG_CENTER, RG_LEAN, RG_SIZE, RG_TURN, type PartSpec } from './parts';
 
 /**
@@ -41,6 +41,8 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 /** Progress of a stretch that starts at `from` and ends at `to`. */
 const during = (t: number, from: number, to: number) => ease(clamp((t - from) / (to - from)));
+/** Rays per pixel for a page at rest, as many as four of its moving frames would take. */
+const fine = (rays: number) => Math.min(14, rays * 4);
 /** Seconds the corner RG takes to become the large one. */
 const GATHER = 1.7;
 /** How long each piece waits for the one before it, as a share of that time. */
@@ -114,6 +116,9 @@ export function startStage(canvas: HTMLCanvasElement) {
   let nearCard = false;
   let dragging: Piece | 'card' | null = null;
   let running = false;
+  /** When something last asked for a frame, and whether this one is the finer picture drawn once all is still. */
+  let woken = 0;
+  let resting = false;
   let last = 0;
 
   const place = (x: number, y: number) => new THREE.Vector3(x - view.width / 2, view.height / 2 - y, 0);
@@ -134,8 +139,7 @@ export function startStage(canvas: HTMLCanvasElement) {
     chapters.forEach((chapter, i) => {
       backdrop.uColors.value[i]!.set(palette.sections[chapter.dataset['section'] as SectionId].ground);
     });
-    backdrop.uSpotColor.value.set(palette.glow);
-    lit.forEach((slot, i) => backdrop.uSpotColors.value[i]!.set(worldOf(slot)?.lamp ?? palette.glow));
+    lit.forEach((slot, i) => backdrop.uSpotColors.value[i]!.set(worldOf(slot)?.lamp ?? (closingSection.dataset['section'] === 'dark' ? palette.glow : LAMP)));
     wake();
   }
 
@@ -256,6 +260,7 @@ export function startStage(canvas: HTMLCanvasElement) {
 
       piece.glass.uniforms.uReach.value = lerp(DEPTH * (piece.world.lamp ? 2.6 : 1.6), REACH, flight);
       piece.glass.uniforms.uWhite.value = large;
+      piece.shadow.glow(large * GLOW);
       piece.shadow.follow(backdrop.uPaperZ.value, Math.hypot(piece.size.x, piece.size.y) * scale * 1.15);
     }
     if (dock.update(delta, landed)) moving = true;
@@ -285,7 +290,7 @@ export function startStage(canvas: HTMLCanvasElement) {
     if (elapsed > 26 && elapsed < 200) slow++;
     else slow = Math.max(0, slow - 0.5);
     if (slow > 24 && (looks.value > 1 || ratio > 1)) {
-      if (looks.value > 1) looks.value--;
+      if (looks.value > 2 || (looks.value > 1 && ratio <= 1.25)) looks.value--;
       else renderer.setPixelRatio((ratio = Math.max(1, ratio - 0.25)));
       slow = 0;
     }
@@ -314,13 +319,19 @@ export function startStage(canvas: HTMLCanvasElement) {
     if (pose(delta)) moving = true;
     if (card.update(delta, view, lean, dragging === 'card', nearCard)) moving = true;
     if (dock.draw(renderer)) moving = true;
+    const rays = looks.value;
+    if (resting) looks.value = fine(rays);
     renderer.render(scene, camera);
+    looks.value = rays;
 
-    if (moving) requestAnimationFrame(frame);
-    else running = false;
+    const done = resting || (rays === 1 && ratio <= 1);
+    resting = !moving && now - woken > 150;
+    if (resting && done) resting = running = false;
+    else requestAnimationFrame(frame);
   }
 
   function wake() {
+    woken = performance.now();
     if (running) return;
     running = true;
     last = performance.now();

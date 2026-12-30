@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { live } from '../live/card';
 import { mix } from '../live/palette';
-import { createGlass, createShadow, createTile, type Backdrop, type Glass, type Outline, type Shadow } from './optics';
+import { createGlass, createShadow, GLOW, type Backdrop, type Glass, type Outline, type Shadow } from './optics';
 import { DEPTH, DOCK_TURN, DOCK_VIEW, RG_CENTER, type PartSpec } from './parts';
 
 /** The dock's objects share the scene, and so its lights and compiled shaders, but only the dock's camera sees this layer. */
@@ -52,7 +52,7 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
 
   const group = new THREE.Group();
   group.rotation.set(...DOCK_TURN);
-  const { mesh: backdrop, plain } = createTile(page);
+  const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshBasicMaterial({ toneMapped: false }));
   backdrop.position.z = PAPER - 5;
   const tile: Backdrop = { ...page, uPaperZ: { value: PAPER } };
   scene.add(group, backdrop);
@@ -68,6 +68,7 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
     glass.uniforms.uWhite.value = 1;
     const body = new THREE.Mesh(geometry, glass);
     const shadow = createShadow(body, glass);
+    shadow.glow(GLOW);
     shadow.mesh.layers.set(DOCK_LAYER);
     scene.add(shadow.mesh);
     group.add(place, body);
@@ -91,7 +92,6 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
   let stale = true;
   let rough = false;
   let unit = 1;
-  const paint = new THREE.Color();
 
   return {
     element,
@@ -115,11 +115,9 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
     },
     repaint() {
       const { ground } = live.palette.sections.contact;
-      paint.set(ground);
-      plain.value.set(paint.r, paint.g, paint.b, 1);
+      backdrop.material.color.set(ground);
       for (const piece of pieces) {
         piece.place.material.color.set(mix(ground, piece.tint, 0.4));
-        piece.glass.uniforms.uPlain.value.copy(plain.value);
       }
       stale = true;
     },
