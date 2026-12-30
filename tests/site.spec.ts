@@ -895,8 +895,17 @@ for (const [name, scene] of [['with less motion', true], ['without WebGL', false
       for (const { slug } of cases) {
         await dialog.locator(`a[href="#${slug}"]`).focus();
         await expect(dialog).toHaveAttribute('data-on', slug);
-        const { violations } = await new AxeBuilder({ page }).include('.map').withRules('color-contrast').analyze();
-        expect(violations.flatMap((v) => v.nodes.map((n) => n.target.join())), slug).toEqual([]);
+        const [ground, ...inks] = await dialog.evaluate((element) => {
+          const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+          const hex = (color: string) => {
+            pen.fillStyle = color;
+            pen.fillRect(0, 0, 1, 1);
+            return `#${[...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+          };
+          const words = [...element.querySelectorAll('a')].map((word) => getComputedStyle(word).color);
+          return [getComputedStyle(element).backgroundColor, ...new Set(words)].map(hex);
+        });
+        for (const ink of inks) expect(contrast(ground!, ink), `${ink} on ${slug}`).toBeGreaterThanOrEqual(4.5);
       }
     }
     await dialog.getByRole('button', { name: 'Cerrar' }).click();
@@ -948,6 +957,27 @@ test('both RG: the pieces stay apart, however the letters are turned', async ({ 
       expect(gap, `${PARTS[i]!.id} and ${PARTS[i + 1 + j]!.id} at ${turn}`).toBeGreaterThan(8);
     }));
   }
+});
+
+test('case glass: the kaleidoscope moves with the cursor and stops with it', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'A finger does not hover');
+  await page.goto('/');
+  await page.waitForSelector('html.gl, html:not(.has-gl)');
+  test.skip((await page.locator('html.gl').count()) === 0, 'Needs a GPU');
+  await page.locator('#carbonweb').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(1500);
+  const clip = (await page.locator('#carbonweb [data-slot]').boundingBox())!;
+  const [x, y] = [clip.x + clip.width / 2, clip.y + clip.height / 2];
+  const look = async (move: number) => {
+    await page.mouse.move(x + move, y, { steps: 4 });
+    await page.waitForTimeout(2500);
+    return page.screenshot({ clip });
+  };
+  const middle = await look(0);
+  expect((await look(25)).equals(middle)).toBe(false);
+  const left = await look(-25);
+  await page.waitForTimeout(1000);
+  expect((await page.screenshot({ clip })).equals(left)).toBe(true);
 });
 
 test('large RG: a piece brings the paper of its case, and the words stay readable', async ({ page }, info) => {

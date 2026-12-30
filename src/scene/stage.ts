@@ -215,23 +215,34 @@ export function startStage(canvas: HTMLCanvasElement) {
     return [view.width / 2 + x * near, view.height / 2 - y * near] as const;
   };
 
-  let turn = 0;
-  /** Opens the kaleidoscope behind the piece that is up, only beside its case: the finished letters are read whole. One piece has to come down before the next one gets it. */
-  function shine(delta: number) {
+  /** Where the middle of the kaleidoscope is: it comes after the cursor. */
+  const aim = new THREE.Vector2();
+  const cursorNow = new THREE.Vector2();
+  /** Opens the kaleidoscope behind the piece that is up, only beside its case: the finished letters are read whole. One piece has to come down before the next one gets it. True while it is still coming after the cursor. */
+  function shine(delta: number): boolean {
     const piece = pieces.reduce((a, b) => (b.lift > a.lift ? b : a));
     const power = piece.body.visible ? clamp(piece.lift * 2 - 1) * clamp(1 - gathered * 4) : 0;
+    const opening = backdrop.uPrism.value.w === 0;
     backdrop.uPrism.value.w = power;
-    if (!power) return;
-    if (!reduced.matches) turn += delta;
+    if (!power) return false;
     const { position, scale } = piece.body;
     const box = piece.slot.getBoundingClientRect();
-    // Past the piece the light goes on, away from the hand that holds it.
-    const [x, y] = onScreen(position);
+    const middle = new THREE.Vector2(...onScreen(position));
     const reach = Math.min(Math.max(piece.size.x, piece.size.y, 210) * scale.x * 1.15, box.width * 0.56);
-    backdrop.uPrism.value.set(x + reach * 0.08, y + reach * 0.1, reach * (0.7 + power * 0.3), power);
+    let following = false;
+    if (reduced.matches) aim.copy(middle);
+    else if (hovered === piece || dragging === piece) {
+      // Never so far that the light leaves the glass.
+      cursorNow.set(previous.x, previous.y).sub(middle).clampLength(0, reach * 0.6).add(middle);
+      aim.lerp(cursorNow, opening ? 1 : 1 - Math.exp(-delta * 10));
+      following = aim.distanceTo(cursorNow) > 0.3;
+    }
+    backdrop.uPrism.value.set(aim.x, aim.y, reach * (0.7 + power * 0.3), power);
     backdrop.uPrismBox.value.set(box.left, box.top, box.right, box.bottom);
-    backdrop.uPrismTurn.value = turn + (reduced.matches ? 0 : lean.x * 5 + lean.y * 3);
+    // It turns with the hand and stops with it.
+    backdrop.uPrismTurn.value.copy(aim).multiplyScalar(reduced.matches ? 0 : 0.03);
     piece.prism.forEach((color, i) => backdrop.uPrismColors.value[i]!.set(color));
+    return following;
   }
 
   const euler = new THREE.Euler();
@@ -334,8 +345,7 @@ export function startStage(canvas: HTMLCanvasElement) {
       }
       piece.shadow.follow(backdrop.uPaperZ.value, Math.hypot(piece.size.x, piece.size.y) * scale * 1.15);
     }
-    shine(delta);
-    if (backdrop.uPrism.value.w && !reduced.matches) moving = true;
+    if (shine(delta)) moving = true;
     if (dock.update(delta, landed, tables[reading()], still)) moving = true;
     return moving;
   }

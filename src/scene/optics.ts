@@ -38,7 +38,8 @@ export interface Backdrop {
   uPrism: { value: THREE.Vector4 };
   /** The box it stays in, so it never lies behind text: left, top, right, bottom. */
   uPrismBox: { value: THREE.Vector4 };
-  uPrismTurn: { value: number };
+  /** Where the hand has taken it: across turns the mirrors, up and down tumbles the chips. */
+  uPrismTurn: { value: THREE.Vector2 };
   uPrismColors: { value: THREE.Color[] };
 }
 
@@ -57,7 +58,7 @@ export const createBackdrop = (): Backdrop => ({
   uWaveLamps: { value: Array.from({ length: WAVES }, () => new THREE.Color()) },
   uPrism: { value: new THREE.Vector4(0, 0, 1, 0) },
   uPrismBox: { value: new THREE.Vector4() },
-  uPrismTurn: { value: 0 },
+  uPrismTurn: { value: new THREE.Vector2() },
   uPrismColors: { value: Array.from({ length: CHIPS }, () => new THREE.Color()) },
 });
 
@@ -67,7 +68,7 @@ const BACKDROP = /* glsl */ `
   uniform vec3 uSpots[${MAX_SPOTS}]; uniform vec3 uSpotColors[${MAX_SPOTS}];
   uniform vec3 uTable; uniform vec4 uLamp; uniform vec3 uLampColor;
   uniform vec3 uWaves[${WAVES}]; uniform vec3 uWaveGrounds[${WAVES}]; uniform vec3 uWaveLamps[${WAVES}];
-  uniform vec4 uPrism; uniform vec4 uPrismBox; uniform float uPrismTurn; uniform vec3 uPrismColors[${CHIPS}];
+  uniform vec4 uPrism; uniform vec4 uPrismBox; uniform vec2 uPrismTurn; uniform vec3 uPrismColors[${CHIPS}];
   // One layer of glass chips: a color for each, thicker toward one corner, and a bright line where it was cut.
   vec3 chips(vec2 p, float layer) {
     vec2 t = vec2(p.x - p.y * .57735, p.y * 1.1547), cell = floor(t), f = t - cell;
@@ -79,21 +80,21 @@ const BACKDROP = /* glsl */ `
     vec3 chip = uPrismColors[int(pick * ${CHIPS}.)] * mix(1.25, .3, thick * (.35 + f.x + f.y * .5));
     return chip + (.12 + .3 * thick) * (1. - smoothstep(.0, .045, edge));
   }
-  // Six pairs of mirrors around a heap of chips. The chips tumble as it turns; the mirrors make a rosette of them.
+  // Six pairs of mirrors around a heap of chips. The chips tumble as it moves; the mirrors make a rosette of them.
   vec4 prism(vec2 px) {
     vec2 q = (px - uPrism.xy) / uPrism.z;
     float far = length(q);
     if (far > 1.) return vec4(0.);
     float wedge = ${(Math.PI / 6).toFixed(6)};
-    float angle = abs(mod(atan(q.y, q.x) + uPrismTurn * .12, wedge * 2.) - wedge);
-    vec2 p = far * vec2(cos(angle), sin(angle)) * 3.3 + vec2(cos(uPrismTurn * .31), sin(uPrismTurn * .23)) * .55;
+    float angle = abs(mod(atan(q.y, q.x) + uPrismTurn.x * .12, wedge * 2.) - wedge);
+    vec2 p = far * vec2(cos(angle), sin(angle)) * 3.3 + vec2(cos(uPrismTurn.x * .31), sin(uPrismTurn.y * .23)) * .55;
     for (int i = 0; i < 2; i++) {
       p = abs(p) - vec2(.62, .38);
-      float turn = .8 + uPrismTurn * .09 * (i == 0 ? 1. : -1.7);
+      float turn = .8 + (i == 0 ? uPrismTurn.x * .09 : uPrismTurn.y * -.15);
       p = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * p;
     }
     // Two layers, one over the other: where two colors cross, the light has gone through both.
-    vec3 over = chips(p * 1.25 + uPrismTurn * .05, 0.), under = chips(p.yx * .8 - uPrismTurn * .07, 1.);
+    vec3 over = chips(p * 1.25 + uPrismTurn * .05, 0.), under = chips(p.yx * .8 - uPrismTurn.yx * .07, 1.);
     vec3 light = (over * (.62 + .7 * under) + under * .22) * (1.45 - .45 * far);
     vec2 inner = min(px - uPrismBox.xy, uPrismBox.zw - px);
     // The rosette ends in points, not in a circle.
