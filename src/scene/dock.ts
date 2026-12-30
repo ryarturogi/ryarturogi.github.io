@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { live } from '../live/card';
 import { mix } from '../live/palette';
-import { createGlass, createShadow, createTile, type Backdrop, type Glass, type Outline, type Shadow } from './optics';
+import { createBackdrop, createGlass, createGround, createShadow, LAMP, type Backdrop, type Glass, type Outline, type Shadow } from './optics';
 import { DEPTH, DOCK_TURN, DOCK_VIEW, RG_CENTER, type PartSpec } from './parts';
 
 /** The dock's objects share the scene, and so its lights and compiled shaders, but only the dock's camera sees this layer. */
@@ -9,8 +9,8 @@ export const DOCK_LAYER = 1;
 const DENSITY = 2;
 /** Drawn twice as large and halved, which the browser averages exactly. */
 const OVERSAMPLE = 2;
-/** How far light goes before it has fully taken the tint in the finished RG. Short, so each color is strong. */
-export const REACH = DEPTH * 1.05;
+/** How far light goes before it has fully taken the tint in the finished RG. Light comes straight through from the table, so this keeps the glass clear. */
+export const REACH = DEPTH * 1.6;
 /** At this size the edges of the glass are thinner than a pixel, so once it rests it is drawn from these offsets and averaged. */
 const JITTER = [[-0.375, -0.125], [0.125, -0.375], [0.375, 0.125], [-0.125, 0.375], [-0.2, -0.45], [0.45, -0.2], [0.2, 0.45], [-0.45, 0.2]] as const;
 /** The tile's surface, just behind the farthest corner of the tilted letters. */
@@ -43,7 +43,7 @@ interface DockPiece {
  * sits below it, so the one renderer draws it first, it is copied to a small
  * canvas of its own, and the scene is drawn over it.
  */
-export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: Backdrop, sources: DockSource[]) {
+export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, sources: DockSource[]) {
   const element = document.querySelector<HTMLElement>('[data-dock] .dock-r')!;
   const canvas = element.querySelector('canvas')!;
   const context = canvas.getContext('2d')!;
@@ -52,9 +52,10 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
 
   const group = new THREE.Group();
   group.rotation.set(...DOCK_TURN);
-  const { mesh: backdrop, plain } = createTile(page);
-  backdrop.position.z = PAPER - 5;
-  const tile: Backdrop = { ...page, uPaperZ: { value: PAPER } };
+  const tile: Backdrop = createBackdrop();
+  tile.uPaperZ.value = PAPER;
+  tile.uSpotColors.value[0]!.copy(LAMP);
+  const backdrop = createGround(tile);
   scene.add(group, backdrop);
 
   const pieces: DockPiece[] = sources.map(({ geometry, outline, center, distances, tint }) => {
@@ -65,9 +66,9 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
     const glass = createGlass(studio, tile, distances);
     glass.uniforms.uTint.value.set(tint);
     glass.uniforms.uReach.value = REACH;
-    glass.uniforms.uWhite.value = 1;
     const body = new THREE.Mesh(geometry, glass);
     const shadow = createShadow(body, glass);
+    shadow.crowd(true);
     shadow.mesh.layers.set(DOCK_LAYER);
     scene.add(shadow.mesh);
     group.add(place, body);
@@ -91,7 +92,6 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
   let stale = true;
   let rough = false;
   let unit = 1;
-  const paint = new THREE.Color();
 
   return {
     element,
@@ -111,15 +111,15 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, page: 
       camera.aspect = width / height;
       camera.position.z = height / unit / 2 / Math.tan(THREE.MathUtils.degToRad(12));
       camera.updateProjectionMatrix();
+      tile.uSize.value.set(width, height);
+      tile.uSpots.value[0]!.set(width / 2, height / 2, width * 0.62, -height);
       stale = true;
     },
     repaint() {
       const { ground } = live.palette.sections.contact;
-      paint.set(ground);
-      plain.value.set(paint.r, paint.g, paint.b, 1);
+      for (const color of tile.uColors.value) color.set(ground);
       for (const piece of pieces) {
         piece.place.material.color.set(mix(ground, piece.tint, 0.4));
-        piece.glass.uniforms.uPlain.value.copy(plain.value);
       }
       stale = true;
     },

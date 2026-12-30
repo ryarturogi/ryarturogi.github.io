@@ -55,7 +55,7 @@ canvas[data-still] { position: fixed; inset: 0; width: 100%; height: 100vh; z-in
 .map-open canvas[data-still] { display: block; }
 .map-open canvas[data-scene] { z-index: 6; }
 [tabindex='-1']:focus { outline: none; }
-.dock { position: fixed; z-index: 5; right: clamp(.75rem, 1.6vw, 1.75rem); bottom: clamp(.75rem, 1.6vw, 1.75rem); width: min(8.4rem, max(8.6vw, 138px)); padding: 0; border: 0; border-radius: 1.5rem; background: var(--ground-contact); color: var(--ink-contact); cursor: pointer; box-shadow: 0 0 0 1px color-mix(in srgb, var(--from) 38%, var(--ground-contact)), 0 1px 2px color-mix(in srgb, var(--deep) 30%, transparent), 0 18px 36px -12px color-mix(in srgb, var(--deep) 55%, transparent); transition: opacity .35s, visibility .35s, translate .5s var(--out), box-shadow .5s var(--out); }
+.dock { position: fixed; z-index: 5; right: clamp(.75rem, 1.6vw, 1.75rem); bottom: clamp(.75rem, 1.6vw, 1.75rem); width: min(8.4rem, max(8.6vw, 138px)); padding: 0; border: 0; border-radius: 1.5rem; background: var(--ground-contact); color: var(--ink-contact); cursor: pointer; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink-contact) 22%, var(--ground-contact)), 0 1px 2px color-mix(in srgb, var(--deep) 30%, transparent), 0 18px 36px -12px color-mix(in srgb, var(--deep) 55%, transparent); transition: opacity .35s, visibility .35s, translate .5s var(--out), box-shadow .5s var(--out); }
 .dock-r { display: block; position: relative; aspect-ratio: 1034 / 782; }
 .dock-r > * { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 1.5rem 1.5rem 0 0; }
 .dock canvas { display: none; } .gl .dock canvas { display: block; }
@@ -66,12 +66,12 @@ canvas[data-still] { position: fixed; inset: 0; width: 100%; height: 100vh; z-in
 .gl .dock .dock-piece { fill: transparent; }
 .dock-piece[data-here] { stroke: var(--piece); stroke-width: 9; }
 .dock:focus-visible { outline: 3px solid var(--ink-contact); outline-offset: 3px; box-shadow: 0 0 0 9px var(--ground-contact); }
-@media (hover: hover) { .dock:hover { translate: 0 -.3rem; box-shadow: 0 0 0 1px color-mix(in srgb, var(--from) 70%, var(--ground-contact)), 0 2px 4px color-mix(in srgb, var(--deep) 30%, transparent), 0 28px 44px -14px color-mix(in srgb, var(--deep) 65%, transparent); } }
+@media (hover: hover) { .dock:hover { translate: 0 -.3rem; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink-contact) 45%, var(--ground-contact)), 0 2px 4px color-mix(in srgb, var(--deep) 30%, transparent), 0 28px 44px -14px color-mix(in srgb, var(--deep) 65%, transparent); } }
 /* The pieces have left for the last section, where they form the large RG. */
 .dock[data-away] { opacity: 0; visibility: hidden; }
 
 /* The menu: the RG again, as large as the screen. With a GPU its pieces are drawn on the canvas under this dialog. */
-.map { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden auto; overscroll-behavior: contain; background: var(--ground-contact); color: var(--ink-contact); --quiet: color-mix(in oklab, var(--ink-contact) 74%, var(--ground-contact)); }
+.map { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden auto; overscroll-behavior: contain; background: var(--ground-contact); color: var(--ink-contact); --quiet: color-mix(in oklab, var(--ink-contact) 82%, var(--ground-contact)); }
 .map::backdrop { background: none; }
 .gl .map { background: none; }
 .map[open] { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
@@ -87,7 +87,7 @@ canvas[data-still] { position: fixed; inset: 0; width: 100%; height: 100vh; z-in
 .map-title:is(:hover, [aria-current]) { color: var(--ink-contact); text-decoration: underline; text-decoration-thickness: 2px; }
 .map-cases li a { display: block; width: fit-content; padding: .04em 0; font-family: var(--display); font-weight: 640; font-size: clamp(1.15rem, min(2.4vw, 3.1vh), 2.6rem); line-height: 1.22; letter-spacing: -.04em; text-decoration: none; transition: color .3s; }
 .map-name { display: inline-block; transition: translate .45s var(--out); }
-.map-cases li a[data-active] { color: color-mix(in oklab, var(--piece) 55%, #fff); }
+.map-cases li a[data-active] { color: color-mix(in oklab, var(--piece) 30%, var(--ink-contact)); }
 .map-cases li a[data-active] .map-name { translate: .6rem 0; }
 .map[data-choosing] .map-cases li a:not([data-active]) { color: var(--quiet); }
 .map-cases li a[aria-current] .map-name::after { content: ''; display: inline-block; width: .3em; height: .3em; margin-left: .35em; border-radius: 50%; background: var(--piece); vertical-align: .18em; }
@@ -272,8 +272,6 @@ p.case-logo { display: flex; align-items: center; gap: .9rem; font: 700 1.5rem/1
 .career h3 { font-size: 1.25rem; line-height: 1.3; font-weight: 660; }
 .career-cases { display: flex; flex-wrap: wrap; gap: 0 1.4rem; } .career-cases a { padding: .4rem 0; font-weight: 600; font-size: .95rem; }
 .career-when { font-variant-numeric: tabular-nums; padding-top: .1rem; }
-
-/* Words from colleagues, on the same dark sheet as the last section */
 
 /* Finale */
 .finale { position: relative; min-height: max(100svh, 42rem); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(1rem, 2vw, 2rem); align-items: center; padding: 5rem var(--gutter) 1.5rem; overflow: hidden; }
