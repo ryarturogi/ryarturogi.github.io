@@ -20,7 +20,7 @@ The personal site of **Ricardo Guillen**, Web Platform Engineer in Santo Domingo
 4. Watch the letters in the corner. Each case study you pass adds its glass piece: eight companies make the R, and five projects I built alone make the G. The last section puts the thirteen together, each in its own color.
 5. Press those letters. They open into the menu, and the piece you choose becomes a window: you go through the glass and land in its case.
 
-<img src="docs/images/menu.webp" width="100%" alt="The letters R and G leave their corner and fill the screen in thirteen pieces of colored glass. A line joins each name to its piece. The view then flies through one piece, and the case study appears inside it" />
+<img src="docs/images/menu.webp" width="100%" alt="The letters R and G leave their corner and fill the screen in thirteen pieces of colored glass. A line joins each name to its piece, and a kaleidoscope opens behind it. The view then flies through one piece, and the case study appears inside it" />
 
 ## Work and projects
 
@@ -73,11 +73,13 @@ The ten editions of the Front-End Engineer Thoughts newsletter, each on its own 
 
 ## How it works
 
-<img src="docs/images/palette.svg" width="100%" alt="The sixteen section colors, each with the logo in its text color: two light greens made from the card, one color for each of the thirteen cases, and the black behind the finished letters" />
+<img src="docs/images/palette.svg" width="100%" alt="The sixteen section colors, each with the logo in its text color: two light greens made from the card, one color for each of the thirteen cases, and the gray light table behind the finished letters" />
 
-**Two colors paint the page, and each case keeps its own.** [`palette.ts`](src/live/palette.ts) keeps `--from` and `--to` strong in the card, tints the sections around the cases with a trace of one of them, and picks a text color with at least 4.5:1 contrast. The thirteen cases take theirs from the logo or site of each company or project. The letters R and G are cut into thirteen pieces of glass, listed in [`parts.ts`](src/scene/parts.ts). Each piece keeps its case's color all the way to the finished letters. The last section, the corner and the menu are black with no color of their own, because a green page would turn yellow glass green. On black, each piece has a white lamp of its own behind it and throws its color on the table.
+**Two colors paint the page, and each case keeps its own.** [`palette.ts`](src/live/palette.ts) keeps `--from` and `--to` strong in the card, tints the sections around the cases with a trace of one of them, and picks a text color with at least 4.5:1 contrast. The thirteen cases take theirs from the logo or site of each company or project. The letters R and G are cut into thirteen pieces of glass, listed in [`parts.ts`](src/scene/parts.ts). Each piece keeps its case's color all the way to the finished letters. The last section, the corner and the menu are a gray light table, lit in white from behind, the way glass is photographed. It has no color of its own, because a green page would turn yellow glass green, and black would leave nothing to see through the glass.
 
 **The glass is traced.** [`optics.ts`](src/scene/optics.ts) follows each ray through the piece, wall to wall, until it leaves toward the studio lights or the page behind. A piece is a flat outline with thickness and a facet cut along its edges, so its whole shape fits in one small texture of distances. That is what keeps it fast. When the page stops, one last frame takes up to fourteen rays per pixel, and then nothing is drawn until something moves.
+
+**Each piece hides a kaleidoscope.** Point at a piece and the light behind it splits into its color, its neighbors on the wheel and two from across it. Six pairs of mirrors fold those chips of glass into a rosette that turns with your pointer. The rosette is drawn on the paper, so the traced glass bends it like anything else behind it. With reduced motion it opens and stays still.
 
 **The menu is a dialog with links.** [`live/map.ts`](src/live/map.ts) opens a real `<dialog>`, so the keyboard, Escape and screen readers work as they do anywhere, and it opens even without JavaScript in browsers that support `command`. [`scene/map.ts`](src/scene/map.ts) draws the letters behind it on the page's own canvas, which rises above the page for as long as the menu is open. The page's 3D scene waits as a still picture. During the flight, the glass of the chosen piece turns transparent from its middle outward, and what shows through is the real page, already at that case.
 

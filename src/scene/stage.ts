@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { live, onCardChange } from '../live/card';
 import { map as menu } from '../live/map';
-import { WORLDS, type CaseId, type SectionId } from '../live/palette';
+import { prismOf, WORLDS, type CaseId, type SectionId } from '../live/palette';
 import { createCard } from './card';
-import { createDock, REACH } from './dock';
+import { createDock, REACH, ROSETTE } from './dock';
 import { createMap } from './map';
 import { buildPart } from './geometry';
-import { createBackdrop, createGlass, createGround, createShadow, createStudio, GLOW, LAMP, looks, MAX_SPOTS, MAX_STOPS, SUN, type Glass, type Shadow } from './optics';
+import { createBackdrop, createGlass, createGround, createShadow, createStudio, DARK_ONLY, LAMP, looks, MAX_SPOTS, MAX_STOPS, SUN, type Glass, type Shadow } from './optics';
 import { DEPTH, DOCK_TURN, PARTS, RG_CENTER, RG_LEAN, RG_SIZE, RG_TURN, type PartSpec } from './parts';
 
 /**
@@ -34,6 +34,8 @@ interface Piece {
   spin: THREE.Vector2;
   velocity: THREE.Vector2;
   lift: number;
+  /** What light splits into behind it. */
+  prism: string[];
 }
 
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
@@ -82,7 +84,7 @@ export function startStage(canvas: HTMLCanvasElement) {
     part.center.add(new THREE.Vector2(...spec.apart));
     return { spec, slot, world, tint: world.glass, ...part };
   });
-  const dock = createDock(scene, studio.sharp, backdrop, parts);
+  const dock = createDock(scene, studio.sharp, parts);
   const map = createMap(studio.sharp, backdrop, parts);
   /** What the page's scene looked like when the menu took the canvas. It lies under the page meanwhile. */
   const photo = document.querySelector<HTMLCanvasElement>('[data-still]')!;
@@ -105,6 +107,7 @@ export function startStage(canvas: HTMLCanvasElement) {
       spin: new THREE.Vector2(),
       velocity: new THREE.Vector2(),
       lift: 0,
+      prism: prismOf(tint),
     };
   });
 
@@ -167,11 +170,33 @@ export function startStage(canvas: HTMLCanvasElement) {
     chapters.forEach((chapter, i) => {
       backdrop.uTops.value[i] = chapter.getBoundingClientRect().top;
     });
-    // Dark paper gets its own lamp behind each piece, the way dark-field photographs light glass.
+    // Dark paper gets a lamp behind its piece, the way dark-field photographs light glass. The last section is a light table.
     lit.forEach((slot, i) => {
       const box = slot.getBoundingClientRect();
-      backdrop.uSpots.value[i]!.set(box.left + box.width / 2, box.top + box.height / 2, slot === finale ? box.height * 0.92 : Math.min(view.height, Math.max(box.width, box.height)) * 0.5);
+      backdrop.uSpots.value[i]!.set(box.left + box.width / 2, box.top + box.height / 2, slot === finale ? Math.max(box.height, box.width) * 0.92 : Math.min(view.height, Math.max(box.width, box.height)) * 0.5, slot === finale ? closingSection.getBoundingClientRect().top : DARK_ONLY);
     });
+  }
+
+  let turn = 0;
+  /** Opens the kaleidoscope behind the piece that is up. One piece has to come down before the next one gets it. */
+  function shine(delta: number) {
+    const piece = pieces.reduce((a, b) => (b.lift > a.lift ? b : a));
+    const power = piece.body.visible ? clamp(piece.lift * 2 - 1) : 0;
+    backdrop.uPrism.value.w = power;
+    if (!power) return;
+    if (!reduced.matches) turn += delta;
+    const { position, scale } = piece.body;
+    const together = gathered > 0.5;
+    const box = (together ? finale : piece.slot).getBoundingClientRect();
+    // The letters nearly fill their place, and there is empty table on three sides of it.
+    const spare = together ? 48 : 0;
+    // Past the piece the light goes on, away from the hand that holds it.
+    const near = view.distance / (view.distance - position.z);
+    const reach = together ? ROSETTE * scale.x : Math.min(Math.max(piece.size.x, piece.size.y, 210) * scale.x * 1.15, box.width * 0.56);
+    backdrop.uPrism.value.set(view.width / 2 + position.x * near + reach * 0.08, view.height / 2 - position.y * near + reach * 0.1, reach * (0.7 + power * 0.3), power);
+    backdrop.uPrismBox.value.set(box.left - spare, box.top - spare, box.right, box.bottom + spare);
+    backdrop.uPrismTurn.value = turn + (reduced.matches ? 0 : lean.x * 5 + lean.y * 3);
+    piece.prism.forEach((color, i) => backdrop.uPrismColors.value[i]!.set(color));
   }
 
   const euler = new THREE.Euler();
@@ -242,7 +267,11 @@ export function startStage(canvas: HTMLCanvasElement) {
       const reach = Math.max(piece.size.x, piece.size.y) * scale;
       const shown = !hidden && Math.abs(position.y) < height / 2 + reach && Math.abs(position.x) < width / 2 + reach;
       body.visible = piece.shadow.mesh.visible = shown;
-      if (!shown) continue;
+      if (!shown) {
+        // Off screen nothing is held up, or it would keep the kaleidoscope from the next piece.
+        piece.lift = 0;
+        continue;
+      }
 
       const wantsLift = hovered === piece || dragging === piece ? 1 : 0;
       piece.lift += (wantsLift - piece.lift) * (1 - Math.exp(-delta * 9));
@@ -258,12 +287,14 @@ export function startStage(canvas: HTMLCanvasElement) {
       body.quaternion.copy(hand.multiply(rotation));
       body.scale.setScalar(scale);
 
-      piece.glass.uniforms.uReach.value = lerp(DEPTH * (piece.world.lamp ? 2.6 : 1.6), REACH, flight);
-      piece.glass.uniforms.uWhite.value = large;
-      piece.shadow.glow(large * GLOW);
+      // The glass clears as its kaleidoscope opens, or every color in it would turn into the glass's own.
+      piece.glass.uniforms.uReach.value = lerp(DEPTH * (piece.world.lamp ? 2.6 : 1.6), REACH, flight) * (1 + piece.lift * 1.6);
+      piece.shadow.crowd(large > 0);
       piece.shadow.follow(backdrop.uPaperZ.value, Math.hypot(piece.size.x, piece.size.y) * scale * 1.15);
     }
-    if (dock.update(delta, landed)) moving = true;
+    shine(delta);
+    if (backdrop.uPrism.value.w && !reduced.matches) moving = true;
+    if (dock.update(delta, landed, reduced.matches)) moving = true;
     return moving;
   }
 
@@ -419,7 +450,11 @@ export function startStage(canvas: HTMLCanvasElement) {
   });
 
   dock.onWake(wake);
-  window.addEventListener('scroll', wake, { passive: true });
+  window.addEventListener('scroll', () => {
+    // The page moved under the pointer: the next move says what is there now.
+    hovered = null;
+    wake();
+  }, { passive: true });
   window.addEventListener('resize', resize);
   new ResizeObserver(() => wake()).observe(document.body);
   reduced.addEventListener('change', wake);

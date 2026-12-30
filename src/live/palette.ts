@@ -9,11 +9,11 @@ type Triple = [number, number, number];
 export const DEFAULT_FROM = '#1FC98A';
 export const DEFAULT_TO = '#04332B';
 
-/** The paper of each section: which color stains it, how light it is, and how much stain it takes. The letters stand on black with no color of its own, so all thirteen show as they are. */
+/** The paper of each section: which color stains it, how light it is, and how much stain it takes. The letters stand on a gray light table with no color of its own, so all thirteen show as they are. */
 export const PAPERS = {
   hero: ['from', 0.93, 0.014],
   light: ['from', 0.93, 0.014],
-  contact: ['to', 0.15, 0.003],
+  contact: ['to', 0.82, 0.004],
   /** The foot of the articles and the cover of the CV. */
   dark: ['to', 0.2, 0.04],
 } as const;
@@ -91,6 +91,16 @@ export function mix(from: string, to: string, amount: number): string {
   const a = lab(from);
   const b = lab(to);
   return linearToHex(fromOklab(a.map((value, i) => value + (b[i]! - value) * amount) as Triple));
+}
+
+/** How many colors of glass a kaleidoscope holds. */
+export const CHIPS = 5;
+
+/** The colors light splits into behind a piece: its own first, then its neighbors on the wheel and two from across it. */
+export function prismOf(hex: string): string[] {
+  const [, a, b] = lab(hex);
+  const hue = Math.atan2(b, a);
+  return [0, 0.75, -0.8, 2.3, -2.2].map((turn) => linearToHex(fromOklab([0.7, Math.cos(hue + turn) * 0.24, Math.sin(hue + turn) * 0.24])));
 }
 
 const luminance = (hex: string) => {

@@ -71,7 +71,7 @@ canvas[data-still] { position: fixed; inset: 0; width: 100%; height: 100vh; z-in
 .dock[data-away] { opacity: 0; visibility: hidden; }
 
 /* The menu: the RG again, as large as the screen. With a GPU its pieces are drawn on the canvas under this dialog. */
-.map { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden auto; overscroll-behavior: contain; background: var(--ground-contact); color: var(--ink-contact); --quiet: color-mix(in oklab, var(--ink-contact) 74%, var(--ground-contact)); }
+.map { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden auto; overscroll-behavior: contain; background: var(--ground-contact); color: var(--ink-contact); --quiet: color-mix(in oklab, var(--ink-contact) 82%, var(--ground-contact)); }
 .map::backdrop { background: none; }
 .gl .map { background: none; }
 .map[open] { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
@@ -87,7 +87,7 @@ canvas[data-still] { position: fixed; inset: 0; width: 100%; height: 100vh; z-in
 .map-title:is(:hover, [aria-current]) { color: var(--ink-contact); text-decoration: underline; text-decoration-thickness: 2px; }
 .map-cases li a { display: block; width: fit-content; padding: .04em 0; font-family: var(--display); font-weight: 640; font-size: clamp(1.15rem, min(2.4vw, 3.1vh), 2.6rem); line-height: 1.22; letter-spacing: -.04em; text-decoration: none; transition: color .3s; }
 .map-name { display: inline-block; transition: translate .45s var(--out); }
-.map-cases li a[data-active] { color: color-mix(in oklab, var(--piece) 55%, #fff); }
+.map-cases li a[data-active] { color: color-mix(in oklab, var(--piece) 30%, var(--ink-contact)); }
 .map-cases li a[data-active] .map-name { translate: .6rem 0; }
 .map[data-choosing] .map-cases li a:not([data-active]) { color: var(--quiet); }
 .map-cases li a[aria-current] .map-name::after { content: ''; display: inline-block; width: .3em; height: .3em; margin-left: .35em; border-radius: 50%; background: var(--piece); vertical-align: .18em; }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CHIPS } from '../live/palette';
 import { DEPTH } from './parts';
 
 /**
@@ -13,6 +14,8 @@ export const CUT = 9;
 export const RIDGE = 3;
 export const MAX_STOPS = 20;
 export const MAX_SPOTS = 6;
+/** A spot that lights dark paper only, wherever that is. Any other number is the top of the sheet it lights. */
+export const DARK_ONLY = -1e6;
 
 /** The backdrop as every shader sees it, so glass shows the same paper the page does. */
 export interface Backdrop {
@@ -20,9 +23,15 @@ export interface Backdrop {
   uTops: { value: number[] };
   uSize: { value: THREE.Vector2 };
   uPaperZ: { value: number };
-  /** Lamps aimed at dark paper behind a piece: x, y, radius in CSS pixels. */
-  uSpots: { value: THREE.Vector3[] };
+  /** Lamps aimed at the paper behind a piece: x, y and radius in CSS pixels, and the top of its sheet. */
+  uSpots: { value: THREE.Vector4[] };
   uSpotColors: { value: THREE.Color[] };
+  /** The kaleidoscope behind the piece under the pointer: x, y and radius in CSS pixels, and its power. */
+  uPrism: { value: THREE.Vector4 };
+  /** The box it stays in, so it never lies behind text: left, top, right, bottom. */
+  uPrismBox: { value: THREE.Vector4 };
+  uPrismTurn: { value: number };
+  uPrismColors: { value: THREE.Color[] };
 }
 
 export const createBackdrop = (): Backdrop => ({
@@ -30,14 +39,51 @@ export const createBackdrop = (): Backdrop => ({
   uTops: { value: new Array<number>(MAX_STOPS).fill(1e6) },
   uSize: { value: new THREE.Vector2(1, 1) },
   uPaperZ: { value: -120 },
-  uSpots: { value: Array.from({ length: MAX_SPOTS }, () => new THREE.Vector3(0, 1e6, 1)) },
+  uSpots: { value: Array.from({ length: MAX_SPOTS }, () => new THREE.Vector4(0, 1e6, 1, DARK_ONLY)) },
   uSpotColors: { value: Array.from({ length: MAX_SPOTS }, () => new THREE.Color()) },
+  uPrism: { value: new THREE.Vector4(0, 0, 1, 0) },
+  uPrismBox: { value: new THREE.Vector4() },
+  uPrismTurn: { value: 0 },
+  uPrismColors: { value: Array.from({ length: CHIPS }, () => new THREE.Color()) },
 });
 
 /** One softbox at the top left lights a sheet of paper; each section is its own sheet, cut clean. */
 const BACKDROP = /* glsl */ `
   uniform vec3 uColors[${MAX_STOPS}]; uniform float uTops[${MAX_STOPS}]; uniform vec2 uSize; uniform float uPaperZ;
-  uniform vec3 uSpots[${MAX_SPOTS}]; uniform vec3 uSpotColors[${MAX_SPOTS}];
+  uniform vec4 uSpots[${MAX_SPOTS}]; uniform vec3 uSpotColors[${MAX_SPOTS}];
+  uniform vec4 uPrism; uniform vec4 uPrismBox; uniform float uPrismTurn; uniform vec3 uPrismColors[${CHIPS}];
+  // One layer of glass chips: a color for each, thicker toward one corner, and a bright line where it was cut.
+  vec3 chips(vec2 p, float layer) {
+    vec2 t = vec2(p.x - p.y * .57735, p.y * 1.1547), cell = floor(t), f = t - cell;
+    bool upper = f.x + f.y > 1.;
+    if (upper) f = 1. - f.yx;
+    float edge = min(min(f.x, f.y), 1. - f.x - f.y);
+    vec2 seed = cell + (upper ? .37 : 0.) + layer * 7.13;
+    float pick = fract(sin(dot(seed, vec2(12.9898, 78.233))) * 43758.5453), thick = fract(pick * 57.31);
+    vec3 chip = uPrismColors[int(pick * ${CHIPS}.)] * mix(1.25, .3, thick * (.35 + f.x + f.y * .5));
+    return chip + (.12 + .3 * thick) * (1. - smoothstep(.0, .045, edge));
+  }
+  // Six pairs of mirrors around a heap of chips. The chips tumble as it turns; the mirrors make a rosette of them.
+  vec4 prism(vec2 px) {
+    vec2 q = (px - uPrism.xy) / uPrism.z;
+    float far = length(q);
+    if (far > 1.) return vec4(0.);
+    float wedge = ${(Math.PI / 6).toFixed(6)};
+    float angle = abs(mod(atan(q.y, q.x) + uPrismTurn * .12, wedge * 2.) - wedge);
+    vec2 p = far * vec2(cos(angle), sin(angle)) * 3.3 + vec2(cos(uPrismTurn * .31), sin(uPrismTurn * .23)) * .55;
+    for (int i = 0; i < 2; i++) {
+      p = abs(p) - vec2(.62, .38);
+      float turn = .8 + uPrismTurn * .09 * (i == 0 ? 1. : -1.7);
+      p = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * p;
+    }
+    // Two layers, one over the other: where two colors cross, the light has gone through both.
+    vec3 over = chips(p * 1.25 + uPrismTurn * .05, 0.), under = chips(p.yx * .8 - uPrismTurn * .07, 1.);
+    vec3 light = (over * (.62 + .7 * under) + under * .22) * (1.45 - .45 * far);
+    vec2 inner = min(px - uPrismBox.xy, uPrismBox.zw - px);
+    // The rosette ends in points, not in a circle.
+    float reach = 1. - smoothstep(.5, .78 + .22 * cos(angle * 6.), far);
+    return vec4(light, reach * smoothstep(0., 48., min(inner.x, inner.y)) * uPrism.w);
+  }
   vec3 backdrop(vec2 px) {
     vec3 col = uColors[0];
     for (int i = 1; i < ${MAX_STOPS}; i++) col = mix(col, uColors[i], clamp(px.y - uTops[i] + .5, 0., 1.));
@@ -47,7 +93,12 @@ const BACKDROP = /* glsl */ `
     col *= mix(mix(.80, 1.05, light), mix(.55, 1.5, light), dark);
     for (int i = 0; i < ${MAX_SPOTS}; i++) {
       vec2 s = (px - uSpots[i].xy) / uSpots[i].z;
-      col += uSpotColors[i] * dark * exp(-dot(s, s) * 2.6);
+      float on = uSpots[i].w == ${DARK_ONLY.toFixed(1)} ? dark : clamp(px.y - uSpots[i].w + .5, 0., 1.);
+      col += uSpotColors[i] * on * exp(-dot(s, s) * 2.6);
+    }
+    if (uPrism.w > 0.) {
+      vec4 light = prism(px);
+      col = mix(col, col * .08 + light.rgb, light.a);
     }
     return col;
   }`;
@@ -115,7 +166,7 @@ const VERTEX = /* glsl */ `
 const FRAGMENT = /* glsl */ `
   centroid varying vec3 vSpot; varying vec3 vEye;
   uniform mat4 modelMatrix; uniform mat4 projectionMatrix;
-  uniform samplerCube uStudio; uniform vec3 uTint; uniform float uReach; uniform float uWhite; uniform float uClear; uniform vec3 uSun; uniform int uLooks;
+  uniform samplerCube uStudio; uniform vec3 uTint; uniform float uReach; uniform float uClear; uniform vec3 uSun; uniform int uLooks;
   #ifdef BLOCK
     uniform vec4 uPrint; uniform vec3 uPrintTop; uniform vec3 uPrintBottom; // half width, half height, corner radius, z
   #endif
@@ -125,37 +176,23 @@ const FRAGMENT = /* glsl */ `
 
   // Light that has bounced inside for a while is spread out, so it reads a softer room.
   float haze;
-  bool outside;
-  vec3 studio(vec3 dir) { return textureLod(uStudio, dir, haze).rgb + uWhite * .05; }
-
-  /** Black paper gives the glass nothing to show, so each piece of the finished RG has a white lamp of its own close behind it. Past the lamp it is dark, and that draws the edges. */
-  vec3 lamp(vec3 from, vec3 dir, vec3 sun) {
-    if (dir.z > -.04) return vec3(0.);
-    vec2 at = (from + dir * ((-HALF - 62. - from.z) / dir.z)).xy;
-    float edge = flatDistance(at);
-    float inside = 1. - smoothstep(-16., 26., edge);
-    return mix(vec3(1.), uTint * .9 + .1, inside * .6) * mix(1.75, .1, smoothstep(-26., 44., edge)) * (1. + lee(at, sun) * inside * .62);
-  }
+  vec3 studio(vec3 dir) { return textureLod(uStudio, dir, haze).rgb; }
 
   /** What a ray sees once it is out in the open. */
   vec3 seen(vec3 from, vec3 dir) {
     if (dir.z > -.04) return studio(dir);
     float size = length(modelMatrix[0].xyz);
     mat3 toPiece = transpose(toWorld);
-    vec3 sun = toPiece * uSun, paper = vec3(0.);
-    if (uWhite < 1.) {
-      vec3 hit = from + dir * ((uPaperZ - from.z) / dir.z);
-      vec4 clip = projectionMatrix * viewMatrix * vec4(hit, 1.);
-      vec2 px = (vec2(clip.x, -clip.y) / clip.w * .5 + .5) * uSize;
-      paper = backdrop(clamp(px, -uSize, uSize * 2.));
-      // The piece stands in its own shadow, and the glass shows it.
-      vec3 spot = toPiece * (hit - modelMatrix[3].xyz) / size;
-      spot += sun * (-spot.z / max(sun.z, .2));
-      float shade = 1. - smoothstep(-16., 26., flatDistance(spot.xy));
-      paper *= mix(vec3(1.), uTint * .9 + .1, shade * .6) * (1. + lee(spot.xy, sun) * shade * .3);
-    }
-    // Its light shows through the glass, never on the outside of it.
-    if (uWhite > 0.) paper = mix(paper, outside ? vec3(.02) : lamp(toPiece * (from - modelMatrix[3].xyz) / size, toPiece * dir, sun), uWhite);
+    vec3 sun = toPiece * uSun;
+    vec3 hit = from + dir * ((uPaperZ - from.z) / dir.z);
+    vec4 clip = projectionMatrix * viewMatrix * vec4(hit, 1.);
+    vec2 px = (vec2(clip.x, -clip.y) / clip.w * .5 + .5) * uSize;
+    vec3 paper = backdrop(clamp(px, -uSize, uSize * 2.));
+    // The piece stands in its own shadow, and the glass shows it.
+    vec3 spot = toPiece * (hit - modelMatrix[3].xyz) / size;
+    spot += sun * (-spot.z / max(sun.z, .2));
+    float shade = 1. - smoothstep(-16., 26., flatDistance(spot.xy));
+    paper *= mix(vec3(1.), uTint * .9 + .1, shade * .6) * (1. + lee(spot.xy, sun) * shade * .3);
     return mix(paper, studio(dir), smoothstep(-.22, -.04, dir.z));
   }
 
@@ -171,7 +208,6 @@ const FRAGMENT = /* glsl */ `
   vec3 trace(vec3 p) {
     vec3 dir = normalize(p - vEye);
     haze = .6;
-    outside = true;
     p -= dir * 2.;
     for (int i = 0; i < 9; i++) p += dir * solid(p);
     vec3 n = facing(p);
@@ -182,7 +218,6 @@ const FRAGMENT = /* glsl */ `
     float bounce = mirror(-dot(dir, n));
     vec3 color = bounce * seen(origin + toWorld * p * size, toWorld * reflect(dir, n));
     vec3 through = vec3(1. - bounce), density = -log(clamp(uTint, .004, .996)) / uReach;
-    outside = false;
     dir = refract(dir, n, 1. / 1.5);
     p = within(p, -n);
 
@@ -262,8 +297,6 @@ export interface GlassUniforms {
   uTint: { value: THREE.Color };
   /** Distance, in the piece's own units, after which light has fully taken the tint. */
   uReach: { value: number };
-  /** 1 when a white lamp behind the glass shows the tint as it is; 0 when the paper behind does, in its own color. */
-  uWhite: { value: number };
   /** 0 is glass, 1 is an open window onto the page under the canvas. */
   uClear: { value: number };
   uBlock: { value: THREE.Vector4 };
@@ -276,10 +309,8 @@ export interface GlassUniforms {
 }
 export type Glass = THREE.ShaderMaterial & { uniforms: GlassUniforms };
 
-/** The lamp on the black paper behind the RG. */
-export const LAMP = '#2a2c31';
-/** How strong the color is that the glass of the RG throws on it. */
-export const GLOW = 0.36;
+/** The table the finished RG stands on is lit from behind in white, the way glass is photographed: it shows every tint as it is, and its edges draw themselves. */
+export const LAMP = new THREE.Color(0.72, 0.72, 0.72);
 /** Where the main light stands, seen from the paper. */
 export const SUN = new THREE.Vector3(-0.42, 0.56, 1).normalize();
 
@@ -360,7 +391,6 @@ export function createGlass(studio: THREE.CubeTexture, backdrop: Backdrop, outli
       uFrame: { value: outline?.frame ?? null },
       uTint: { value: new THREE.Color() },
       uReach: { value: DEPTH },
-      uWhite: { value: 0 },
       uClear: { value: 0 },
       uBlock: { value: new THREE.Vector4() },
       uPrint: { value: new THREE.Vector4() },
@@ -399,8 +429,8 @@ export interface Shadow {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   /** Puts the shadow where the body now throws it; `reach` is the body's size on the page. */
   follow(paperZ: number, reach: number): void;
-  /** On black paper a shadow can't be seen, but the light that comes through the glass can: 0 is a shadow, 1 a pool of colored light. */
-  glow(amount: number): void;
+  /** Thirteen shadows share a screen in the finished RG, so there each one takes a shorter way to nearly the same picture. */
+  crowd(on: boolean): void;
 }
 
 /**
@@ -422,21 +452,28 @@ export function createShadow(body: THREE.Mesh, glass: Glass, opaque = false): Sh
       // Twice source times destination: the glass can also gather light and leave the paper brighter.
       blendSrc: THREE.DstColorFactor,
       blendDst: THREE.SrcColorFactor,
-      uniforms: { uOutline: uOutline!, uFrame: uFrame!, uBlock: uBlock!, uTint: uTint!, uPolish: uPolish!, uBody: { value: new THREE.Matrix4() }, uReach: { value: 1 }, uGlow: { value: 0 }, uSun: { value: SUN } },
+      uniforms: { uOutline: uOutline!, uFrame: uFrame!, uBlock: uBlock!, uTint: uTint!, uPolish: uPolish!, uBody: { value: new THREE.Matrix4() }, uReach: { value: 1 }, uCrowd: { value: false }, uSun: { value: SUN } },
       vertexShader: `varying vec3 vAt; varying vec2 vUv; void main(){ vUv = uv; vec4 at = modelMatrix * vec4(position, 1.); vAt = at.xyz; gl_Position = projectionMatrix * viewMatrix * at; }`,
-      fragmentShader: `varying vec3 vAt; varying vec2 vUv; uniform mat4 uBody; uniform vec3 uSun; uniform vec3 uTint; uniform float uReach; uniform float uGlow; ${SOLID}
+      fragmentShader: `varying vec3 vAt; varying vec2 vUv; uniform mat4 uBody; uniform vec3 uSun; uniform vec3 uTint; uniform float uReach; uniform bool uCrowd; ${SOLID}
         void main(){
           vec3 side = normalize(cross(uSun, vec3(0., 1., 0.))), up = cross(side, uSun);
           vec3 start = (uBody * vec4(vAt, 1.)).xyz;
           vec3 ahead = normalize((uBody * vec4(uSun, 0.)).xyz);
           vec2 border = smoothstep(0., .14, min(vUv, 1. - vUv));
-          if (uGlow > 0.) {
-            // Thirteen of these share the screen, so the piece is cut in five slices instead of traced from fourteen places.
-            float way = -start.z / max(ahead.z, .05), cover = 0., soft = 8. + way * .17;
-            for (int k = -2; k < 3; k++) cover += .2 - .2 * smoothstep(-min(soft, 27.), min(soft, 38.), flatDistance((start + ahead * (way + float(k) * HALF * .42 / max(ahead.z, .05))).xy));
+          if (uCrowd) {
+            // The piece cut in five slices, instead of traced from fourteen places.
+            float way = -start.z / max(ahead.z, .05);
+            // Beyond the line where a tilted piece's plane meets the paper, no light comes through it.
+            if (way < 0.) discard;
+            float cover = 0., clear = 0., soft = 8. + way * .17;
+            for (int k = -2; k < 3; k++) {
+              float d = flatDistance((start + ahead * (way + float(k) * HALF * .42 / max(ahead.z, .05))).xy);
+              cover += .2 - .2 * smoothstep(-min(soft, 27.), min(soft, 38.), d);
+              clear += .2 - .2 * smoothstep(-26., -4., d);
+            }
             if (cover < .002) discard;
-            cover *= min(1., 40. / soft);
-            gl_FragColor = vec4(pow(uTint, vec3(1. / 2.2)) * cover * uGlow * border.x * border.y, 0.);
+            cover *= min(1., 40. / soft) * border.x * border.y;
+            gl_FragColor = vec4(pow(mix(vec3(1.), uTint * mix(.45, 1., clear) * .74 + .26, cover), vec3(1. / 2.2)) * .5, 1.);
             return;
           }
           float far = max(0., -dot(start, ahead) - uReach), gap = 1e4;
@@ -479,10 +516,8 @@ export function createShadow(body: THREE.Mesh, glass: Glass, opaque = false): Sh
   const scale = new THREE.Vector3();
   return {
     mesh,
-    glow(amount) {
-      mesh.material.uniforms['uGlow']!.value = amount;
-      mesh.material.blendSrc = amount ? THREE.OneFactor : THREE.DstColorFactor;
-      mesh.material.blendDst = amount ? THREE.OneFactor : THREE.SrcColorFactor;
+    crowd(on) {
+      mesh.material.uniforms['uCrowd']!.value = on;
     },
     follow(paperZ, reach) {
       body.updateMatrixWorld();
@@ -507,7 +542,7 @@ export function createStudio(renderer: THREE.WebGLRenderer) {
         toneMapped: false,
         vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
         fragmentShader: `varying vec3 vDir; void main(){ float y = normalize(vDir).y;
-          vec3 c = mix(vec3(.055,.058,.062), vec3(.30,.31,.33), smoothstep(-.5, .9, y));
+          vec3 c = mix(vec3(.13,.134,.14), vec3(.30,.31,.33), smoothstep(-.5, .9, y));
           gl_FragColor = vec4(c, 1.); }`,
       }),
     ),
