@@ -15,9 +15,11 @@ export class Band {
   private next: number;
   private pace: number;
   private noise: AudioBuffer;
+  /** When each strong beat sounds. They are written ahead of time. */
+  private strong: number[] = [];
 
   constructor(private audio: BaseAudioContext, private tune: Tune) {
-    this.pace = 60 / (62 + tune.energy * 62) / 2;
+    this.pace = this.paceOf(tune.energy);
     this.next = audio.currentTime + 0.06;
     this.out = audio.createGain();
     this.out.gain.setValueAtTime(0, audio.currentTime);
@@ -25,6 +27,24 @@ export class Band {
     this.out.connect(audio.destination);
     this.noise = audio.createBuffer(1, audio.sampleRate * 0.05, audio.sampleRate);
     this.noise.getChannelData(0).forEach((_, i, data) => { data[i] = (Math.random() * 2 - 1) * (1 - i / data.length); });
+  }
+
+  private paceOf(energy: number) {
+    return 60 / (62 + energy * 62) / 2;
+  }
+
+  /** Changes the speed and the number of instruments without a pause. */
+  feel(energy: number) {
+    this.tune = { ...this.tune, energy };
+    this.pace = this.paceOf(energy);
+  }
+
+  /** How close the last strong beat is: 1 when it sounds, and then down to 0. */
+  hit() {
+    const now = this.audio.currentTime;
+    while (this.strong.length > 1 && this.strong[1]! <= now) this.strong.shift();
+    const since = now - (this.strong[0] ?? Infinity);
+    return since < 0 ? 0 : Math.exp(-since * 6);
   }
 
   /** A number between 0 and 1 that is always the same for this song and step. */
@@ -59,7 +79,10 @@ export class Band {
       const beat = this.step % 8;
       const root = key + CHORDS[warmth > 0.5 ? 'warm' : 'cold'][Math.floor(this.step / 8) % 4]! % 12;
       if (beat === 0) for (const tone of [0, warmth > 0.5 ? 4 : 3, 7]) this.voice('triangle', root + 12 + tone, this.pace * 9, 0.13, this.pace * 1.5, 700 + warmth * 900);
-      if (beat === 0 || (energy > 0.45 && beat === 3) || (energy > 0.7 && beat === 6)) this.voice('sine', root - 12, this.pace * 3, 0.34, 0.02, 500);
+      if (beat === 0 || (energy > 0.45 && beat === 3) || (energy > 0.7 && beat === 6)) {
+        this.voice('sine', root - 12, this.pace * 3, 0.34, 0.02, 500);
+        this.strong.push(this.next);
+      }
       if (this.chance(1) < 0.35 + energy * 0.45) this.voice('sine', key + 24 + scale[Math.floor(this.chance(2) * 5)]! + (this.chance(3) > 0.75 ? 12 : 0), 0.9, 0.12, 0.008, 3200);
       if (energy > 0.5 && beat % 2 === 1) {
         const hat = this.audio.createBufferSource();

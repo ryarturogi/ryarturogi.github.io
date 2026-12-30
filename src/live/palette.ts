@@ -34,6 +34,7 @@ export const WORLDS = {
   contrata: { ground: '#ffc107', ink: '#03045e', from: '#ffc107', to: '#03045e', glass: '#ff5a26', lamp: null },
   doble: { ground: '#f4ecd9', ink: '#10224f', from: '#d8342c', to: '#1851b5', glass: '#1c50d6', lamp: null },
   flightlog: { ground: '#bfd9e6', ink: '#0f1e36', from: '#e5a93c', to: '#0f1e36', glass: '#d6149c', lamp: null },
+  picoduarte: { ground: '#0e1b35', ink: '#f4f1e8', from: '#ff9a2e', to: '#2c5596', glass: '#ffab3d', lamp: '#9a5210' },
   oconuco: { ground: '#cddcb6', ink: '#142c19', from: '#f2a65e', to: '#1f5230', glass: '#7cc243', lamp: null },
   moodoo: { ground: '#161310', ink: '#f1efed', from: '#ffc21a', to: '#ff5c93', glass: '#ff5c93', lamp: '#8f2a50' },
   libraries: { ground: '#cfa36f', ink: '#21140a', from: '#d3202b', to: '#21140a', glass: '#e3262e', lamp: null },

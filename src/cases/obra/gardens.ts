@@ -2,10 +2,11 @@ import { BoxGeometry, CylinderGeometry, DoubleSide, IcosahedronGeometry, LatheGe
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { block, deck, flatRoof, move, plain, pole, posts, railing, shows, spin, stairs } from "./carpentry";
 import type { House } from "./house";
+import type { Steps } from "./steps";
 import { bunch, patch, plankGeometry } from "./kit";
 import { bananaCrown, broadCrown, leafPicture, trunk, veinPicture } from "./plants";
 import { LIFT, type View } from "./view";
-import { dice, partsOf, patioOf, terraceOf, type Placed } from "./wall";
+import { dice, panesOf, partsOf, patioOf, terraceOf, type Placed } from "./wall";
 
 type Spot = [x: number, z: number, size: number];
 
@@ -62,36 +63,40 @@ function pergola(house: House, [x1, x2]: [number, number], [z1, z2]: [number, nu
 }
 
 /** The house around a garden without a roof. */
-export function finishPatio(house: House) {
+export function* finishPatio(house: House): Steps {
   const { fabrics, design } = house;
   const { a, b, high, half, back, from, to } = patioOf(design);
   const [wall] = partsOf(design);
   house.layBase(wall!, 0.14);
   house.floor(new BoxGeometry(a * 2 - 0.3, b * 2 - 0.3, 0.04));
 
+  yield;
   const deep = (b - back) / 2;
   const middle = (b + back) / 2;
   const wing = spin(Math.PI / 2, 0, 0, 0);
-  const pane = (half: number) => Math.max(2, 2 * Math.round(half / 0.9));
-  house.opening(move(-half, 0, middle).multiply(wing), deep - 0.75, from, to, pane(deep), 0, false);
-  house.opening(move(half, 0, middle).multiply(spin(-Math.PI / 2, 0, 0, 0)), deep - 0.75, from, to, pane(deep), 0, false);
-  house.opening(move(0, 0, back), half - 0.75, from, to, pane(half), 0, false);
+  house.opening(move(-half, 0, middle).multiply(wing), deep - 0.75, from, to, panesOf(deep), 0, false);
+  house.opening(move(half, 0, middle).multiply(spin(-Math.PI / 2, 0, 0, 0)), deep - 0.75, from, to, panesOf(deep), 0, false);
+  house.opening(move(0, 0, back), half - 0.75, from, to, panesOf(half), 0, false);
   for (const sign of [1, -1]) house.opening(spin((sign * Math.PI) / 2, 0, 0, a), 0.8, 0.8, 2.2, 2, 0);
 
+  yield;
   // Three roofs leave the middle open.
   const over = 0.45;
   const side = (a - half) / 2;
   for (const sign of [1, -1]) flatRoof(house, [sign * (half + side + 0.1), 0], side + 0.35, b + over, high - 0.02);
   flatRoof(house, [0, (back - b) / 2 - 0.1], half - 0.16, (b + back) / 2 + 0.35, high - 0.03);
+  yield;
   // The front is only a beam and slats, so one walks into the garden under stripes of sun.
   pergola(house, [-half, half], [b - 1.1, b + 0.1], high + 0.05);
 
+  yield;
   // The garden: earth, a path of stones, a pond, a tree that comes out over the roof.
   const soil = house.add(new BoxGeometry(half * 2 - 0.16, 0.06, deep * 2 - 0.1).translate(0, 0.09, middle), new MeshStandardMaterial({ map: fabrics.soil, color: "#dcae84", roughness: 1 }));
   const steps = Array.from({ length: Math.floor((deep * 2 + 1) / 0.72) }, (_, i) => new CylinderGeometry(0.33, 0.36, 0.08, 9).rotateY(i).scale(1.15, 1, 0.85).translate(half * 0.42 + 0.12 * Math.sin(i * 1.7), 0.15, b + 0.9 - i * 0.72));
   const path = house.add(mergeGeometries(steps), new MeshStandardMaterial({ map: fabrics.rock, bumpMap: fabrics.rock, bumpScale: 2.5, color: "#dcc9ae", roughness: 0.95 }));
   shows(house, [soil, path], (view) => view.footing > 0.9 && view.rise >= 1);
 
+  yield;
   const tree = move(-half * 0.36, 0.05, middle - deep * 0.15);
   const picture = leafPicture();
   const vein = veinPicture();
@@ -102,6 +107,7 @@ export function finishPatio(house: House) {
   const banana = house.add(bananaCrown(6).scale(0.72, 0.72, 0.72), patch(new MeshStandardMaterial({ map: vein, side: DoubleSide, vertexColors: true, color: "#6f9438", roughness: 0.62 }), "garden-banana", { leaf: true }), move(half * 0.72, 0.1, back + 0.75));
   shows(house, [stem, crown, banana], isPlanted);
 
+  yield;
   const random = dice(52);
   const spots: Spot[] = [];
   for (let z = back + 0.45; z < b - 0.5; z += 0.5) spots.push([-half + 0.42 + random() * 0.2, z, 0.75 + random() * 0.35], [half - 0.32 - random() * 0.1, z, 0.55 + random() * 0.3]);
@@ -109,6 +115,7 @@ export function finishPatio(house: House) {
   for (let i = 0; i < 7; i++) spots.push([-half * 0.36 + Math.sin(i * 0.9) * 0.75, middle - deep * 0.15 + Math.cos(i * 0.9) * 0.75, 0.5 + random() * 0.25]);
   bushes(house, spots, 0.1, 21);
 
+  yield;
   house.halo(new Vector3(0, 1.4, middle), 5);
   house.lamp.position.set(0, 2.1, middle + 0.4);
   house.lamp.distance = 9;
@@ -119,13 +126,13 @@ export function finishPatio(house: House) {
 }
 
 /** The house with two floors, whose lower roof is a terrace with plants, shade and seats. */
-export function finishTerrace(house: House) {
+export function* finishTerrace(house: House): Steps {
   const { fabrics, design } = house;
   const { a, b, top, glass, door, upper, high } = terraceOf(design);
   const [ground] = partsOf(design);
   house.layBase(ground!, 0.14);
   house.floor(new BoxGeometry(a * 2 - 0.3, b * 2 - 0.3, 0.04));
-  house.opening(move(glass.x, 0, b), glass.half, glass.from, glass.to, 2 * Math.max(2, Math.round(glass.half / 0.9)), 0, false);
+  house.opening(move(glass.x, 0, b), glass.half, glass.from, glass.to, glass.panes, 0, false);
   house.opening(move(door.x, 0, b), door.half, 0.08, door.to, 1, 0.9);
   for (const sign of [1, -1]) house.opening(spin((sign * Math.PI) / 2, 0, 0, a), 0.7, 0.8, 2.2, 2, 0);
   const rooms = move(upper.x, 0, upper.z);
@@ -133,7 +140,9 @@ export function finishTerrace(house: House) {
   house.opening(rooms.clone().multiply(spin(Math.PI / 2, 0, 0, upper.half)), upper.deep * 0.55, high.from, high.to, 4, 0, false);
   house.opening(rooms.clone().multiply(spin(-Math.PI / 2, 0, 0, upper.half)), 0.6, LIFT + 0.8, LIFT + 2, 2, 0, false);
 
+  yield;
   const isUp = (view: View) => view.rise * (house.wall.top + 0.6) > LIFT + 0.4;
+  yield;
   // The floor of the terrace comes forward and shades the glass below.
   const front = b + 1.15;
   const edge = a + 0.12;
@@ -146,7 +155,9 @@ export function finishTerrace(house: House) {
   railing(house, [[edge, front - 1.1], [edge, -b], [upper.x + upper.half, -b]], LIFT + 0.04, isUp);
   stairs(house, a, front - 0.5, front, isUp);
 
+  yield;
   flatRoof(house, [upper.x, upper.z], upper.half + 0.4, upper.deep + 0.45, top - 0.02);
+  yield;
   // Shade beside the rooms, over a table with its benches.
   const start = upper.x + upper.half + 0.1;
   const [shadeEnd, shadeTop] = [Math.min(a - 0.1, start + 3.1), LIFT + 2.45];
@@ -158,6 +169,7 @@ export function finishTerrace(house: House) {
   for (const side of [-1, 1]) table.push(plankGeometry(0.32, 1.8, 0.05).rotateX(Math.PI / 2).translate(x + side * 0.72, floor + 0.44, z), block(0.07, 0.42, 0.28, x + side * 0.72, floor + 0.21, z - 0.6), block(0.07, 0.42, 0.28, x + side * 0.72, floor + 0.21, z + 0.6));
   shows(house, [house.add(plain(table), house.plainWood)], isPlanted);
 
+  yield;
   // Long boxes of clay with plants, along the edge.
   const clay = new MeshStandardMaterial({ map: fabrics.clay, color: "#a85f3d", roughness: 0.85 });
   const boxes: [number, number, number][] = [];
@@ -173,6 +185,7 @@ export function finishTerrace(house: House) {
   const random = dice(83);
   bushes(house, boxes.flatMap(([px, pz, long]): Spot[] => [-0.36, -0.12, 0.12, 0.36].map((part) => [px + part * long, pz, 0.5 + random() * 0.22])), floor + 0.33, 33);
 
+  yield;
   lights(house, [new Vector3(start, shadeTop + 0.1, b * 0.5), new Vector3(a - 0.05, LIFT + 1.9, front - 0.1), new Vector3(start, shadeTop + 0.1, -b * 0.4)]);
   shows(house, [house.add(pole(0.035, 1.95).translate(a - 0.05, LIFT + 0.97, front - 0.1), house.beam)], isPlanted);
   house.lamp.position.set(glass.x * 0.4, 1.9, b + 0.7);

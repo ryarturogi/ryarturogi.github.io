@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Lang } from '../i18n/content';
+import { PLAYS } from './Star';
 import { Band } from './tune';
 
 /** What each service lets an app do with a song. */
@@ -91,13 +92,18 @@ export default function Hour({ lang }: { lang: Lang }) {
     return () => { clearInterval(timer); band.stop(); };
   }, [song?.seed, plays]);
 
-  useEffect(() => () => void audio.current?.close(), []);
+  useEffect(() => {
+    const hush = (event: Event) => { if ((event as CustomEvent).detail !== 'hour') setPlaying(null); };
+    addEventListener(PLAYS, hush);
+    return () => { removeEventListener(PLAYS, hush); void audio.current?.close(); };
+  }, []);
 
   const press = (i: number) => {
     if (plays === 'link') return setOpened(hour[i]!.title);
     if (playing === i) return setPlaying(null);
     audio.current ??= new AudioContext();
     void audio.current.resume();
+    dispatchEvent(new CustomEvent(PLAYS, { detail: 'hour' }));
     setHeard(0);
     setPlaying(i);
   };

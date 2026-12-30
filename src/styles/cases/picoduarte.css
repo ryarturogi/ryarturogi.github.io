@@ -1,0 +1,54 @@
+/* Pico Duarte Trek: a mountain documentary. Night blue, wide letters, one large picture and the line of the climb under it. */
+.picoduarte { --display: 'Archivo Variable', 'Arial Narrow', sans-serif; --panel: #16274a; --quiet: #b9c4da; }
+.picoduarte .case-copy { grid-column: 5 / 13; grid-row: 1; }
+.picoduarte .case-slot { grid-column: 1 / 5; grid-row: 1; min-height: 34rem; }
+.picoduarte :is(h2, h3) { font-stretch: 125%; }
+.picoduarte h2 { font-size: clamp(2.3rem, 5.4vw, 6rem); font-weight: 780; line-height: 1; letter-spacing: -.035em; }
+.picoduarte h3 { font-size: clamp(1.7rem, 3.2vw, 3.4rem); font-weight: 720; line-height: 1.05; }
+.picoduarte .case-text { max-width: 40rem; }
+
+.peak, .crew { margin-inline: calc(var(--gutter) * -1); }
+.peak-view { position: relative; aspect-ratio: 16 / 9; max-height: max(26rem, calc(100vh - 17rem)); width: 100%; overflow: hidden; background: #05070d; }
+.peak-view :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.peak-view img { object-position: 50% 22%; }
+.peak-view canvas { opacity: 0; transition: opacity .9s; touch-action: pan-y; cursor: grab; } .peak-view canvas:active { cursor: grabbing; } .peak[data-state='ready'] canvas { opacity: 1; }
+.peak-open { position: absolute; left: var(--gutter); bottom: 2rem; }
+.picoduarte .peak-open, .picoduarte .peak-hands .button:not(.quiet) { background: var(--from); color: #1d0f00; } .picoduarte .peak-open:hover, .picoduarte .peak-hands .button:not(.quiet):hover:not(:disabled) { background: #fff; }
+.peak-wait { position: absolute; left: var(--gutter); bottom: 2rem; display: grid; gap: .5rem; padding: .9rem 1.2rem; background: rgb(8 15 32 / .86); font-weight: 600; }
+.peak-wait progress { width: 15rem; height: .35rem; appearance: none; border: 0; background: rgb(255 255 255 / .25); } .peak-wait progress::-webkit-progress-bar { background: transparent; } .peak-wait progress::-webkit-progress-value { background: var(--from); transition: width .4s; } .peak-wait progress::-moz-progress-bar { background: var(--from); }
+.peak-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.peak-tags span { position: absolute; left: 0; top: 0; padding: .1rem .55rem .15rem; background: rgb(8 15 32 / .8); font: 560 1rem/1.35 var(--display); white-space: nowrap; opacity: 0; transition: opacity .25s; } .peak-tags span[data-shown] { opacity: 1; } .peak-tags b { font-weight: 720; }
+
+.peak-desk { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 1.6rem clamp(1.5rem, 4vw, 4.5rem); align-items: end; padding: 0 var(--gutter) 2.6rem; background: var(--panel); }
+.peak-climb, .peak-stops, .peak-says { grid-column: 1 / -1; }
+.peak-climb { position: relative; height: clamp(6rem, 9vw, 11rem); margin-inline: calc(var(--gutter) * -1); background: var(--ground); }
+/* The land of the chart runs into the desk under it. */
+.peak-climb svg { position: absolute; inset: 0; width: 100%; height: 100%; } .peak-land { fill: var(--panel); } .peak-done { fill: var(--from); }
+.peak-climb i { position: absolute; max-width: 1.1rem; width: 1.1rem; height: 1.1rem; margin: -.55rem 0 0 -.55rem; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .28rem var(--ground); }
+.peak-climb input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; } .peak-climb:has(input:focus-visible) i { outline: 3px solid var(--from); outline-offset: .4rem; }
+.peak-stops { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1.4rem; margin: 0; padding: 0; list-style: none; }
+.peak-stops button { padding: .3rem 0; border: 0; background: none; color: var(--ink); font: 640 1.06rem/1.3 var(--display); text-align: left; cursor: pointer; } .peak-stops span { display: block; color: var(--quiet); font-weight: 480; font-variant-numeric: tabular-nums; }
+.peak-stops button:hover:not(:disabled), .peak-stops [aria-pressed='true'] { color: var(--from); } .peak-stops button:disabled { cursor: progress; }
+.peak-hands { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; } .peak-hands .button:not(.quiet) { min-width: 9.5rem; } .peak-hands .text-button { color: var(--ink); }
+.peak-hours { display: flex; gap: 0 1.2rem; flex-wrap: wrap; } .peak-hours legend, .crew-days legend { font-weight: 600; padding: 0; color: var(--quiet); }
+.peak-hours label, .crew-days label { position: relative; cursor: pointer; } .peak-hours input, .crew-days input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.peak-hours label span, .crew-days label span { display: block; padding: .3rem 0; font: 640 1.2rem/1.3 var(--display); } .peak-hours label:hover span, .peak-hours input:checked + span, .crew-days label:hover span, .crew-days input:checked + span { color: var(--from); } :is(.peak-hours, .crew-days) input:checked + span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .35em; } :is(.peak-hours, .crew-days) input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.peak-turns { display: flex; gap: .4rem; } .peak-turns button { width: 2.9rem; height: 2.9rem; border: 0; background: var(--ground); color: var(--ink); font-size: 1.4rem; line-height: 1; cursor: pointer; } .peak-turns button:hover:not(:disabled) { background: var(--ink); color: var(--ground); } .peak-turns button:disabled { color: var(--quiet); cursor: not-allowed; }
+.peak-read { display: flex; gap: 2.4rem; margin: 0; grid-column: 1; } .peak-read dt { color: var(--quiet); font-weight: 600; } .peak-read dd { margin: 0; min-width: 6.2ch; font: 720 clamp(1.7rem, 2.6vw, 2.9rem)/1.15 var(--display); font-stretch: 125%; font-variant-numeric: tabular-nums; }
+.peak-desk .peak-says { grid-column: 2 / -1; align-self: end; max-width: 34rem; min-height: 3.2rem; }
+
+.crew-line { display: block; width: 100%; height: auto; max-height: 24rem; } .crew-ground { fill: var(--panel); } .crew-line g { fill: var(--ink); transition: transform .6s cubic-bezier(.2, .8, .2, 1); } .crew-line .hot { fill: var(--from); } .crew-line .emergency .hot { fill: #ff6a4d; }
+.crew-desk { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2.4rem clamp(2rem, 7vw, 8rem); padding: 2.4rem var(--gutter) 2.6rem; background: var(--panel); }
+.crew-group { display: grid; gap: 1.6rem; align-content: start; }
+.crew-people span { color: var(--quiet); font-weight: 600; } .crew-people b { display: block; font: 780 clamp(3.4rem, 6vw, 6.6rem)/1 var(--display); font-stretch: 125%; font-variant-numeric: tabular-nums; } .crew-people input { display: block; width: 100%; min-height: 2.4rem; margin: 0; accent-color: var(--from); cursor: ew-resize; }
+.crew-days { display: flex; gap: 1.4rem; } .crew-days label { min-width: 1.6rem; } .crew-says { font-size: 1.15rem; }
+.crew-bill dl { margin: 0; } .crew-bill dl > div { display: flex; justify-content: space-between; gap: 1.5rem; padding: .5rem 0; } .crew-bill dl > div + div { border-top: 1px solid rgb(244 241 232 / .16); } .crew-bill dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.crew-bill .crew-total { font: 720 1.4rem/1.3 var(--display); } .crew-each { margin: .8rem 0 .5rem; } .crew-each b { color: var(--from); font: 720 1.5rem/1.3 var(--display); }
+
+@media (max-width: 1080px) { .peak-desk { grid-template-columns: minmax(0, 1fr) auto; } .peak-hands { grid-column: 1 / -1; } .peak-read { grid-column: 1; } .peak-desk .peak-says { grid-column: 1 / -1; } }
+@media (max-width: 760px) {
+  .picoduarte .case-slot { min-height: 0; } .picoduarte h2 { font-size: clamp(2rem, 10vw, 3rem); }
+  .peak-view { aspect-ratio: 4 / 5; } .peak-desk { grid-template-columns: minmax(0, 1fr); } .peak-stops { display: grid; grid-template-columns: 1fr 1fr; }
+  .crew-desk { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .crew-line g, .peak-view canvas { transition: none; } }

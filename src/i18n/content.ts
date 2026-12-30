@@ -2,7 +2,7 @@ import type { CaseId } from '../live/palette';
 import type { PartId } from '../scene/parts';
 
 export type Lang = 'en' | 'es';
-type Text = Record<Lang, string>;
+export type Text = Record<Lang, string>;
 
 export const links = {
   email: 'r.arturogi@gmail.com',
@@ -16,8 +16,8 @@ export const links = {
 export const ui = {
   title: { en: 'Ricardo Guillen, Web Platform Engineer', es: 'Ricardo Guillen, Web Platform Engineer' },
   description: {
-    en: 'Web Platform Engineer in Santo Domingo. Thirteen case studies with demos you can operate: eight from companies in banking, healthcare, travel and commerce, and five that I built alone.',
-    es: 'Web Platform Engineer en Santo Domingo. Trece casos con demos que puedes usar: ocho de empresas de banca, salud, viajes y comercio, y cinco que construí por mi cuenta.',
+    en: 'Web Platform Engineer in Santo Domingo. Fourteen case studies with demos you can operate: eight from companies in banking, healthcare, travel and commerce, and six that I built alone.',
+    es: 'Web Platform Engineer en Santo Domingo. Catorce casos con demos que puedes usar: ocho de empresas de banca, salud, viajes y comercio, y seis que construí por mi cuenta.',
   },
   skip: { en: 'Skip to the work', es: 'Saltar al trabajo' },
   nav: { en: 'Main', es: 'Principal' },
@@ -527,6 +527,45 @@ export const cases: Case[] = [
     }],
   },
   {
+    part: 'crest',
+    slug: 'picoduarte',
+    company: 'Pico Duarte Trek',
+    site: 'https://pico-duarte-trek.vercel.app',
+    sources: [{ label: { en: 'The mountain in 3D', es: 'La montaña en 3D' }, url: 'https://pico-duarte-trek.vercel.app/es/explorar' }],
+    role: { en: 'My own project since April 2026, built alone with AI agents', es: 'Proyecto propio desde abril de 2026, hecho por mí solo con agentes de IA' },
+    current: true,
+    title: { en: 'See the summit before the first step', es: 'Mira la cumbre antes del primer paso' },
+    context: {
+      en: 'Pico Duarte Trek is a website to plan the climb to the highest mountain in the Caribbean, in the Dominican Republic.',
+      es: 'Pico Duarte Trek es un sitio para planear la subida a la montaña más alta del Caribe, en República Dominicana.',
+    },
+    body: {
+      en: 'I designed and built all of it: a 3D map of the real mountain, eight routes, trip requests that need no account, and the screens where the team prepares each trip. It takes no bookings yet. You can explore the whole mountain today, and requests open later.',
+      es: 'Lo diseñé y construí completo: un mapa en 3D de la montaña real, ocho rutas, solicitudes de viaje que no piden cuenta y las pantallas donde el equipo prepara cada salida. Todavía no toma reservas. Hoy puedes explorar la montaña entera, y las solicitudes abren más adelante.',
+    },
+    tools: 'Next.js, React, TypeScript, Three.js, PostgreSQL, Prisma, Gemini, Vitest',
+    own: {
+      en: 'The mountain is the one in the real project, cut to a single route. The prices are invented, and the buildings are recreations. It uses modified Copernicus Sentinel data from 2024, the Copernicus DEM (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved), trails and rivers © OpenStreetMap contributors, and scans from Poly Haven.',
+      es: 'La montaña es la del proyecto real, recortada a una sola ruta. Los precios son inventados y las casas son recreaciones. Usa datos Copernicus Sentinel modificados de 2024, el Copernicus DEM (© DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo COPERNICUS por la Unión Europea y la ESA, todos los derechos reservados), senderos y ríos © colaboradores de OpenStreetMap, y escaneos de Poly Haven.',
+    },
+    chapters: [
+      {
+        title: { en: 'Fly from the first house to the summit', es: 'Vuela de la primera casa a la cumbre' },
+        text: {
+          en: 'Satellites measured this relief, and nothing in it is made taller. Start the flight, drag along the climb to go anywhere, or go straight to the summit to see its rock, its flag and its bust up close.',
+          es: 'Este relieve lo midieron satélites y nada en él está exagerado. Empieza el vuelo, arrastra sobre la subida para ir a cualquier punto, o ve directo a la cumbre a mirar de cerca su roca, su bandera y su busto.',
+        },
+      },
+      {
+        title: { en: 'Nobody climbs alone', es: 'Nadie sube solo' },
+        text: {
+          en: 'Every two hikers need a guide, a mule for the load and a mule for emergencies, and a fraction always rounds up. Change the group and the caravan forms, with the price of each part.',
+          es: 'Cada dos caminantes necesitan un guía, una mula de carga y una mula de emergencia, y una fracción siempre sube al entero. Cambia el grupo y se forma la caravana, con el precio de cada parte.',
+        },
+      },
+    ],
+  },
+  {
     part: 'side',
     slug: 'oconuco',
     company: 'Oconuco',
@@ -559,8 +598,8 @@ export const cases: Case[] = [
       {
         title: { en: 'A menu on paper, tied with raffia', es: 'Una carta de papel, atada con rafia' },
         text: {
-          en: 'Untie it and mark dishes with the pencil. Then say how many nights and how many adults: the code spreads the dishes over the days. The mains take turns, a starter is served once, and the pig in the clay oven waits for a table of four.',
-          es: 'Desátala y marca los platos con el lápiz. Después di cuántas noches y cuántos adultos son: el código reparte los platos por día. Los platos fuertes se turnan, la entrada se sirve una vez y el lechón al horno de barro espera una mesa de cuatro.',
+          en: 'Untie it, turn its pages and mark dishes with the pencil. Then say how many nights and how many adults: the code spreads the dishes over the days. The mains take turns, a starter is served once, and the pig in the clay oven waits for a table of four.',
+          es: 'Desátala, pasa sus páginas y marca los platos con el lápiz. Después di cuántas noches y cuántos adultos son: el código reparte los platos por día. Los platos fuertes se turnan, la entrada se sirve una vez y el lechón al horno de barro espera una mesa de cuatro.',
         },
       },
       {
@@ -571,10 +610,10 @@ export const cases: Case[] = [
         },
       },
       {
-        title: { en: 'A house that rises from the earth', es: 'Una casa que sale de la tierra' },
+        title: { en: 'A house that rises from the earth, and opens its door', es: 'Una casa que sale de la tierra y te abre la puerta' },
         text: {
-          en: 'The farm also builds with earth. Choose a shape, the walls and a landscape, and raise the house from its first stones to its first night. It is not a video: your browser lays every piece. The last button opens your design on the real site, ready to be requested.',
-          es: 'La finca también construye con tierra. Elige la forma, las paredes y el paisaje, y levanta la casa desde las primeras piedras hasta su primera noche. No es un video: tu navegador pone cada pieza. El último botón abre tu diseño en el sitio real, listo para pedirlo.',
+          en: 'The farm also builds with earth. Choose a shape, the walls and a landscape, and raise the house from its first stones to its first night. Then go inside, walk through its rooms, change the furniture and turn on the night. It is not a video: your browser lays every piece. The last button opens your design on the real site, ready to be requested.',
+          es: 'La finca también construye con tierra. Elige la forma, las paredes y el paisaje, y levanta la casa desde las primeras piedras hasta su primera noche. Después entra, camina por sus cuartos, cambia los muebles y haz de noche. No es un video: tu navegador pone cada pieza. El último botón abre tu diseño en el sitio real, listo para pedirlo.',
         },
       },
     ],
@@ -593,8 +632,8 @@ export const cases: Case[] = [
       es: 'Moodoo crea playlists a partir de un ánimo, una actividad o una conversación, y las toca en el navegador.',
     },
     body: {
-      en: 'I designed and built all of it: the sign-in, the chat assistant, the player, and the layer that talks to five music services. Its queue is not a list. It is the next hour, with the time at which each song starts.',
-      es: 'Lo diseñé y construí completo: el acceso, el asistente de chat, el reproductor y la capa que habla con cinco servicios de música. Su cola no es una lista. Es la próxima hora, con el momento en que empieza cada canción.',
+      en: 'I designed and built all of it: the sign-in, the chat assistant, the player, and the layer that talks to five music services. Its queue is not a list. It is the next hour, with the time at which each song starts. Its assistant finds songs and changes a playlist only when you ask, and you can undo what it changed.',
+      es: 'Lo diseñé y construí completo: el acceso, el asistente de chat, el reproductor y la capa que habla con cinco servicios de música. Su cola no es una lista. Es la próxima hora, con el momento en que empieza cada canción. Su asistente busca canciones y solo cambia una playlist si se lo pides, y puedes deshacer lo que cambió.',
     },
     tools: 'Next.js, React, TypeScript, Gemini, Vercel AI SDK, PostgreSQL, Prisma, Vitest',
     own: {
@@ -607,6 +646,13 @@ export const cases: Case[] = [
         text: {
           en: 'Pick a mood and the room takes its light. Then change the music service: the songs stay, and only what that service allows is different.',
           es: 'Elige un ánimo y la sala toma su luz. Luego cambia el servicio de música: las canciones se quedan y solo cambia lo que ese servicio permite.',
+        },
+      },
+      {
+        title: { en: 'A song between three mirrors', es: 'Una canción entre tres espejos' },
+        text: {
+          en: 'While a song plays, the app can put its video inside a kaleidoscope. The kind of music decides what lies between the mirrors, the video gives the colors, and the energy decides the points of the star. Here each mood has its own picture. Play the song and move the energy.',
+          es: 'Mientras suena una canción, la app puede poner su video dentro de un caleidoscopio. El tipo de música decide qué hay entre los espejos, el video da los colores y la energía decide las puntas de la estrella. Aquí cada ánimo tiene su imagen. Toca la canción y mueve la energía.',
         },
       },
     ],
@@ -710,7 +756,7 @@ export const groups = {
   },
   projects: {
     name: ui.projects,
-    text: { en: 'What I’ve built alone: four projects of my own and one for a client. Together they make the G.', es: 'Lo que he construido yo solo: cuatro proyectos propios y uno para un cliente. Juntos forman la G.' },
+    text: { en: 'What I’ve built alone: five projects of my own and one for a client. Together they make the G.', es: 'Lo que he construido yo solo: cinco proyectos propios y uno para un cliente. Juntos forman la G.' },
     cases: cases.filter((item) => item.own),
   },
 };

@@ -1,9 +1,9 @@
 import {
   AdditiveBlending, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Matrix4,
-  Mesh, MeshStandardMaterial, PointLight, RepeatWrapping, Shape, ShapeGeometry, SphereGeometry, Sprite, SpriteMaterial, Texture, TorusGeometry, Vector2, Vector3, type IUniform, type Material, type Object3D,
+  Mesh, MeshStandardMaterial, PointLight, Quaternion, RepeatWrapping, Shape, SphereGeometry, Sprite, SpriteMaterial, Texture, TorusGeometry, Vector2, Vector3, Vector4, type IUniform, type Material, type Object3D,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { canHaveGlass, isModern, type Design, type Wall as WallName } from "./design";
+import { canHaveGlass, isModern, type Decor, type Design, type Wall as WallName } from "./design";
 import {
   bagGeometry, brickGeometry, bunch, caneGeometry, lumpGeometry, patch, pieceMaterial, Pieces, plankGeometry, shellMaterial, shellOf, stoneGeometry,
   type Drawing, type Fabric, type Fabrics,
@@ -11,8 +11,11 @@ import {
 import { panePicture } from "./plants";
 import { BOTTLES, bottleGeometry, bottleMaterial, layBottles } from "./bottles";
 import { drawingOf, finishModern, fitGlass, planOf } from "./modern";
-import { coatOf, shapeOf, type View } from "./view";
-import { CABIN_DOOR, dice, DOOR, type Dome, layCourses, OVEN_BASE, ROUND, roundWindows, SILL, SLOPE, wallOf, WINDOW, windowHalf, windowPlace, type Piece, type Placed, type Wall } from "./wall";
+import type { Steps } from "./steps";
+import { archedPane, block } from "./carpentry";
+import { clear, furniture, type Interior } from "./furniture";
+import { coatOf, LIFT, shapeOf, type View } from "./view";
+import { LINING, CABIN_DOOR, dice, DOOR, type Dome, layCourses, OVEN_BASE, passage, ROUND, roundWindows, SILL, SLOPE, wallOf, WINDOW, windowHalf, windowPlace, type Piece, type Placed, type Wall } from "./wall";
 
 type Tint = (random: () => number, colour: Color) => void;
 const shades = (colours: string[], spread = 0.12): Tint => (random, colour) => {
@@ -56,6 +59,16 @@ const glowTexture = () => {
 
 export type Spread = (across: number, up: number, away: number, from?: number, loose?: number) => Placed[];
 
+/** The colour of the rooms. */
+export const LIME = "#f1dfc6";
+
+/** Moves the end of a vault to the surface of a wall, so that nothing of it stands out in the room. */
+export function flush(geometry: BufferGeometry, end: (x: number, y: number, z: number) => number) {
+  const at = geometry.getAttribute("position");
+  for (let i = 0; i < at.count; i++) at.setZ(i, end(at.getX(i), at.getY(i), at.getZ(i)));
+  geometry.computeVertexNormals();
+}
+
 /** One building, piece by piece. `update` puts it at any point of the work. */
 export class House {
   group = new Group();
@@ -69,12 +82,31 @@ export class House {
   fades: { objects: Object3D[]; part: (view: View) => number }[] = [];
   private windows: Object3D[] = [];
   glass: MeshStandardMaterial;
+  /** From inside, or with a visitor at the door, one sees through the glass. */
+  private clear = new MeshStandardMaterial({ color: "#dcebea", roughness: 0.06, transparent: true, opacity: 0.14, depthWrite: false });
+  private leaves: { mesh: Mesh; shut: Quaternion; side: number }[] = [];
+  private opened = 0;
+  /** The things of the rooms, which are made when somebody visits them. */
+  private interior: Interior | null = null;
+  isEmpty = false;
+  private isVisited = false;
+  /** The plaster of the rooms. */
+  private linings: MeshStandardMaterial[] = [];
+  /** The plaster that turns from a room into its door, which only a visitor sees. */
+  private jambs: Mesh[] = [];
+  /** Other plaster that has the paint of the rooms. */
+  painted: MeshStandardMaterial[] = [];
+  /** The band at the foot of the walls of a room: its colour, and on how many floors it is. */
+  private band = { value: new Vector4(1, 1, 1, 0) };
+  private warm = new Color("#ffc07a");
   private pane = panePicture();
   private wood: Material;
   private halos: Sprite[] = [];
   /** Sun that comes back from the walls of a garden, where only the lamp could light it. */
   daylight = 0;
   lamp = new PointLight("#ff9a45", 0, 5, 1.6);
+  /** Where the lamp hangs when nobody visits the house. */
+  private home: { position: Vector3; distance: number } | null = null;
   private roofSlabs: Mesh[] = [];
   private last = "";
   /** The pieces of the walls, which nobody sees under a finished coat. */
@@ -84,22 +116,30 @@ export class House {
   drawings: Texture[] = [];
   private finishedCoat: number;
 
+  /** The house has no walls until `raise` ends. */
   constructor(readonly design: Design, readonly fabrics: Fabrics) {
     this.wall = wallOf(design);
     this.finishedCoat = coatOf(design);
     this.wood = pieceMaterial(fabrics.wood, 1.4, { color: "#c9b49a" });
     this.glass = new MeshStandardMaterial({ map: this.pane, emissiveMap: this.pane, roughness: 0.14, metalness: 0.2, emissive: "#ffb765", emissiveIntensity: 0 });
     this.pane.wrapS = this.pane.wrapT = RepeatWrapping;
-    if (isModern(design.kind)) this.raiseModern();
+  }
+
+  /** Makes every piece of the house, in short steps. */
+  *raise(): Steps {
+    const { design } = this;
+    if (isModern(design.kind)) yield* this.raiseModern();
     else {
       const drawing = drawingOf(design);
       this.setBottles([{ wall: this.wall, drawing }]);
-      this.raiseWalls(this.wall, design.wall, (view) => view.rise, this.finishedCoat > 0, drawing);
+      yield* this.raiseWalls(this.wall, design.wall, (view) => view.rise, this.finishedCoat > 0, drawing);
     }
-    if (isModern(design.kind)) finishModern(this);
-    else if (design.kind === "dome") this.finishDome();
-    else if (design.kind === "cabin") this.finishCabin();
-    else this.finishOven();
+    yield;
+    if (isModern(design.kind)) yield* finishModern(this);
+    else if (design.kind === "dome") yield* this.finishDome();
+    else if (design.kind === "cabin") yield* this.finishCabin();
+    else yield* this.finishOven();
+    this.home = { position: this.lamp.position.clone(), distance: this.lamp.distance };
     this.group.add(this.lamp);
   }
 
@@ -130,17 +170,18 @@ export class House {
   }
 
   /** The walls of a house of today: each part has its own material and drawings. */
-  private raiseModern() {
+  private *raiseModern(): Steps {
     const all = this.wall.top + 0.6;
     const plan = planOf(this);
     this.setBottles(plan);
     for (const { wall, made, low, drawing } of plan) {
       // Every part grows at the same height, so an upper floor waits for the one below.
-      this.raiseWalls(wall, made, (view) => clamp((view.rise * all - low) / (wall.top - low + 0.1)), made !== "madera", drawing);
+      yield;
+      yield* this.raiseWalls(wall, made, (view) => clamp((view.rise * all - low) / (wall.top - low + 0.1)), made !== "madera", drawing);
     }
   }
 
-  private raiseWalls(wall: Wall, name: WallName, part: (view: View) => number, coated: boolean, drawing?: Drawing) {
+  private *raiseWalls(wall: Wall, name: WallName, part: (view: View) => number, coated: boolean, drawing?: Drawing): Steps {
     const { design, fabrics } = this;
     const made = MASONRY[name];
     const scale = design.kind === "oven" ? 0.42 : 1;
@@ -154,17 +195,21 @@ export class House {
     if (coated) this.hidden.push(mesh);
     if (drawing) this.drawings.push(drawing.map);
 
+    yield;
     const step = design.kind === "oven" ? 0.05 : 0.13;
     const still = { value: 0 };
     if (made.mortar) {
-      const mortar = this.add(shellOf(wall, -made.mortar * scale, step), shellMaterial(fabrics.clay, 1.5, { level: this.level, wet: still, glow: still }, { color: "#b39a80" }));
+      const mortar = this.add(yield* shellOf(wall, -made.mortar * scale, step), shellMaterial(fabrics.clay, 1.5, { level: this.level, wet: still, glow: still }, { color: "#b39a80" }));
       mortar.castShadow = false;
     }
+    yield;
     // The plaster inside holds the light of the lamp.
-    const inside = shellOf(wall, -(design.kind === "oven" ? 0.15 : Math.max(0.3, piece.depth + 0.05)), step);
-    this.add(inside, shellMaterial(fabrics.clay, 1.5, { level: this.level, wet: still, glow: this.glow }, { side: DoubleSide, color: name === "madera" ? "#a98b6b" : "#cdb296" }));
+    const inside = yield* shellOf(wall, -(design.kind === "oven" ? 0.15 : LINING[name]), step);
+    const lining = this.add(inside, shellMaterial(fabrics.clay, 1.5, { level: this.level, wet: still, glow: this.glow, foot: this.band }, { side: DoubleSide, color: name === "madera" ? "#a98b6b" : "#cdb296" }));
+    this.linings.push(lining.material as MeshStandardMaterial);
     if (coated) {
-      const parts = [shellOf(wall, 0.07 * scale, step * 0.8, 0.012 * scale)];
+      yield;
+      const parts = [yield* shellOf(wall, 0.07 * scale, step * 0.8, 0.012 * scale)];
       const clay = this.add(mergeGeometries(parts), shellMaterial(fabrics.plaster, 0.8, { level: this.coat, wet: this.wet, glow: still }, { color: this.finish }, drawing));
       clay.castShadow = false;
       this.coats.push(clay);
@@ -207,22 +252,30 @@ export class House {
   }
 
   /** The smooth entrance of a dome, as deep as the wall leans back. */
-  portal(radius: number, { half: opening, straight }: { half: number; straight: number }, deep: number, where?: Matrix4) {
-    const outline = (half: number) => {
+  portal(radius: number, { half: opening, straight }: { half: number; straight: number }, deep: number, { skin }: Wall, where?: Matrix4) {
+    const outline = (half: number, wide: number) => {
       const path = new Shape();
       path.moveTo(-half, -0.1);
       path.lineTo(-half, straight);
       path.absarc(0, straight, half, Math.PI, 0, true);
       path.lineTo(half, -0.1);
+      const inner = half - wide;
+      path.lineTo(inner, -0.1);
+      path.lineTo(inner, straight);
+      path.absarc(0, straight, inner, 0, Math.PI, false);
+      path.lineTo(-inner, -0.1);
       return path;
     };
-    const shape = outline(opening + 0.42);
-    shape.lineTo(opening + 0.02, -0.1);
-    shape.lineTo(opening + 0.02, straight);
-    shape.absarc(0, straight, opening + 0.02, 0, Math.PI, false);
-    shape.lineTo(-opening - 0.02, -0.1);
-    const geometry = new ExtrudeGeometry(shape, { depth: deep, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06, bevelSegments: 5, curveSegments: 28 }).translate(0, 0, radius + 0.32 - deep);
+    const geometry = new ExtrudeGeometry(outline(opening + 0.42, 0.4), { depth: deep, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06, bevelSegments: 5, curveSegments: 28 }).translate(0, 0, radius + 0.32 - deep);
+    flush(geometry, (x, y, z) => (z < radius + 0.32 - deep / 2 ? skin!(x, y, 0.18) : z));
     this.plaster(geometry, where);
+    const jamb = new ExtrudeGeometry(outline(opening + 0.05, 0.05), { depth: 1, bevelEnabled: false, curveSegments: 28 });
+    const inside = LINING[this.design.wall] + 0.01;
+    flush(jamb, (x, y, z) => skin!(x, y, z < 0.5 ? inside : 0.12));
+    const mesh = this.add(jamb, new MeshStandardMaterial({ map: this.fabrics.plaster, bumpMap: this.fabrics.plaster, bumpScale: 1.1, color: new Color(LIME).multiplyScalar(1.3), roughness: 0.95 }), where);
+    mesh.visible = false;
+    this.painted.push(mesh.material as MeshStandardMaterial);
+    this.jambs.push(mesh);
   }
 
   /** The earth of each wall has its own shade of terracotta. */
@@ -245,9 +298,10 @@ export class House {
   }
 
   /** Stones on the ground, under and in front of the wall. */
-  layBase(wall: Wall, beside = 0.39) {
+  layBase(wall: Wall, beside = 0.39, out = 0) {
     const base: Wall = {
       ...wall,
+      within: wall.within && ((at) => wall.within!(at) - 0.35),
       top: 0.36,
       sides: wall.sides.map((side) => ({
         ...side,
@@ -260,7 +314,7 @@ export class House {
           const matrix = side.frame(s, 0);
           return new Matrix4().makeBasis(new Vector3().setFromMatrixColumn(matrix, 0), new Vector3(0, 1, 0), new Vector3().setFromMatrixColumn(matrix, 2).setY(0).normalize())
             .setPosition(new Vector3().setFromMatrixPosition(matrix).setY(c - 0.1))
-            .multiply(new Matrix4().makeTranslation(0, 0, 0.2 - c * 0.12));
+            .multiply(new Matrix4().makeTranslation(0, 0, 0.2 + out - c * 0.12));
         },
       })),
     };
@@ -283,6 +337,16 @@ export class House {
     return mesh;
   }
 
+  /** A door leaf that turns on its left edge (`side` 1) or its right one (-1), `hinge` metres from the middle of the door. */
+  leaf(bars: BufferGeometry[], glass: BufferGeometry, where: Matrix4, hinge: number, side: number, from: number) {
+    const place = where.clone().multiply(new Matrix4().makeTranslation(hinge, 0, 0));
+    for (const [geometry, material] of [[mergeGeometries(bars), this.plainWood], [glass, this.glass]] as const) {
+      const mesh = this.frame(geometry.translate(-hinge, 0, 0), place, from, material);
+      mesh.castShadow = material !== this.glass;
+      this.leaves.push({ mesh, shut: mesh.quaternion.clone(), side });
+    }
+  }
+
   halo(at: Vector3, size: number) {
     const halo = new Sprite(new SpriteMaterial({ map: glowTexture(), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
     halo.position.copy(at);
@@ -299,19 +363,13 @@ export class House {
     rim.moveTo(-half, 0); rim.lineTo(-half, straight); rim.absarc(0, straight, half, Math.PI, 0, true); rim.lineTo(half, 0); rim.lineTo(half - 0.08, 0); rim.lineTo(half - 0.08, straight);
     rim.absarc(0, straight, half - 0.08, 0, Math.PI, false); rim.lineTo(-half + 0.08, 0);
     bars.push(new ExtrudeGeometry(rim, { depth: 0.12, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -0.06));
-    const box = (w: number, h: number, d: number, x: number, y: number) => bars.push(new BoxGeometry(w, h, d).toNonIndexed().translate(x, y, 0));
-    for (const side of [-1, 1]) {
-      box(0.075, straight + half - 0.06, 0.08, side * 0.04, (straight + half - 0.06) / 2);
-      box(half - 0.08, 0.5, 0.055, (side * half) / 2, 0.27);
-      for (const y of [0.55, 1.05, straight + 0.02]) box(half - 0.06, 0.05, 0.075, (side * half) / 2, y);
-      const pull = new CylinderGeometry(0.012, 0.012, 0.34, 8).toNonIndexed().translate(side * 0.045, 1.02, 0.09);
-      bars.push(pull);
-    }
     const top = this.wall.top * 0.98;
     this.frame(mergeGeometries(bars), where, top, this.plainWood);
-    const glass = new Shape();
-    glass.moveTo(-half + 0.05, 0.5); glass.lineTo(-half + 0.05, straight); glass.absarc(0, straight, half - 0.05, Math.PI, 0, true); glass.lineTo(half - 0.05, 0.5);
-    this.frame(fitGlass(new ShapeGeometry(glass, 24)), where, top, this.glass).castShadow = false;
+    for (const side of [-1, 1]) {
+      const { bars: parts, glass } = archedPane(half - 0.06, straight, side < 0 ? 0.06 - half : 0.004, side < 0 ? -0.004 : half - 0.06, 0.5);
+      parts.push(block(half - 0.08, 0.05, 0.075, (side * half) / 2, 1.05, 0), new CylinderGeometry(0.012, 0.012, 0.34, 8).toNonIndexed().translate(side * 0.045, 1.02, 0.09));
+      this.leaf(parts, fitGlass(glass, side < 0 ? 0 : 0.5, side < 0 ? 0.5 : 1), where, side * (half - 0.06), -side, top);
+    }
   }
 
   /** A round window in its ring of wood. */
@@ -333,18 +391,19 @@ export class House {
     this.fades.push({ objects: [], part: (view) => { lens.visible = view.rise >= 1 && (view.coat > 0.92 || !this.finishedCoat); return 1; } });
   }
 
-  private finishDome() {
+  private *finishDome(): Steps {
     const [radius] = shapeOf(this.design);
     const [side] = this.wall.sides;
     this.layBase(this.wall);
     this.floor(new CircleGeometry(radius - 0.2, 40));
-    this.portal(radius, DOOR, 1.15);
+    this.portal(radius, DOOR, 1.15, this.wall);
     let level = 0;
     while (side!.height(level) < SILL && level < this.wall.top) level += 0.02;
     for (const angle of roundWindows(this.design.windows)) {
       const at = side!.frame(angle, level);
       this.porthole(at);
     }
+    yield;
     // Light comes in through a round window at the top.
     this.crown(new Matrix4().makeTranslation(0, side!.height(this.wall.top) - 0.13, 0));
     this.archedDoor(new Matrix4().makeTranslation(0, 0.04, radius - 0.12));
@@ -364,24 +423,40 @@ export class House {
     return material;
   }
 
-  /** A window or a door: a deep frame of wood, thin bars, and glass. */
+  /** A window or a door: a deep frame of wood, thin bars, and glass. The panes in the middle of a door open. */
   opening(where: Matrix4, half: number, from: number, to: number, panes: number, solid: number, beam = this.design.wall !== "madera") {
     const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new BoxGeometry(w, h, d).translate(x, y, z);
     const [w, h, t] = [half * 2 + 0.06, to - from, 0.08];
     const middle = (from + to) / 2;
+    const isDoor = from % LIFT < 0.2;
+    const free = isDoor ? passage(half, panes) : 0;
     const bars = [box(w + 0.1, t, 0.46, 0, to, -0.12), box(t, h, 0.44, w / 2, middle, -0.12), box(t, h, 0.44, -w / 2, middle, -0.12)];
-    if (solid) bars.push(box(w, solid, 0.05, 0, from + solid / 2, -0.1));
-    else bars.push(box(w + 0.24, 0.07, 0.6, 0, from - 0.02, -0.02));
-    for (let i = 1; i < panes; i++) bars.push(box(i * 2 === panes ? 0.09 : 0.045, h, 0.06, ((i / panes) * 2 - 1) * half, middle, -0.1));
-    bars.push(box(w, 0.045, 0.06, 0, to - 0.42, -0.1));
+    // What does not open: everything in a window, and both sides of a wide door.
+    for (const [x1, x2] of free ? [[-half, -free], [free, half]] : [[-half, half]]) {
+      if (x2! - x1! < 0.05) continue;
+      bars.push(box(x2! - x1!, 0.045, 0.06, (x1! + x2!) / 2, to - 0.42, -0.1));
+      this.frame(fitGlass(box(x2! - x1!, h, 0.02, (x1! + x2!) / 2, middle, -0.13), (x1! / half + 1) / 2, (x2! / half + 1) / 2), where, to, this.glass).castShadow = false;
+    }
+    for (let i = 1; i < panes; i++) {
+      const x = ((i / panes) * 2 - 1) * half;
+      if (Math.abs(x) > free - 0.01) bars.push(box(i * 2 === panes ? 0.09 : 0.045, h, 0.06, x, middle, -0.1));
+    }
+    if (!solid) bars.push(box(w + 0.24, 0.07, 0.6, 0, from - 0.02, -0.02));
     this.frame(mergeGeometries(bars), where, to, this.plainWood);
-    this.frame(box(half * 2, h, 0.02, 0, middle, -0.13), where, to, this.glass).castShadow = false;
+    if (free) for (const [x1, x2, side] of panes === 1 ? [[-free, free, 1]] : [[-free, 0, 1], [0, free, -1]]) {
+      const [wide, x] = [x2! - x1! - 0.008, (x1! + x2!) / 2];
+      const parts: BufferGeometry[] = [x1! + 0.03, x2! - 0.03].map((at) => box(0.055, h - 0.05, 0.065, at, middle, -0.1));
+      parts.push(box(wide, 0.045, 0.06, x, to - 0.42, -0.1), box(wide, 0.06, 0.065, x, to - 0.06, -0.1), box(wide, 0.08, 0.065, x, from + 0.05, -0.1));
+      if (solid) parts.push(box(wide, solid, 0.05, x, from + solid / 2, -0.1));
+      parts.push(new CylinderGeometry(0.012, 0.012, 0.34, 8).translate(side! > 0 ? x2! - 0.07 : x1! + 0.07, from + 1, -0.05));
+      this.leaf(parts, fitGlass(box(wide, h, 0.02, x, middle, -0.13), (x1! / half + 1) / 2, (x2! / half + 1) / 2), where, side! > 0 ? x1! : x2!, side!, to);
+    }
     this.halo(new Vector3(0, middle, 0.35).applyMatrix4(where), 2.2);
     // A strong beam over the opening carries the wall.
     if (beam) this.frame(plankGeometry(w + 0.5, 0.17, 0.2), where.clone().multiply(new Matrix4().makeTranslation(0, to + 0.12, 0.02)), to, this.beam);
   }
 
-  private finishCabin() {
+  private *finishCabin(): Steps {
     const [halfWidth, halfDepth, eaves] = shapeOf(this.design);
     const { design, fabrics } = this;
     this.layBase(this.wall, 0.14);
@@ -392,6 +467,7 @@ export class House {
     if (windows >= 2) for (const sign of [1, -1]) this.opening(spin(0, sign * x, 0, halfDepth), windowHalf(halfWidth), WINDOW.from, WINDOW.to, 3, 0);
     if (windows >= 4) for (const sign of [1, -1]) this.opening(spin((sign * Math.PI) / 2, 0, 0, halfWidth), 0.55, WINDOW.from, WINDOW.to, 2, 0);
     this.opening(spin(0, 0, 0, halfDepth), CABIN_DOOR.half, 0.08, CABIN_DOOR.top, 2, 0.6);
+    yield;
     // Quincha keeps its frame of round wood in sight.
     if (design.wall === "quincha") {
       const posts = [-1, 1].flatMap((sign) => [spin(0, sign * (halfWidth - 0.06), 0, halfDepth), spin(Math.PI, sign * (halfWidth - 0.06), 0, halfDepth), spin((sign * Math.PI) / 2, halfDepth * 0.62, 0, halfWidth), spin((sign * Math.PI) / 2, -halfDepth * 0.62, 0, halfWidth)]);
@@ -399,6 +475,7 @@ export class House {
     }
     for (const turn of [0, Math.PI]) this.frame(plankGeometry(halfWidth * 2 + 0.3, 0.18, 0.16), spin(turn, 0, eaves - 0.12, halfDepth + 0.04), eaves - 0.6, this.beam);
 
+    yield;
     // The porch: boards on a low base of stone, and one step.
     const deep = 1.45;
     const count = Math.round(deep / 0.145);
@@ -489,7 +566,7 @@ export class House {
     return material;
   }
 
-  private finishOven() {
+  private *finishOven(): Steps {
     const [radius] = shapeOf(this.design);
     const wide = radius + 0.24;
     const niche = { s: 0, half: (y: number) => (y < 0.3 ? 0.3 : Math.sqrt(Math.max(0, 0.09 - (y - 0.3) ** 2))), distance: (x: number, y: number) => Math.hypot(x, Math.max(0, y - 0.3)) - 0.3 };
@@ -503,8 +580,9 @@ export class House {
     const piece = { length: 0.27, height: 0.163, depth: 0.24, loose: 1.3 };
     this.lay(stoneGeometry(piece.length, piece.height, piece.depth), pieceMaterial(this.fabrics.rock, 2), layCourses(base, piece, 3), STONES, (view) => view.footing, 0.3);
     const still = { value: 0 };
-    this.add(shellOf(base, -0.06, 0.1), shellMaterial(this.fabrics.clay, 1.5, { level: this.dry, wet: still, glow: still }, { color: "#a88d72", side: DoubleSide })).castShadow = false;
+    this.add(yield* shellOf(base, -0.06, 0.1), shellMaterial(this.fabrics.clay, 1.5, { level: this.dry, wet: still, glow: still }, { color: "#a88d72", side: DoubleSide })).castShadow = false;
     const slab = this.add(new CylinderGeometry(wide + 0.04, wide + 0.02, 0.07, 40).translate(0, OVEN_BASE - 0.02, 0), new MeshStandardMaterial({ map: this.fabrics.clay, color: "#d2b698", roughness: 0.95 }));
+    yield;
     // Bricks set on edge make the two arches: the mouth, and the place for the wood.
     const voussoirs = (around: number, straight: number, size: [number, number, number], where: Matrix4, from: number) => {
       const count = Math.round((Math.PI * (around + size[1] / 2)) / (size[0] * 1.12));
@@ -519,6 +597,7 @@ export class House {
     const lintel = voussoirs(0.3, 0.3, [0.075, 0.13, 0.2], new Matrix4().makeTranslation(0, 0, wide - 0.05), -9);
     const clay = new MeshStandardMaterial({ map: this.fabrics.clay, bumpMap: this.fabrics.clay, bumpScale: 2, color: "#e9d5bb", roughness: 0.95, side: DoubleSide });
     voussoirs(radius * 0.46, 0.05, [0.07, 0.125, 0.24], new Matrix4().makeTranslation(0, OVEN_BASE + 0.015, radius * 0.92), OVEN_BASE + radius * 0.6);
+    yield;
     // A smooth neck joins the bricks to the dome.
     this.plaster(new TorusGeometry(radius * 0.46 + 0.12, 0.085, 12, 40, Math.PI), new Matrix4().makeTranslation(0, OVEN_BASE + 0.05, radius * 0.8), 0.6);
     const flue = new LatheGeometry([[0.07, 0], [0.13, 0], [0.12, 0.3], [0.14, 0.34], [0.08, 0.34], [0.07, 0]].map(([x, y]) => new Vector2(x, y)), 20);
@@ -576,6 +655,83 @@ export class House {
     this.fades.push({ objects, part: (view) => (view.rise < 1 ? 0 : clamp(1 - view.tools)) });
   }
 
+  /** Makes the furniture, hidden. `settle` shows it, once the graphics card has it. */
+  *furnish(decor: Decor): Steps<Interior> {
+    const interior = yield* furniture(this.design, decor, this.fabrics);
+    for (const mesh of interior.meshes) {
+      mesh.visible = false;
+      this.group.add(mesh);
+    }
+    return interior;
+  }
+
+  /** The glass of a visited house, on a pane that is never seen, to make it ready. */
+  makeGlass() {
+    const pane = new Mesh(new BoxGeometry(0.01, 0.01, 0.01), this.clear);
+    pane.visible = false;
+    this.group.add(pane);
+    return pane;
+  }
+
+  /** Puts an interior in the place of the one before. Without one the house stays empty. */
+  settle(interior: Interior | null) {
+    if (this.interior) clear(this.interior);
+    this.interior = interior;
+    this.isEmpty = !interior;
+    if (!interior) return;
+    for (const mesh of interior.meshes) mesh.visible = this.isVisited;
+    if (this.isVisited) this.paintRooms();
+  }
+
+  get decor() {
+    return this.interior?.decor;
+  }
+
+  get isFurnished() {
+    return !!this.interior || this.isEmpty;
+  }
+
+  /** The rooms have a coat of lime, which keeps the light of the windows. */
+  private paintRooms() {
+    const { wall = new Color(LIME), band = null } = this.interior ?? {};
+    for (const plaster of [...this.linings, ...this.painted]) plaster.color.copy(wall).multiplyScalar(1.3);
+    this.band.value.set(...(band ? band.toArray() : [1, 1, 1]) as [number, number, number], band ? (["loft", "terrace"].includes(this.design.kind) ? 2 : 1) : 0);
+  }
+
+  /** Opens the house for a visitor, or closes it again. */
+  private receive({ tour, glow }: View): boolean {
+    const isVisited = !!tour && this.isFurnished;
+    if (isVisited !== this.isVisited) {
+      this.isVisited = isVisited;
+      const [from, to] = isVisited ? [this.glass, this.clear] : [this.clear, this.glass];
+      this.group.traverse((object) => { if ((object as Mesh).material === from) (object as Mesh).material = to; });
+      for (const mesh of [...(this.interior?.meshes ?? []), ...this.jambs]) mesh.visible = isVisited;
+      for (const plaster of this.linings) {
+        plaster.userData.bare ??= plaster.color.clone();
+        plaster.map = plaster.bumpMap = isVisited ? this.fabrics.plaster : this.fabrics.clay;
+        plaster.bumpScale = isVisited ? 1.1 : 1.5;
+        if (!isVisited) plaster.color.copy(plaster.userData.bare);
+      }
+      if (isVisited) this.paintRooms();
+      else this.band.value.w = 0;
+    }
+    if (tour) {
+      this.lamp.position.set(...tour.lamp);
+      this.lamp.distance = 9;
+      this.lamp.color.set("#ffe0b8").lerp(this.warm, glow);
+      this.lamp.intensity = (9 + 4 * glow) * Math.max(tour.inside, glow);
+      if (this.interior) this.interior.bulb.emissiveIntensity = 0.5 + 1.6 * glow;
+    } else if (this.home) {
+      this.lamp.position.copy(this.home.position);
+      this.lamp.distance = this.home.distance;
+    }
+    const open = tour?.open ?? 0;
+    if (open === this.opened) return false;
+    this.opened = open;
+    for (const { mesh, shut, side } of this.leaves) mesh.quaternion.copy(shut).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), side * open * 1.7));
+    return true;
+  }
+
   /** Returns whether the shadows changed. */
   update(view: View): boolean {
     const { wall } = this;
@@ -608,6 +764,7 @@ export class House {
         ((object as Mesh).material as MeshStandardMaterial).opacity = opacity;
       }
     }
+    moved = this.receive(view) || moved;
     const now = [view.rise, view.footing, view.roof, view.tools > 0.5, view.glow > 0].join();
     moved ||= now !== this.last;
     this.last = now;
@@ -615,6 +772,7 @@ export class House {
   }
 
   destroy() {
+    if (this.interior) clear(this.interior);
     this.group.traverse((object) => {
       const { geometry, material } = object as Mesh;
       geometry?.dispose();
@@ -622,6 +780,8 @@ export class House {
     });
     for (const { set } of this.pieces) set.mesh.dispose();
     this.pane.dispose();
+    this.clear.dispose();
+    this.glass.dispose();
     for (const map of this.drawings) map.dispose();
   }
 }
