@@ -44,7 +44,7 @@ test('the page is complete without JavaScript', async ({ browser }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('[data-card] .name')).toHaveText('Ricardo Guillen I.');
   await expect(page.locator('.editor pre')).toContainText('contact-card');
-  await expect(page.locator('.case')).toHaveCount(13);
+  await expect(page.locator('.case')).toHaveCount(14);
   await expect(page.locator('.channel-main a')).toHaveAttribute('href', /^mailto:/);
   await context.close();
 });
@@ -163,8 +163,12 @@ test('CV: both sheets hold their text, and every job leads to its case', async (
 
 test('each case has its own typeface, its logo and a link to the company', async ({ page }) => {
   await page.goto('/');
-  const faces = await page.locator('.case h2').evaluateAll((titles) => titles.map((title) => getComputedStyle(title).fontFamily));
-  expect(new Set(faces).size).toBe(13);
+  const faces = await page.locator('.case h2').evaluateAll((titles) => titles.map((title) => {
+    // Two cases use the typeface of their company, Archivo, each in its own width.
+    const { fontFamily, fontStretch } = getComputedStyle(title);
+    return `${fontFamily.split(',')[0]} ${fontStretch}`;
+  }));
+  expect(new Set(faces).size).toBe(14);
   for (const host of ['carbonweb.co', 'moonrate.ai', 'pcrecruiter.com', 'credicomer.com.sv', 'alayacare.com', 'mercandu.com', 'contrata.com', 'doblegroup.com']) {
     const logo = page.locator(`.case-logo[href*="${host}"] img`);
     await logo.scrollIntoViewIfNeeded();
@@ -180,7 +184,7 @@ test('career: every job leads to its cases, and own projects are not jobs', asyn
 
 test('work and projects are two groups, on the page and in the menu', async ({ page }) => {
   const groups = { work: cases.filter((item) => !item.own), projects: cases.filter((item) => item.own) };
-  expect([groups.work.length, groups.projects.length]).toEqual([8, 5]);
+  expect([groups.work.length, groups.projects.length]).toEqual([8, 6]);
   for (const [path, work, projects] of [['/', 'Work', 'Projects'], ['/es/', 'Trabajos', 'Proyectos']] as const) {
     await page.goto(path);
     const sections = await page.locator('main > section').evaluateAll((all) => all.map((section) => section.id));
@@ -668,6 +672,28 @@ test('build: a shape only takes its own walls, and the design goes to the real s
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
 });
 
+test('build: a house can be entered, furnished and left, with the keyboard too', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  const build = await demo(page, 'oconuco', '.build');
+  const stage = build.locator('.build-stage');
+  test.skip((await page.locator('html.gl').count()) === 0, 'Needs a GPU');
+  await stage.scrollIntoViewIfNeeded(); // On a phone the choices are taller than the screen, and the house only wakes up in sight.
+  await expect(build).toHaveAttribute('data-alive', { timeout: 30_000 });
+  await build.getByRole('button', { name: 'Go inside' }).click();
+  await expect(stage).toHaveAttribute('data-inside', 'walk', { timeout: 40_000 });
+  await expect(stage.getByRole('status')).toHaveText('You are inside the house');
+  await stage.getByRole('radio', { name: 'Mountain' }).check({ force: true });
+  await expect(build.locator('a.button')).toHaveAttribute('href', /-montana#/);
+  await stage.getByRole('button', { name: 'By night' }).click();
+  await expect(stage.getByRole('button', { name: 'By day' })).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).include('.build-stage').analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+  await stage.getByRole('application').press('Escape');
+  await expect(stage).not.toHaveAttribute('data-inside');
+  await expect(build.getByRole('button', { name: 'Go inside' })).toBeFocused();
+});
+
 test('hour: the mood picks the songs, and the service what can be done with them', async ({ page }) => {
   await page.goto('/');
   const hour = await demo(page, 'moodoo', '.hour');
@@ -689,6 +715,75 @@ test('hour: the mood picks the songs, and the service what can be done with them
   await first.click();
   await expect(hour.locator('.hour-says')).toContainText(`open “${heat[0]}” in Amazon Music`);
   await expect(hour.locator('[data-playing="true"]')).toHaveCount(0);
+});
+
+test('kaleidoscope: more energy is a star with more points, and one song plays at a time', async ({ page }) => {
+  await page.goto('/');
+  const star = await demo(page, 'moodoo', '.star');
+  await expect(star).toContainText('a star with 8 points');
+  await star.getByRole('radio', { name: 'Heat' }).check();
+  await expect(star).toContainText('a star with 12 points');
+  await star.getByRole('slider', { name: 'Energy' }).fill('10');
+  await expect(star).toContainText('a star with 6 points');
+  await star.getByRole('button', { name: 'Play the song' }).click();
+  await expect(star.locator('.star-song')).toHaveText('AsfaltoLas Nueve');
+  await expect(star.getByRole('button', { name: 'Stop' })).toBeVisible();
+  // A song in the list takes the place of this one.
+  await (await demo(page, 'moodoo', '.hour')).locator('.hour-list button').first().click();
+  await expect(star.getByRole('button', { name: 'Play the song' })).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).include('.star').analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+});
+
+test('mountain: nothing arrives until it is asked for, and then every stop can be reached', async ({ page }) => {
+  test.setTimeout(90_000);
+  const heavy: string[] = [];
+  page.on('request', (request) => { if (/\/(models|scans|materials|height)[^/]*\.(webp|bin)$/.test(request.url())) heavy.push(request.url()); });
+  await page.goto('/');
+  const peak = await demo(page, 'picoduarte', '.peak');
+  await expect(peak.getByRole('img', { name: /^The summit of Pico Duarte/ })).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).include('.peak').analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+  expect(heavy).toEqual([]);
+  test.skip((await page.locator('html.gl').count()) === 0, 'Needs a GPU');
+  await peak.getByRole('button', { name: 'Open the mountain in 3D' }).click();
+  await expect(peak).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await peak.getByRole('button', { name: /^La Compartición/ }).click();
+  await expect(peak.locator('.peak-says')).toContainText('the last night before the summit');
+  await expect(peak.locator('.peak-read')).toContainText('2,450 m');
+  await peak.getByRole('button', { name: 'Fly the route' }).click();
+  await expect(peak.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await peak.getByRole('slider', { name: 'Where you are on the climb' }).fill('0');
+  await expect(peak.locator('.peak-read')).toContainText('0.0 km');
+  await peak.getByRole('button', { name: 'Pause' }).click();
+  await expect(peak.getByRole('button', { name: 'Fly the route' })).toBeVisible();
+});
+
+test('mountain: without WebGL the picture stays, and says why', async ({ page }) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind.startsWith('webgl') ? null : get.call(this, kind as '2d', ...(rest as [])); } as typeof get;
+  });
+  await page.goto('/es/');
+  const peak = await demo(page, 'picoduarte', '.peak');
+  await peak.getByRole('button', { name: 'Abrir la montaña en 3D' }).click();
+  await expect(peak.locator('.peak-says')).toContainText('no puede mostrar la montaña en 3D', { timeout: 30_000 });
+  await expect(peak.getByRole('button', { name: 'Volar la ruta' })).toBeDisabled();
+});
+
+test('crew: half a guide becomes a whole one, and the price follows', async ({ page }) => {
+  await page.goto('/');
+  const crew = await demo(page, 'picoduarte', '.crew');
+  await expect(crew.getByRole('img', { name: '3 hikers, 2 guides, 4 mules and a cook' })).toBeVisible();
+  // Three people for three days: 21,600 + 15,600 + 8,400 + 9,600 + 7,500 + 5,760 + 600.
+  await expect(crew.locator('.crew-total')).toContainText('RD$69,060');
+  await expect(crew.locator('.crew-each')).toContainText('RD$23,020');
+  await crew.getByRole('slider', { name: 'Hikers' }).fill('9');
+  await expect(crew.getByRole('img', { name: '9 hikers, 5 guides, 10 mules and 2 cooks' })).toBeVisible();
+  await crew.getByRole('radio', { name: '4' }).check();
+  await expect(crew.locator('.crew-bill')).toContainText('72 meals');
+  const { violations } = await new AxeBuilder({ page }).include('.crew').analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
 });
 
 test('parcel: the library keeps what a line of code breaks', async ({ page }) => {
@@ -790,7 +885,7 @@ test('corner RG: it fills as cases go by, and says where the reader is', async (
   await expect(dock).toHaveAccessibleName('Open the menu: Menu');
   await expect(dock.locator('[data-collected]')).toHaveCount(0);
   const colors = await dock.locator('.dock-piece').evaluateAll((pieces) => pieces.map((piece) => getComputedStyle(piece).getPropertyValue('--piece')));
-  expect(new Set(colors).size).toBe(13);
+  expect(new Set(colors).size).toBe(14);
 
   await page.locator('#alayacare').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }));
   await expect(dock).toHaveAccessibleName('Open the menu: AlayaCare');
@@ -806,7 +901,7 @@ test('corner RG: it fills as cases go by, and says where the reader is', async (
 test('menu: a name leads to its case, and the page is free again', async ({ page }) => {
   await ready(page);
   await corner(page).click();
-  await expect(menu(page).getByRole('listitem').getByRole('link')).toHaveCount(17);
+  await expect(menu(page).getByRole('listitem').getByRole('link')).toHaveCount(18);
   for (const link of await menu(page).getByRole('listitem').getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
   await menu(page).getByRole('link', { name: 'AlayaCare' }).click();
   await expect(menu(page)).toBeHidden();

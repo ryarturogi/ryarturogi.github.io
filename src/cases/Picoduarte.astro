@@ -1,0 +1,26 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/cases/picoduarte.css';
+import { getImage } from 'astro:assets';
+import logo from '../assets/logos/picoduarte.svg';
+import summit from '../assets/picoduarte/summit.webp';
+import type { Case, Lang } from '../i18n/content';
+import Crew from './Crew';
+import Head from './Head.astro';
+import Mountain from './Mountain';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [flight, crew] = item.chapters;
+const still = await getImage({ src: summit, widths: [640, 1080, 1920], format: 'webp' });
+---
+<Head item={item} lang={lang} logo={logo} height={72} />
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{flight!.title[lang]}</h3><p>{flight!.text[lang]}</p></div>
+  <Mountain client:visible lang={lang} still={{ src: still.src, srcSet: still.srcSet.attribute }} />
+</div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{crew!.title[lang]}</h3><p>{crew!.text[lang]}</p></div>
+  <Crew client:visible lang={lang} />
+</div>

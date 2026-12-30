@@ -485,7 +485,7 @@ export interface Shadow {
   follow(paperZ: number, reach: number): void;
   /** Alone beside its case, traced with care. */
   alone(): void;
-  /** Among the thirteen of the RG, where each one takes a shorter way to nearly the same picture. On dark paper (1) it is no shadow but a pool of colored light. */
+  /** Among the fourteen of the RG, where each one takes a shorter way to nearly the same picture. On dark paper (1) it is no shadow but a pool of colored light. */
   among(dark: number, share: number): void;
 }
 

@@ -17,6 +17,7 @@ import Mercandu from '../cases/Mercandu.astro';
 import Moodoo from '../cases/Moodoo.astro';
 import Moonrate from '../cases/Moonrate.astro';
 import Oconuco from '../cases/Oconuco.astro';
+import Picoduarte from '../cases/Picoduarte.astro';
 import Pcrecruiter from '../cases/Pcrecruiter.astro';
 import Flightlog from '../cases/Flightlog.astro';
 import Stockpulse from '../cases/Stockpulse.astro';
@@ -89,6 +90,7 @@ const byline = ({ date, minutes }: Article) => `${month.format(new Date(`${date}
             {item.slug === 'alayacare' && <Alayacare item={item} lang={lang} />}
             {item.slug === 'contrata' && <Contrata item={item} lang={lang} />}
             {item.slug === 'flightlog' && <Flightlog item={item} lang={lang} />}
+            {item.slug === 'picoduarte' && <Picoduarte item={item} lang={lang} />}
             {item.slug === 'oconuco' && <Oconuco item={item} lang={lang} />}
             {item.slug === 'moodoo' && <Moodoo item={item} lang={lang} />}
             {item.slug === 'libraries' && <Libraries item={item} lang={lang} />}

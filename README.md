@@ -17,14 +17,14 @@ The personal site of **Ricardo Guillen**, Web Platform Engineer in Santo Domingo
 1. Press **Change the colors** and pick two new ones. They repaint the page around the cases.
 2. Drag the card to turn it over.
 3. Click any part of the card to jump to its line of code.
-4. Watch the letters in the corner. Each case study you pass adds its glass piece: eight companies make the R, and five projects I built alone make the G. The last section puts the thirteen together, each in its own color.
+4. Watch the letters in the corner. Each case study you pass adds its glass piece: eight companies make the R, and six projects I built alone make the G. The last section puts the fourteen together, each in its own color.
 5. Press those letters. They open into the menu, and the piece you choose becomes a window: you go through the glass and land in its case.
 
-<img src="docs/images/menu.webp" width="100%" alt="The letters R and G leave their corner and fill the screen in thirteen pieces of colored glass. A line joins each name to its piece, and the background takes the color of that case. The view then flies through one piece, and the case study appears inside it" />
+<img src="docs/images/menu.webp" width="100%" alt="The letters R and G leave their corner and fill the screen in fourteen pieces of colored glass. A line joins each name to its piece, and the background takes the color of that case. The view then flies through one piece, and the case study appears inside it" />
 
 ## Work and projects
 
-Thirteen case studies, in two groups that the page and its menu keep apart. Each one looks like the work it is about, with its own typeface, colors and layout, and each has demos you can operate. The demos are recreations made for this site with invented data. They are not the products or the code of the companies named, whose names and logos belong to them. Two of them use the real thing: the libraries demo runs the packages from npm, and the StockPulse demo adds the light of the real film. Five cases also tell a real technical decision: the problem, what was considered, why it was chosen and what it cost.
+Fourteen case studies, in two groups that the page and its menu keep apart. Each one looks like the work it is about, with its own typeface, colors and layout, and each has demos you can operate. The demos are recreations made for this site with invented data. They are not the products or the code of the companies named, whose names and logos belong to them. Three of them use the real thing: the libraries demo runs the packages from npm, the StockPulse demo adds the light of the real film, and the Pico Duarte demo flies over the real mountain. Five cases also tell a real technical decision: the problem, what was considered, why it was chosen and what it cost.
 
 ### Work
 
@@ -51,19 +51,20 @@ What I built at my jobs, for eight companies. They make the R.
 
 ### Projects
 
-What I built alone: four projects of my own and one for a client. They make the G.
+What I built alone: five projects of my own and one for a client. They make the G.
 
 <table>
   <tr>
     <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#flightlog"><img src="docs/images/flightlog.webp" alt="Flight Log case study, pale blue like a flight chart, with a compass around the magenta glass" /></a><br /><b>Flight Log, a chart and a glass cockpit.</b> Choose where to fly and log it. One entry moves the student's hours, two sums of money and the engine. Then see its route on a map, and the flight on the school's screen, which never names a student.</td>
-    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#oconuco"><img src="docs/images/oconuco.webp" alt="Oconuco case study, leaf green with large italic letters and an arch of green glass" /></a><br /><b>Oconuco, a day at the farm.</b> Move the hour from first light to the stars, in photographs that come alive. Untie the paper menu and mark dishes with a pencil, book a stay with Tula in one sentence, and raise a house of earth in 3D.</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#picoduarte"><img src="docs/images/picoduarte.webp" alt="Pico Duarte Trek case study, night blue with wide letters and one orange lamp behind the glass" /></a><br /><b>Pico Duarte Trek, a mountain documentary.</b> Fly over the real relief from the first house to the summit, by day, at sunrise or at night. Then change the group, and the guides and mules it needs line up on the trail with their price.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#moodoo"><img src="docs/images/moodoo.webp" alt="Moodoo case study, a dark room with one pink lamp behind the glass" /></a><br /><b>Moodoo, a room with one lamp.</b> Pick a mood and hear the next hour. Then change the music service, and see what each one allows.</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#oconuco"><img src="docs/images/oconuco.webp" alt="Oconuco case study, leaf green with large italic letters and an arch of green glass" /></a><br /><b>Oconuco, a day at the farm.</b> Move the hour from first light to the stars, in photographs that come alive. Turn the pages of a paper menu and mark dishes with a pencil, book a stay with Tula in one sentence, and raise a house of earth in 3D. Then open its door and walk through the rooms.</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#moodoo"><img src="docs/images/moodoo.webp" alt="Moodoo case study, a dark room with one pink lamp behind the glass" /></a><br /><b>Moodoo, a room with one lamp.</b> Pick a mood and hear the next hour. Then change the music service, and see what each one allows. Put the song inside a kaleidoscope, and move its energy to change the star.</td>
+  </tr>
+  <tr>
     <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#libraries"><img src="docs/images/libraries.webp" alt="ts-utilities case study, a cardboard box with stencil letters and red glass" /></a><br /><b>ts-utilities, a cardboard box.</b> Ship a text, some numbers or an object by hand and with the library, and see which one arrives damaged.</td>
-  </tr>
-  <tr>
-    <td colspan="2" valign="top"><a href="https://ryarturogi.github.io/#stockpulse"><img src="docs/images/stockpulse.webp" alt="StockPulse case study, black space with violet glass and wide letters" /></a><br /><b>StockPulse, a film.</b> Light the cabin of a spaceship lamp by lamp, let the price run, and wait for the sun when it crosses your line.</td>
+    <td width="50%" valign="top"><a href="https://ryarturogi.github.io/#stockpulse"><img src="docs/images/stockpulse.webp" alt="StockPulse case study, black space with violet glass and wide letters" /></a><br /><b>StockPulse, a film.</b> Light the cabin of a spaceship lamp by lamp, let the price run, and wait for the sun when it crosses your line.</td>
   </tr>
 </table>
 
@@ -73,9 +74,9 @@ The ten editions of the Front-End Engineer Thoughts newsletter, each on its own 
 
 ## How it works
 
-<img src="docs/images/palette.svg" width="100%" alt="The sixteen section colors, each with the logo in its text color: two light greens made from the card, one color for each of the thirteen cases, and the green behind the finished letters" />
+<img src="docs/images/palette.svg" width="100%" alt="The seventeen section colors, each with the logo in its text color: two light greens made from the card, one color for each of the fourteen cases, and the green behind the finished letters" />
 
-**Two colors paint the page, and each case keeps its own.** [`palette.ts`](src/live/palette.ts) keeps `--from` and `--to` strong in the card, tints the sections around the cases with a trace of one of them, and picks a text color with at least 4.5:1 contrast. The thirteen cases take theirs from the logo or site of each company or project. The letters R and G are cut into thirteen pieces of glass, listed in [`parts.ts`](src/scene/parts.ts). Each piece keeps its case's color all the way to the finished letters. Behind the letters it is green.
+**Two colors paint the page, and each case keeps its own.** [`palette.ts`](src/live/palette.ts) keeps `--from` and `--to` strong in the card, tints the sections around the cases with a trace of one of them, and picks a text color with at least 4.5:1 contrast. The fourteen cases take theirs from the logo or site of each company or project. The letters R and G are cut into fourteen pieces of glass, listed in [`parts.ts`](src/scene/parts.ts). Each piece keeps its case's color all the way to the finished letters. Behind the letters it is green.
 
 **The letters take the color of their case.** The last section, the corner and the menu rest on a dark green. Point at a piece, or at its name in the menu, and the exact background of its case grows out of that piece until it fills the screen. Each word changes to a readable color as the edge reaches it. The corner does the same while you scroll, with the case you are reading. [`wash.ts`](src/scene/wash.ts) keeps those waves of color, and all three places share it. Green, blue or black behind the glass would stain it, so on those backgrounds each piece has a white lamp of its own. With reduced motion the color changes at once.
 
@@ -86,6 +87,10 @@ The ten editions of the Front-End Engineer Thoughts newsletter, each on its own 
 **The menu is a dialog with links.** [`live/map.ts`](src/live/map.ts) opens a real `<dialog>`, so the keyboard, Escape and screen readers work as they do anywhere, and it opens even without JavaScript in browsers that support `command`. [`scene/map.ts`](src/scene/map.ts) draws the letters behind it on the page's own canvas, which rises above the page for as long as the menu is open. The page's 3D scene waits as a still picture. During the flight, the glass of the chosen piece turns transparent from its middle outward, and what shows through is the real page, already at that case.
 
 **The cabin is six photographs of light.** [`film.ts`](src/cases/film.ts) loads one picture of the StockPulse cabin for each group of lamps, made in Blender with every other lamp off. Light adds up, so the graphics card can add those pictures with any power and get a true room. The price chart is drawn on the main screen, along the curve of its glass.
+
+**The mountain is measured, not drawn.** [`src/cases/pico/`](src/cases/pico) turns heights and colors taken by satellites into 27 km of land, and nothing in it is made taller. Trees, grass and rocks only exist near the camera: the graphics card decides what grows in each place from a map of the ground. The files weigh about 5 MB, or 3 MB on a phone, so they only arrive when someone opens the mountain. [`tour.ts`](src/cases/pico/terrain/tour.ts) plans the whole flight before it starts, so every turn begins early. Nine seconds after the last touch, the picture rests.
+
+**The song moves the mirrors.** [`mirrors.ts`](src/cases/star/mirrors.ts) folds one small picture with three mirrors until it fills the plane. With 3, 4 or 6 of them there is no gap, which makes stars of 6, 8 and 12 points. The band in [`tune.ts`](src/cases/tune.ts) writes its notes ahead of time, so the picture knows when each strong beat sounds.
 
 **The day at the farm has no video.** [`farm.ts`](src/cases/farm.ts) moves five photographs on the graphics card, each one with a mask that says how far things are, what flows and what gives light. The river, the wind and the crickets are made in the browser. Without WebGL, or with less motion, the photographs stay still.
 
@@ -133,10 +138,11 @@ GitHub's runners have no GPU, so CI tests the plain layout. Run `npm test` on yo
 | [`src/assets/oconuco/`](src/assets/oconuco) | Five photographs of the farm, and a mask for each one: red is depth, green is what flows, blue is light |
 | [`src/assets/oconuco/carta/`](src/assets/oconuco/carta) | Paper, raffia, ivy and ink drawings of the menu, from the Oconuco project |
 | [`src/assets/oconuco/obra/`](src/assets/oconuco/obra) | Materials and mountains of the 3D houses, and a still of each house for devices without WebGL |
-| [`src/cases/obra/`](src/cases/obra) | The 3D houses of earth, brought from the Oconuco project: `wall.ts` places every piece, `house.ts` raises them, `land.ts` and `places.ts` make the landscape |
+| [`src/cases/obra/`](src/cases/obra) | The 3D houses of earth, brought from the Oconuco project: `wall.ts` places every piece, `house.ts` raises them, `land.ts` and `places.ts` make the landscape, `rooms.ts` and `furniture.ts` fill the rooms, and `tour.ts` walks through them |
+| [`src/assets/picoduarte/world/`](src/assets/picoduarte/world) | The land around the route to Pico Duarte. It contains modified Copernicus Sentinel data from 2024 and the Copernicus DEM (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved), trails and rivers from © OpenStreetMap contributors, and scans from Poly Haven. The files that end in `-sm` are for phones |
 | [`src/assets/map/`](src/assets/map) | The map of routes: satellite image from NASA, USGS and Landsat, terrain from NASA, METI and ASTER, coastline from Natural Earth |
 | [`src/content/writing/`](src/content/writing) | The text of each edition. A new one needs this file, a cover with the same name, and an entry in `profile.ts` |
-| [`src/cases/`](src/cases) | The thirteen case studies and their demos |
+| [`src/cases/`](src/cases) | The fourteen case studies and their demos |
 | [`src/styles/cases/`](src/styles/cases) | One stylesheet per case |
 | [`src/components/Home.astro`](src/components/Home.astro) | The page |
 | [`src/components/Opener.astro`](src/components/Opener.astro) | The opening of each group, the work and the projects |
