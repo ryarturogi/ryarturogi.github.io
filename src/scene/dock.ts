@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { live } from '../live/card';
-import { mix, prismOf } from '../live/palette';
+import { mix } from '../live/palette';
 import { createBackdrop, createGlass, createGround, createShadow, LAMP, type Backdrop, type Glass, type Outline, type Shadow } from './optics';
 import { DEPTH, DOCK_TURN, DOCK_VIEW, RG_CENTER, type PartSpec } from './parts';
 
@@ -11,8 +11,6 @@ const DENSITY = 2;
 const OVERSAMPLE = 2;
 /** How far light goes before it has fully taken the tint in the finished RG. Light comes straight through from the table, so this keeps the glass clear. */
 export const REACH = DEPTH * 1.6;
-/** How far a kaleidoscope opens among the letters, in their own units. The same for every piece, or a long one would cover half of them. */
-export const ROSETTE = 235;
 /** At this size the edges of the glass are thinner than a pixel, so once it rests it is drawn from these offsets and averaged. */
 const JITTER = [[-0.375, -0.125], [0.125, -0.375], [0.375, 0.125], [-0.125, 0.375], [-0.2, -0.45], [0.45, -0.2], [0.2, 0.45], [-0.45, 0.2]] as const;
 /** The tile's surface, just behind the farthest corner of the tilted letters. */
@@ -57,8 +55,6 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, source
   const tile: Backdrop = createBackdrop();
   tile.uPaperZ.value = PAPER;
   tile.uSpotColors.value[0]!.copy(LAMP);
-  // One color from each side of the wheel.
-  prismOf('#d6149c').forEach((color, i) => tile.uPrismColors.value[i]!.set(color));
   const backdrop = createGround(tile);
   scene.add(group, backdrop);
 
@@ -83,15 +79,12 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, source
 
   // Under the pointer the small RG opens a little and turns, the way the menu will.
   let near = 0;
-  /** Focus opens it too, but it can stay for as long as the page is read, so only the pointer keeps the light turning. */
-  let hovered = false;
   let bloom = 0;
   let wake = () => {};
   const button = element.closest('button')!;
   for (const [type, goal] of [['pointerenter', 1], ['pointerleave', 0], ['focus', 1], ['blur', 0]] as const) {
     button.addEventListener(type, () => {
       near = goal;
-      if (type === 'pointerenter' || type === 'pointerleave') hovered = goal === 1;
       wake();
     });
   }
@@ -120,8 +113,6 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, source
       camera.updateProjectionMatrix();
       tile.uSize.value.set(width, height);
       tile.uSpots.value[0]!.set(width / 2, height / 2, width * 0.62, -height);
-      tile.uPrism.value.set(width / 2, height / 2, width * 0.62, 0);
-      tile.uPrismBox.value.set(-width, -height, width * 2, height * 2);
       stale = true;
     },
     repaint() {
@@ -133,16 +124,13 @@ export function createDock(scene: THREE.Scene, studio: THREE.CubeTexture, source
       stale = true;
     },
     /** Moves the small pieces; true while something is still moving. */
-    update(delta: number, landed: number[], still: boolean) {
-      const turning = hovered && !still;
-      if (turning) tile.uPrismTurn.value += delta;
-      const moving = bloom !== near || turning;
+    update(delta: number, landed: number[]) {
+      const moving = bloom !== near;
       if (moving) {
         stale = true;
         bloom += (near - bloom) * (1 - Math.exp(-delta * 9));
         if (Math.abs(near - bloom) < 0.004) bloom = near;
         group.rotation.y = DOCK_TURN[1] - bloom * 0.72;
-        tile.uPrism.value.w = bloom;
       }
       pieces.forEach((piece, i) => {
         if (piece.landed !== landed[i]) stale = true;

@@ -3,7 +3,7 @@ import { live, onCardChange } from '../live/card';
 import { map as menu } from '../live/map';
 import { prismOf, WORLDS, type CaseId, type SectionId } from '../live/palette';
 import { createCard } from './card';
-import { createDock, REACH, ROSETTE } from './dock';
+import { createDock, REACH } from './dock';
 import { createMap } from './map';
 import { buildPart } from './geometry';
 import { createBackdrop, createGlass, createGround, createShadow, createStudio, DARK_ONLY, LAMP, looks, MAX_SPOTS, MAX_STOPS, SUN, type Glass, type Shadow } from './optics';
@@ -178,23 +178,20 @@ export function startStage(canvas: HTMLCanvasElement) {
   }
 
   let turn = 0;
-  /** Opens the kaleidoscope behind the piece that is up. One piece has to come down before the next one gets it. */
+  /** Opens the kaleidoscope behind the piece that is up, only beside its case: the finished letters are read whole. One piece has to come down before the next one gets it. */
   function shine(delta: number) {
     const piece = pieces.reduce((a, b) => (b.lift > a.lift ? b : a));
-    const power = piece.body.visible ? clamp(piece.lift * 2 - 1) : 0;
+    const power = piece.body.visible ? clamp(piece.lift * 2 - 1) * clamp(1 - gathered * 4) : 0;
     backdrop.uPrism.value.w = power;
     if (!power) return;
     if (!reduced.matches) turn += delta;
     const { position, scale } = piece.body;
-    const together = gathered > 0.5;
-    const box = (together ? finale : piece.slot).getBoundingClientRect();
-    // The letters nearly fill their place, and there is empty table on three sides of it.
-    const spare = together ? 48 : 0;
+    const box = piece.slot.getBoundingClientRect();
     // Past the piece the light goes on, away from the hand that holds it.
     const near = view.distance / (view.distance - position.z);
-    const reach = together ? ROSETTE * scale.x : Math.min(Math.max(piece.size.x, piece.size.y, 210) * scale.x * 1.15, box.width * 0.56);
+    const reach = Math.min(Math.max(piece.size.x, piece.size.y, 210) * scale.x * 1.15, box.width * 0.56);
     backdrop.uPrism.value.set(view.width / 2 + position.x * near + reach * 0.08, view.height / 2 - position.y * near + reach * 0.1, reach * (0.7 + power * 0.3), power);
-    backdrop.uPrismBox.value.set(box.left - spare, box.top - spare, box.right, box.bottom + spare);
+    backdrop.uPrismBox.value.set(box.left, box.top, box.right, box.bottom);
     backdrop.uPrismTurn.value = turn + (reduced.matches ? 0 : lean.x * 5 + lean.y * 3);
     piece.prism.forEach((color, i) => backdrop.uPrismColors.value[i]!.set(color));
   }
@@ -288,13 +285,13 @@ export function startStage(canvas: HTMLCanvasElement) {
       body.scale.setScalar(scale);
 
       // The glass clears as its kaleidoscope opens, or every color in it would turn into the glass's own.
-      piece.glass.uniforms.uReach.value = lerp(DEPTH * (piece.world.lamp ? 2.6 : 1.6), REACH, flight) * (1 + piece.lift * 1.6);
+      piece.glass.uniforms.uReach.value = lerp(DEPTH * (piece.world.lamp ? 2.6 : 1.6), REACH, flight) * (1 + piece.lift * (1 - flight) * 1.6);
       piece.shadow.crowd(large > 0);
       piece.shadow.follow(backdrop.uPaperZ.value, Math.hypot(piece.size.x, piece.size.y) * scale * 1.15);
     }
     shine(delta);
     if (backdrop.uPrism.value.w && !reduced.matches) moving = true;
-    if (dock.update(delta, landed, reduced.matches)) moving = true;
+    if (dock.update(delta, landed)) moving = true;
     return moving;
   }
 

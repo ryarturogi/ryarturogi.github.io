@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { live } from '../live/card';
 import { map } from '../live/map';
-import { prismOf } from '../live/palette';
-import { REACH, ROSETTE, type DockSource } from './dock';
+import { REACH, type DockSource } from './dock';
 import { createBackdrop, createGlass, createGround, createShadow, LAMP, type Backdrop } from './optics';
 import { DOCK_TURN, RG_CENTER, RG_SIZE, type PartId } from './parts';
 
@@ -60,6 +59,7 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
 
   const scene = new THREE.Scene();
   const paper: Backdrop = { ...createBackdrop(), uSize: page.uSize };
+  paper.uSpotColors.value[0]!.copy(LAMP);
   scene.add(createGround(paper));
   const pieces = sources.map(({ spec, geometry, center, distances, tint }) => {
     const glass = createGlass(studio, paper, distances);
@@ -75,7 +75,6 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
       body,
       glass,
       shadow,
-      prism: prismOf(tint),
       away,
       hold: new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)),
       home: new THREE.Vector3(center.x - RG_CENTER[0], RG_CENTER[1] - center.y, 0),
@@ -91,8 +90,6 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
   let flight: { piece: (typeof pieces)[number]; t: number; arrive: (() => void) | null; done: () => void } | null = null;
   let folded: (() => void) | null = null;
   let stage = new DOMRect();
-  /** How far a piece has been chosen: the table dims for it. */
-  let chosen = 0;
 
   const corner = new THREE.Quaternion().setFromEuler(new THREE.Euler(...DOCK_TURN));
   const turn = new THREE.Quaternion();
@@ -161,7 +158,7 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
       shadow.mesh.visible = body.visible && !(flight && flight.t > 0.3);
       if (shadow.mesh.visible) shadow.follow(paper.uPaperZ.value, (Math.hypot(x, y) * 0.35 + 190) * body.scale.x);
     }
-    light(view, home, still);
+    light(view, home);
   }
 
   const onScreen = (view: View, { x, y, z }: THREE.Vector3) => {
@@ -182,21 +179,12 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
     dot.style.opacity = String(clamp(reveal * 4 - 3));
   }
 
-  /** One white lamp under the RG, and a kaleidoscope behind the piece being chosen. */
-  function light(view: View, { box }: Corner, still: boolean) {
+  /** The white lamp under the table stays below the RG as it grows. */
+  function light(view: View, { box }: Corner) {
     const grown = during(open, 0, 0.8);
     const x = lerp(box.left + box.width / 2, stage.left + stage.width / 2, grown);
     const y = lerp(box.top + box.height / 2, stage.top + stage.height / 2, grown);
     paper.uSpots.value[0]!.set(x, y, lerp(box.height * 0.65, Math.max(stage.height, stage.width) * 0.72, grown), -view.height);
-    paper.uSpotColors.value[0]!.copy(LAMP).multiplyScalar(1 - chosen * 0.45);
-    const piece = pieces.reduce((a, b) => (b.lift > a.lift ? b : a));
-    const power = clamp(piece.lift * 2 - 1) * (flight ? 1 - during(flight.t, 0, 0.3) : 1) * during(open, 0.6, 1);
-    const [atX, atY] = onScreen(view, piece.body.position);
-    const reach = ROSETTE * piece.body.scale.x;
-    paper.uPrism.value.set(atX + reach * 0.08, atY + reach * 0.1, reach * (0.7 + power * 0.3), power);
-    paper.uPrismBox.value.set(stage.left - 48, stage.top - 48, stage.right, stage.bottom + 48);
-    if (!still) paper.uPrismTurn.value = time;
-    piece.prism.forEach((color, i) => paper.uPrismColors.value[i]!.set(color));
   }
 
   /** The canvas is cut to the tile, and the cut grows until it is the screen. */
@@ -242,9 +230,7 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
       const settle = 1 - Math.exp(-delta * 9);
       for (const piece of pieces) {
         piece.lift += (Number(piece.id === active || piece === flight?.piece) - piece.lift) * settle;
-        piece.glass.uniforms.uReach.value = REACH * (1 + piece.lift * 1.6);
       }
-      chosen += (Number(Boolean(active || flight)) - chosen) * settle;
       if (flight) {
         flight.t = Math.min(1, flight.t + delta / DIVE);
         // The page moves while the glass still covers all of it.
@@ -265,7 +251,7 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
 
   function finish() {
     const done = flight?.done ?? folded;
-    open = goal = chosen = 0;
+    open = goal = 0;
     flight = folded = null;
     for (const piece of pieces) piece.lift = 0;
     done?.();
