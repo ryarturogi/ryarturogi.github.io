@@ -45,20 +45,15 @@
 .article-more h3 a { text-decoration: none; } .article-more h3 a::after { content: ''; position: absolute; inset: 0; }
 .article-more h3 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 
-.article-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.8rem; padding: 2rem var(--gutter); }
-.article-foot a { padding: .6rem 0; font-weight: 600; }
-.article-foot p { margin-left: auto; font-size: .95rem; }
-
 @media (max-width: 1080px) {
   .article { gap: 1.6rem; }
   .article h1, .article-side, .article-body, .article-more h2 { grid-column: 1 / 13; }
   .article-side { position: static; } .article-side nav { display: none; }
-  .article-side br { display: none; } .article-side time::after { content: ', '; }
+  .article-side br { display: none; } .article-side :is(time, p a)::after { content: ', '; }
   .article-more article { grid-column: span 6; }
 }
 @media (max-width: 760px) {
   .article-more article { grid-column: 1 / 13; }
-  .article-foot p { margin-left: 0; flex-basis: 100%; }
   .prose { font-size: 1.05rem; } .prose table { font-size: .84rem; } .prose th, .prose td { padding-right: .5rem; } .prose td:nth-child(2) { white-space: nowrap; }
 }
 @media (min-width: 1600px) { .prose { font-size: 1.2rem; } }

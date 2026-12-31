@@ -1,0 +1,52 @@
+---
+import Alayacare from '../cases/Alayacare.astro';
+import Carbonweb from '../cases/Carbonweb.astro';
+import Contrata from '../cases/Contrata.astro';
+import Credicomer from '../cases/Credicomer.astro';
+import Doble from '../cases/Doble.astro';
+import Libraries from '../cases/Libraries.astro';
+import Mercandu from '../cases/Mercandu.astro';
+import Moodoo from '../cases/Moodoo.astro';
+import Moonrate from '../cases/Moonrate.astro';
+import Oconuco from '../cases/Oconuco.astro';
+import Picoduarte from '../cases/Picoduarte.astro';
+import Pcrecruiter from '../cases/Pcrecruiter.astro';
+import Flightlog from '../cases/Flightlog.astro';
+import Stockpulse from '../cases/Stockpulse.astro';
+import { ui, type Case, type Lang } from '../i18n/content';
+import { localPath, ownPage, pathOf, pointsOf, words } from '../i18n/pages';
+import { worldVars } from '../live/palette';
+import Decision from './Decision.astro';
+import Quotes from './Quotes.astro';
+
+/** One case: on the home page, among the others, or alone on its own page. */
+interface Props { item: Case; lang: Lang; alone?: boolean }
+const { item, lang, alone = false } = Astro.props;
+const points = pointsOf(item, lang);
+---
+<section id={item.slug} class={`case ${item.slug}`} data-section={item.slug} style={worldVars(item.slug)} aria-labelledby={`${item.slug}-title`}>
+  {item.slug === 'carbonweb' && <Carbonweb item={item} lang={lang} />}
+  {item.slug === 'moonrate' && <Moonrate item={item} lang={lang} />}
+  {item.slug === 'mercandu' && <Mercandu item={item} lang={lang} />}
+  {item.slug === 'doble' && <Doble item={item} lang={lang} />}
+  {item.slug === 'pcrecruiter' && <Pcrecruiter item={item} lang={lang} />}
+  {item.slug === 'credicomer' && <Credicomer item={item} lang={lang} />}
+  {item.slug === 'alayacare' && <Alayacare item={item} lang={lang} />}
+  {item.slug === 'contrata' && <Contrata item={item} lang={lang} />}
+  {item.slug === 'flightlog' && <Flightlog item={item} lang={lang} />}
+  {item.slug === 'picoduarte' && <Picoduarte item={item} lang={lang} />}
+  {item.slug === 'oconuco' && <Oconuco item={item} lang={lang} />}
+  {item.slug === 'moodoo' && <Moodoo item={item} lang={lang} />}
+  {item.slug === 'libraries' && <Libraries item={item} lang={lang} />}
+  {item.slug === 'stockpulse' && <Stockpulse item={item} lang={lang} />}
+  {/* The note is about the demos above it. The decision is not a recreation, so it comes after. */}
+  <p class="case-note">{(item.own ?? ui.recreation)[lang]} {!alone && <a href={localPath(pathOf(item), lang)}>{ownPage[lang](item.company)}</a>}</p>
+  {alone && points.length > 0 && (
+    <div class="decision">
+      <h3>{words.did[lang]}</h3>
+      <ul>{points.map((point) => <li>{point}</li>)}</ul>
+    </div>
+  )}
+  {item.decisions?.map((decision) => <Decision decision={decision} lang={lang} alone={item.own !== undefined} />)}
+  <Quotes project={item.slug} lang={lang} />
+</section>

@@ -213,7 +213,7 @@ p.case-logo { display: flex; align-items: center; gap: .9rem; font: 700 1.5rem/1
 .decision dl > div:last-child { border-bottom: 1px solid currentColor; }
 @media (max-width: 1080px) { .decision dl > div { grid-template-columns: 1fr; } }
 .decision dt { font-weight: 700; } .decision dd { margin: 0; max-width: 38rem; }
-.case-note { grid-column: 1 / 13; max-width: 44rem; margin-top: 3rem; font-size: .9rem; }
+.case-note { grid-column: 1 / 13; max-width: 44rem; margin-top: 3rem; font-size: .9rem; } .case-note a { font-weight: 650; white-space: nowrap; }
 
 /* Shared demo controls */
 .choice legend, .field > span:first-child { display: block; font-weight: 640; margin-bottom: .45rem; padding: 0; }

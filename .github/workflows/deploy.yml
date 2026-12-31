@@ -40,3 +40,11 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+      # IndexNow tells Bing, and the engines that share its list, which pages exist. The name of the file is public: it only proves that the site is ours.
+      - name: Tell the search engines
+        continue-on-error: true
+        run: |
+          curl -fsS --retry 5 --retry-delay 10 --retry-all-errors https://ryarturogi.github.io/sitemap-0.xml \
+            | grep -o '<loc>[^<]*' | cut -c6- | jq -R . \
+            | jq -s '{ host: "ryarturogi.github.io", key: "ryarturogi-github-io-indexnow", urlList: . }' \
+            | curl -fsS -H 'Content-Type: application/json; charset=utf-8' --data @- https://api.indexnow.org/indexnow
