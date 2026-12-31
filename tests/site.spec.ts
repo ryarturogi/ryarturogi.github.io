@@ -1,8 +1,9 @@
 import { Euler, Vector3 } from 'three';
 import { DEPTH, DOCK_TURN, PARTS, RG_LEAN, RG_SIZE, RG_TURN } from '../src/scene/parts';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { cases } from '../src/i18n/content';
+import { casePages, localPath, pathOf } from '../src/i18n/pages';
 import { contrast, DEFAULT_FROM, makePalette } from '../src/live/palette';
 
 /** Demos hydrate when they scroll into view; act only once React is attached. */
@@ -263,7 +264,7 @@ test('articles: each edition has its own page', async ({ page }) => {
     await page.goto(path);
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://ryarturogi.github.io${path}`);
-    await expect(page.locator('link[rel="alternate"]')).toHaveCount(0);
+    await expect(page.locator('link[hreflang]')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Comment on LinkedIn' })).toHaveAttribute('href', /linkedin\.com\/pulse\//);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
     expect((await new AxeBuilder({ page }).analyze()).violations, path).toEqual([]);
@@ -1136,4 +1137,104 @@ test('a large screen can be read from a distance', async ({ page }, info) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     expect(await page.locator('.finale .sign').evaluate((line) => line.getClientRects().length && line.clientHeight / parseFloat(getComputedStyle(line).lineHeight))).toBeLessThan(1.5);
   }
+});
+
+/** Every address that search engines are told about. */
+async function published(request: APIRequestContext) {
+  const map = await (await request.get('/sitemap-0.xml')).text();
+  return [...map.matchAll(/<loc>https:\/\/ryarturogi\.github\.io([^<]*)/g)].map(([, path]) => path!);
+}
+
+test('search: every page says what it is, once, and points at its translation', async ({ page, request }) => {
+  const paths = await published(request);
+  // The home page, the page about Ricardo and the fourteen cases in two languages, and the ten editions in one.
+  expect(paths).toHaveLength((1 + 1 + 14) * 2 + 10);
+  const seen = { title: new Set<string>(), description: new Set<string>() };
+  await page.goto('/about/');
+  const pages = await page.evaluate((all) => Promise.all(all.map(async (path) => {
+    const doc = new DOMParser().parseFromString(await (await fetch(path)).text(), 'text/html');
+    const meta = (name: string) => doc.querySelector(`meta[name="${name}"], meta[property="${name}"]`)?.getAttribute('content') ?? '';
+    return {
+      path,
+      title: doc.title,
+      description: meta('description'),
+      image: new URL(meta('og:image')).pathname,
+      headings: doc.querySelectorAll('h1').length,
+      lang: doc.documentElement.lang,
+      canonical: doc.querySelector('link[rel="canonical"]')?.getAttribute('href'),
+      others: [...doc.querySelectorAll('link[hreflang]')].map((link) => new URL(link.getAttribute('href')!).pathname),
+      graph: JSON.parse(doc.querySelector('script[type="application/ld+json"]')!.textContent!)['@graph'] as Record<string, unknown>[],
+      links: [...doc.querySelectorAll('a[href^="/"], a[href^="#"]')].map((link) => new URL(link.getAttribute('href')!, location.origin + path)).map(({ pathname, hash }) => pathname + hash),
+    };
+  })), paths);
+  for (const { path, title, description, headings, lang, canonical, others, graph } of pages) {
+    expect(headings, path).toBe(1);
+    expect(lang, path).toBe(path.startsWith('/es/') ? 'es' : 'en');
+    expect(canonical).toBe(`https://ryarturogi.github.io${path}`);
+    expect(description.length, path).toBeGreaterThan(60);
+    expect(description.length, path).toBeLessThan(200);
+    if (!path.startsWith('/writing/')) {
+      const english = path.replace(/^\/es/, '');
+      expect(others, path).toEqual([english, `/es${english}`, english]);
+    }
+    // Every page names the same person, and its own facts are there to be read.
+    expect(graph.find((node) => node['@type'] === 'Person'), path).toMatchObject({ '@id': 'https://ryarturogi.github.io/#person', name: 'Ricardo Guillen' });
+    for (const node of graph) for (const id of JSON.stringify(node).matchAll(/"@id":"([^"]+)"/g)) expect(graph.some((other) => other['@id'] === id[1]), `${path} ${id[1]}`).toBe(true);
+    seen.title.add(title);
+    seen.description.add(description);
+  }
+  expect(seen.title.size).toBe(paths.length);
+  expect(seen.description.size).toBe(paths.length);
+  for (const image of new Set(pages.map((one) => one.image))) expect((await request.get(image)).status(), image).toBe(200);
+
+  // No link inside the site is broken, and those with a place on the page find it.
+  const ids = new Map<string, string>();
+  for (const link of new Set(pages.flatMap((one) => one.links))) {
+    const [path, hash] = link.split('#') as [string, string?];
+    if (!ids.has(path)) {
+      const answer = await request.get(path);
+      expect(answer.status(), link).toBe(200);
+      ids.set(path, answer.headers()['content-type']?.includes('html') ? await answer.text() : '');
+    }
+    if (hash) expect(ids.get(path), link).toContain(`id="${hash}"`);
+  }
+});
+
+test('search: the text files name every case and edition', async ({ request }) => {
+  const [llms, feed] = await Promise.all(['/llms.txt', '/rss.xml'].map(async (path) => (await request.get(path)).text()));
+  for (const item of cases) expect(llms).toContain(`(https://ryarturogi.github.io${pathOf(item)})`);
+  expect(feed!.match(/<item>/g)).toHaveLength(10);
+  expect((await (await request.get('/ryarturogi-github-io-indexnow.txt')).text()).trim()).toBe('ryarturogi-github-io-indexnow');
+});
+
+for (const [index, item] of cases.entries()) {
+  const lang = index % 2 ? 'es' : 'en';
+  test(`case page: ${item.slug} stands on its own`, async ({ page }) => {
+    await page.goto(localPath(pathOf(item), lang));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(casePages[item.slug].name[lang]);
+    await expect(page.locator('.case')).toHaveCount(1);
+    await expect(page.locator('.page-more a')).toHaveCount(4);
+    // Its demos come to life as they do on the home page.
+    for (const island of await page.locator('astro-island').all()) {
+      await island.scrollIntoViewIfNeeded();
+      await expect(island).not.toHaveAttribute('ssr', /.*/);
+    }
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+test('about: the answers can be read, and lead to the cases', async ({ page }) => {
+  for (const lang of ['en', 'es'] as const) {
+    await page.goto(localPath('/about/', lang));
+    await expect(page.locator('.about h2')).toHaveCount(8);
+    for (const item of cases) await expect(page.locator(`.about a[href="${localPath(pathOf(item), lang)}"]`)).toHaveCount(1);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+});
+
+test('home: each case links to its own page', async ({ page }) => {
+  await page.goto('/es/');
+  for (const item of cases) await expect(page.locator(`#${item.slug} .case-note a`)).toHaveAttribute('href', localPath(pathOf(item), 'es'));
 });

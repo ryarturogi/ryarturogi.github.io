@@ -1,0 +1,52 @@
+---
+import { cases, ui, type Case, type Lang } from '../i18n/content';
+import { casePages, descriptionOf, groupOf, localPath, nextOf, pathOf, words } from '../i18n/pages';
+import Base from '../layouts/Base.astro';
+import { WORLDS, worldVars } from '../live/palette';
+import { LETTER_VIEW, PARTS } from '../scene/parts';
+import { caseGraph } from '../seo/graph';
+import '../styles/page.css';
+import Bar from './Bar.astro';
+import CaseStudy from './CaseStudy.astro';
+import Foot from './Foot.astro';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const { name, answer } = casePages[item.slug];
+const path = pathOf(item);
+const home = localPath('/', lang);
+const group = groupOf(item);
+const image = `/share/${item.slug}-${lang}.jpg`;
+const letter = cases.filter((other) => groupOf(other) === group).map((other) => ({ other, ...PARTS.find((part) => part.id === other.part)! }));
+---
+<Base lang={lang} path={path} title={`${name[lang]} | Ricardo Guillen`} description={descriptionOf(answer[lang])} image={image} graph={caseGraph(item, lang, image)} ownType>
+  <a class="skip" href={`#${item.slug}`}>{words.skipCase[lang]}</a>
+  <header class={`page-top ${item.slug}`} data-section={item.slug} style={worldVars(item.slug)}>
+    <Bar lang={lang} otherUrl={localPath(path, lang === 'en' ? 'es' : 'en')} home={home} />
+  </header>
+  <main>
+    <div class={`page-top page-intro ${item.slug}`} data-section={item.slug} style={worldVars(item.slug)}>
+      <nav aria-label={words.crumbs[lang]}>
+        <ol class="crumbs">
+          <li><a href={home}>{words.home[lang]}</a></li>
+          <li><a href={`${home}#${group}`}>{ui[group][lang]}</a></li>
+          <li aria-current="page">{item.company}</li>
+        </ol>
+      </nav>
+      <h1>{name[lang]}</h1>
+      <p class="page-answer">{answer[lang]}</p>
+      <svg class="page-letter" viewBox={LETTER_VIEW[group].join(' ')} aria-hidden="true">
+        {letter.map(({ other, path, apart }) => <path d={path} transform={`translate(${apart.join(' ')})`} style={other === item ? `fill:${WORLDS[item.slug].glass};opacity:1` : undefined} />)}
+      </svg>
+    </div>
+    <CaseStudy item={item} lang={lang} alone />
+  </main>
+  <nav class="page-more" aria-labelledby="more" data-section="light" style="--ground:var(--ground-light);--ink:var(--ink-light)">
+    <h2 id="more">{words.more[lang]}</h2>
+    <ul>
+      {nextOf(item).map((next) => <li><a href={localPath(pathOf(next), lang)}>{casePages[next.slug].name[lang]}</a></li>)}
+      <li><a href={`${home}#work`}>{words.all[lang]}</a></li>
+    </ul>
+  </nav>
+  <Foot lang={lang} />
+</Base>

@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "cv": "node scripts/cv.mjs",
     "cv:cover": "node scripts/cv-cover.mjs",
+    "share": "node scripts/share.mjs",
     "test": "playwright test"
   },
   "dependencies": {
@@ -59,6 +60,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
+    "sharp": "^0.35.6",
     "typescript": "^6.0.3"
   }
 }

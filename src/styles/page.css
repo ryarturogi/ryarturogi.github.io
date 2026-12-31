@@ -1,0 +1,40 @@
+/* The pages beside the home page: one per case, and the one about Ricardo. */
+.page-top.page-top { padding-top: 0; text-align: left; }
+/* Said twice, to win over the space that some cases ask for. */
+.page-intro.page-intro { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(1rem, 2vw, 2rem); padding: clamp(2.5rem, 7vh, 4.5rem) var(--gutter) clamp(1.5rem, 4vh, 3rem); }
+.page-intro > nav { grid-column: 1 / 13; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 0 .9rem; font-size: .95rem; }
+.crumbs li { padding: .4rem 0; } .crumbs li + li::before { content: '/'; margin-right: .9rem; }
+.page-intro h1 { grid-column: 1 / 10; margin-top: 1.2rem; font: 640 clamp(1.7rem, 2.9vw, 3.2rem)/1.15 'Montserrat Variable', sans-serif; letter-spacing: -.03em; word-spacing: 0; }
+.page-answer { grid-column: 1 / 9; max-width: 44rem; margin-top: 1.4rem; font-size: 1.2rem; line-height: 1.55; }
+.page-letter { grid-column: 10 / 13; grid-row: 2 / 4; justify-self: end; align-self: center; width: 100%; max-height: 14rem; } .page-letter path { fill: currentColor; opacity: .16; }
+/* The case follows its own introduction, so it needs less room above. */
+.page-intro + .case { padding-top: clamp(2.5rem, 6vh, 4.5rem); }
+.decision ul { grid-column: 6 / 13; } .decision li { max-width: 44rem; padding: 1.1rem 0; border-top: 1px solid currentColor; } .decision li:last-child { border-bottom: 1px solid currentColor; }
+
+.page-more { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.6rem clamp(1rem, 2vw, 2rem); padding: clamp(3.5rem, 9vh, 6rem) var(--gutter); }
+.page-more h2 { grid-column: 1 / 5; font-size: clamp(1.4rem, 2.2vw, 2.2rem); }
+.page-more ul { grid-column: 6 / 13; } .page-more li { border-top: 1px solid color-mix(in srgb, currentColor 38%, transparent); } .page-more li a { display: block; padding: 1rem 0; font-size: 1.1rem; font-weight: 640; text-decoration: none; } .page-more li a:hover { text-decoration: underline; }
+
+.about { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(2rem, 5vh, 3.5rem) clamp(1rem, 2vw, 2rem); padding: clamp(2.5rem, 7vh, 4.5rem) var(--gutter) clamp(4rem, 10vh, 7rem); }
+.about-lead { grid-column: 1 / 13; display: grid; grid-template-columns: subgrid; align-items: center; }
+.about-lead img { grid-column: 1 / 4; width: 100%; max-width: 15rem; height: auto; border-radius: 50%; }
+.about-lead div { grid-column: 4 / 13; } .about-lead p { max-width: 46rem; margin-top: 1.4rem; font-size: 1.25rem; line-height: 1.55; }
+.about section { grid-column: 1 / 13; display: grid; grid-template-columns: subgrid; padding-top: 1.6rem; border-top: 1.5px solid var(--ink); }
+.about section h2 { grid-column: 1 / 5; font-size: clamp(1.25rem, 1.7vw, 1.75rem); line-height: 1.25; letter-spacing: -.03em; }
+.about section div { grid-column: 6 / 13; max-width: 46rem; font-size: 1.1rem; line-height: 1.65; }
+.about section div > * + * { margin-top: 1rem; }
+.about section li { padding: .7rem 0; border-top: 1px solid color-mix(in srgb, currentColor 38%, transparent); } .about section li:first-child { border-top: 0; padding-top: 0; }
+.about section li a { font-weight: 640; } .about-case { display: block; width: fit-content; margin-top: .4rem; }
+
+.page-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.8rem; padding: 2rem var(--gutter); }
+.page-foot a { padding: .6rem 0; font-weight: 600; }
+.page-foot p { margin-left: auto; font-size: .95rem; }
+
+@media (max-width: 760px) {
+  .page-intro.page-intro { display: block; } .page-letter { display: none; } .page-answer { font-size: 1.1rem; }
+  .page-more, .about { display: block; } .page-more ul { margin-top: 1rem; }
+  .about-lead { display: block; } .about-lead img { width: 8rem; margin-bottom: 1.4rem; } .about-lead p { font-size: 1.12rem; }
+  .about section { display: block; margin-top: 2.6rem; } .about section div { margin-top: .9rem; font-size: 1.05rem; }
+  .page-foot p { margin-left: 0; flex-basis: 100%; }
+}

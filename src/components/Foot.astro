@@ -1,0 +1,15 @@
+---
+import { links, type Lang } from '../i18n/content';
+import { localPath, words } from '../i18n/pages';
+
+/** The foot of every page but the home page. */
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<footer class="page-foot" data-section="dark" style="--ground:var(--ground-dark);--ink:var(--ink-dark)">
+  <a href={`mailto:${links.email}`}>{links.email}</a>
+  <a href={localPath('/about/', lang)}>{words.about[lang]}</a>
+  <a href={links.linkedin}>LinkedIn</a>
+  <a href={links.github}>GitHub</a>
+  <p>© {new Date().getFullYear()} Ricardo Guillen, Santo Domingo</p>
+</footer>

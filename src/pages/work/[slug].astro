@@ -1,0 +1,8 @@
+---
+import CasePage from '../../components/CasePage.astro';
+import { groups, type Case } from '../../i18n/content';
+
+export const getStaticPaths = () => groups.work.cases.map((item) => ({ params: { slug: item.slug }, props: { item } }));
+interface Props { item: Case }
+---
+<CasePage item={Astro.props.item} lang="en" />

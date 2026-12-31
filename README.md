@@ -68,6 +68,10 @@ What I built alone: five projects of my own and one for a client. They make the 
   </tr>
 </table>
 
+## Each case has its own page
+
+The home page tells all fourteen in a row, and each one also has an address of its own, such as [`/work/contrata/`](https://ryarturogi.github.io/work/contrata/) or [`/projects/moodoo/`](https://ryarturogi.github.io/projects/moodoo/), in English and Spanish. It opens with a title that says what the work was and a short answer, and then comes the same case with its demos. [About me](https://ryarturogi.github.io/about/) answers the questions people ask about Ricardo.
+
 ## Also on the page
 
 The ten editions of the Front-End Engineer Thoughts newsletter, each on its own page, nine earlier articles that link to LinkedIn, work history and certificates. Recommendations from colleagues sit in the case of the project they shared, Credicomer or PCRecruiter. They are quoted as they were written, and the translated ones say so.
@@ -102,6 +106,8 @@ The ten editions of the Front-End Engineer Thoughts newsletter, each on its own 
 
 **Your code can’t break the page.** [`card.ts`](src/live/card.ts) sanitizes what you type with DOMPurify and renders it in a shadow root. Scripts never run, and only those two colors reach the rest of the page.
 
+**Search engines and AI assistants read the same page as you.** [`seo/graph.ts`](src/seo/graph.ts) describes each page in schema.org terms, with one person and one website that every page points at. Nothing there is missing from the page itself. The sitemap, an [RSS feed](https://ryarturogi.github.io/rss.xml) and [`llms.txt`](https://ryarturogi.github.io/llms.txt) are written from the same texts at build time, and each deploy tells Bing through IndexNow which pages exist.
+
 **It still works without the 3D.** Without a GPU, WebGL 2 or JavaScript, all the content stays in a plain layout. With reduced motion, the pieces stay still. The scene draws only when something changes, and lowers its quality before it drops frames.
 
 Built with Astro, React, Three.js, CodeMirror and TypeScript.
@@ -119,6 +125,7 @@ npm run dev
 | --- | --- |
 | `npm run build` | Type-checks and builds the static site into `dist/` |
 | `npm test` | Runs the browser tests against `dist/`, including accessibility and layout shift |
+| `npm run share` | Photographs the title of each case for the picture shown where its page is shared. Build first. Uses the GPU |
 | `npm run cv:cover` | Photographs the finished glass letters for the top of the CV. Uses the GPU |
 | `npm run cv` | Prints `/cv/en` and `/cv/es` to the PDFs in `public/cv/`. Build first, then build again |
 
@@ -129,6 +136,7 @@ GitHub's runners have no GPU, so CI tests the plain layout. Run `npm test` on yo
 | Path | Contents |
 | --- | --- |
 | [`src/i18n/content.ts`](src/i18n/content.ts) | Page copy, cases, jobs and links, in both languages |
+| [`src/i18n/pages.ts`](src/i18n/pages.ts), [`about.ts`](src/i18n/about.ts) | The title and short answer of each case page, and the questions and answers about Ricardo |
 | [`src/i18n/profile.ts`](src/i18n/profile.ts) | Article titles and dates, recommendations and certificates |
 | [`src/live/source.ts`](src/live/source.ts) | The card's HTML and CSS, as the editor opens them |
 | [`src/live/`](src/live) | The editor, the card renderer, the menu and the page palette |
@@ -144,7 +152,9 @@ GitHub's runners have no GPU, so CI tests the plain layout. Run `npm test` on yo
 | [`src/content/writing/`](src/content/writing) | The text of each edition. A new one needs this file, a cover with the same name, and an entry in `profile.ts` |
 | [`src/cases/`](src/cases) | The fourteen case studies and their demos |
 | [`src/styles/cases/`](src/styles/cases) | One stylesheet per case |
-| [`src/components/Home.astro`](src/components/Home.astro) | The page |
+| [`src/components/Home.astro`](src/components/Home.astro) | The home page |
+| [`src/components/CasePage.astro`](src/components/CasePage.astro), [`AboutPage.astro`](src/components/AboutPage.astro) | The page of one case, and the one about Ricardo |
+| [`src/components/CaseStudy.astro`](src/components/CaseStudy.astro) | One case, used by the home page and by its own |
 | [`src/components/Opener.astro`](src/components/Opener.astro) | The opening of each group, the work and the projects |
 | [`src/components/Map.astro`](src/components/Map.astro) | The letters in the corner and their menu |
 

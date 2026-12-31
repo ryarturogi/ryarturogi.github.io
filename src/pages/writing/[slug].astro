@@ -2,11 +2,14 @@
 import { Image, getImage } from 'astro:assets';
 import { getEntry, render } from 'astro:content';
 import Bar from '../../components/Bar.astro';
+import Foot from '../../components/Foot.astro';
 import Base from '../../layouts/Base.astro';
-import { links } from '../../i18n/content';
 import { coverOf, pageOf } from '../../i18n/covers';
+import { words } from '../../i18n/pages';
 import { articles, newsletter, type Article } from '../../i18n/profile';
+import { articleGraph } from '../../seo/graph';
 import '../../styles/article.css';
+import '../../styles/page.css';
 
 export function getStaticPaths() {
   const editions = articles.filter((article) => article.slug);
@@ -26,10 +29,11 @@ const { Content, headings } = await render(entry);
 const contents = headings.filter((heading) => heading.depth === 2);
 const cover = coverOf(article);
 const share = await getImage({ src: cover, format: 'jpeg', width: 1200, height: 630, fit: 'cover' });
+const graph = articleGraph({ title: article.title, description, path: pageOf(article), image: share.src, published, modified: note?.written ?? since?.checked ?? published, linkedin: article.url });
 const day = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
 const month = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---
-<Base lang="en" path={pageOf(article)} title={`${article.title}, Ricardo Guillen`} description={description} article={{ headline: article.title, published, image: share.src }}>
+<Base lang="en" path={pageOf(article)} title={`${article.title} | Ricardo Guillen`} description={description} image={share.src} published={published} graph={graph}>
   <a class="skip" href="#text">Skip to the article</a>
   <div class="reading" data-section="light" style="--ground:var(--ground-light);--ink:var(--ink-light)">
     <header><Bar lang="en" otherUrl="/es/#writing" home="/" /></header>
@@ -37,7 +41,7 @@ const month = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', ti
       <article class="article">
         <h1>{article.title}</h1>
         <div class="article-side">
-          <p><time datetime={published.toISOString().slice(0, 10)}>{day.format(published)}</time><br /> {article.minutes} min read</p>
+          <p>{words.by.en} <a href="/about/">Ricardo Guillen</a><br /> <time datetime={published.toISOString().slice(0, 10)}>{day.format(published)}</time><br /> {article.minutes} min read</p>
           {contents.length > 2 && (
             <nav aria-labelledby="contents">
               <h2 id="contents">In this article</h2>
@@ -77,10 +81,5 @@ const month = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', ti
       </section>
     </main>
   </div>
-  <footer class="article-foot" data-section="dark" style="--ground:var(--ground-dark);--ink:var(--ink-dark)">
-    <a href={`mailto:${links.email}`}>{links.email}</a>
-    <a href={links.linkedin}>LinkedIn</a>
-    <a href={links.github}>GitHub</a>
-    <p>© {new Date().getFullYear()} Ricardo Guillen, Santo Domingo</p>
-  </footer>
+  <Foot lang="en" />
 </Base>

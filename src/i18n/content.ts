@@ -14,7 +14,7 @@ export const links = {
 };
 
 export const ui = {
-  title: { en: 'Ricardo Guillen, Web Platform Engineer', es: 'Ricardo Guillen, Web Platform Engineer' },
+  title: { en: 'Ricardo Guillen, Web Platform Engineer in Santo Domingo', es: 'Ricardo Guillen, Web Platform Engineer en Santo Domingo' },
   description: {
     en: 'Web Platform Engineer in Santo Domingo. Fourteen case studies with demos you can operate: eight from companies in banking, healthcare, travel and commerce, and six that I built alone.',
     es: 'Web Platform Engineer en Santo Domingo. Catorce casos con demos que puedes usar: ocho de empresas de banca, salud, viajes y comercio, y seis que construí por mi cuenta.',

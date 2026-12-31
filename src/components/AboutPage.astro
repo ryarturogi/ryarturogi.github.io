@@ -1,0 +1,49 @@
+---
+import { Image } from 'astro:assets';
+import avatar from '../assets/avatar.png';
+import { about, answers, questions } from '../i18n/about';
+import { groups, jobs, links, ui, type Lang } from '../i18n/content';
+import { pageOf } from '../i18n/covers';
+import { casePages, localPath, pathOf, words } from '../i18n/pages';
+import { articles } from '../i18n/profile';
+import Base from '../layouts/Base.astro';
+import { aboutGraph } from '../seo/graph';
+import '../styles/page.css';
+import Bar from './Bar.astro';
+import Foot from './Foot.astro';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const caseOf = (slug: string) => groups.work.cases.find((item) => item.slug === slug)!;
+---
+<Base lang={lang} path="/about/" title={about.title[lang]} description={about.description[lang]} graph={aboutGraph(lang)}>
+  <a class="skip" href="#answers">{words.skipAbout[lang]}</a>
+  <div data-section="light" style="--ground:var(--ground-light);--ink:var(--ink-light)">
+    <header><Bar lang={lang} otherUrl={localPath('/about/', lang === 'en' ? 'es' : 'en')} home={localPath('/', lang)} /></header>
+    <main class="about">
+      <div class="about-lead">
+        <Image src={avatar} alt={ui.portrait[lang]} width={320} height={320} densities={[1, 2]} loading="eager" />
+        <div><h1>Ricardo Guillen</h1><p>{about.bio[lang]}</p></div>
+      </div>
+      <section id="answers" aria-labelledby="now"><h2 id="now">{questions.now[lang]}</h2><div><p>{answers.now[lang]}</p></div></section>
+      <section aria-labelledby="companies"><h2 id="companies">{questions.companies[lang]}</h2>
+        <div><ul>{jobs.map((job) => (
+          <li><strong>{job.company}</strong>, {job.role}, {job.when[lang]}. {job.text[lang]} {job.cases.map((slug) => <a class="about-case" href={localPath(pathOf(caseOf(slug)), lang)}>{casePages[slug].name[lang]}</a>)}</li>
+        ))}</ul></div>
+      </section>
+      <section aria-labelledby="projects"><h2 id="projects">{questions.projects[lang]}</h2>
+        <div><ul>{groups.projects.cases.map((item) => <li><a href={localPath(pathOf(item), lang)}>{casePages[item.slug].name[lang]}</a>. {item.role[lang]}.</li>)}</ul></div>
+      </section>
+      <section aria-labelledby="tools"><h2 id="tools">{questions.tools[lang]}</h2><div><ul>{answers.tools[lang].map((tool) => <li>{tool}</li>)}</ul></div></section>
+      <section aria-labelledby="ai"><h2 id="ai">{questions.ai[lang]}</h2><div><p>{answers.ai[lang]}</p></div></section>
+      <section aria-labelledby="writing"><h2 id="writing">{questions.writing[lang]}</h2>
+        <div><p>{answers.writing[lang]}</p><ul>{articles.filter((article) => article.text).map((article) => <li><a href={pageOf(article)} lang="en">{article.title}</a>. {article.text![lang]}</li>)}</ul></div>
+      </section>
+      <section aria-labelledby="languages"><h2 id="languages">{questions.languages[lang]}</h2><div><p>{answers.languages[lang]}</p></div></section>
+      <section aria-labelledby="contact"><h2 id="contact">{questions.contact[lang]}</h2>
+        <div><p>{answers.contact[lang]}</p><p><a href={`mailto:${links.email}`}>{links.email}</a></p><p><a href={links.linkedin}>LinkedIn</a></p><p><a href={`/cv/ricardo-guillen-cv-${lang}.pdf`} download>{ui.cv[lang]}</a></p></div>
+      </section>
+    </main>
+  </div>
+  <Foot lang={lang} />
+</Base>
