@@ -310,7 +310,8 @@ html:not(.has-gl) .finale-stage { display: none; } html:not(.has-gl) .finale-cop
   .editor { height: 31rem; margin-right: var(--gutter); }
 }
 @media (max-width: 760px) {
-  .hero-bar { flex-wrap: wrap; gap: 0 .5rem; } .hero-bar .button { padding-inline: 1.15rem; }
+  .hero-bar { flex-wrap: wrap; gap: .3rem .5rem; } .hero-bar .button { padding-inline: .95rem; }
+  .hero-bar .brand { gap: .5rem; font-size: clamp(.84rem, 3.9vw, 1.05rem); } .hero-bar .brand svg { height: clamp(1.6rem, 7.6vw, 2.1rem); }
   .hero-bar nav { order: 3; width: 100%; gap: 0 .5rem; justify-content: space-between; font-size: .95rem; flex-wrap: wrap; }
   .card-slot { height: 37rem; } .editor { margin-right: 0; border-radius: 1.6rem 1.6rem 0 0; }
   .editor-bar button { padding: 0 .9rem; }

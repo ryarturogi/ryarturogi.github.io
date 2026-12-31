@@ -1,6 +1,6 @@
 import type { Lang } from '../i18n/content';
 
-/** Loads the editor and the 3D scene once the page is readable, and each only where it can run. */
+/** Loads the editor and the 3D scene of the home page, or the one piece of glass of a case page, once the page is readable, and each only where it can run. */
 const html = document.documentElement;
 const canvas = document.querySelector<HTMLCanvasElement>('[data-scene]');
 const panel = document.querySelector<HTMLElement>('[data-editor]');
@@ -26,7 +26,8 @@ function canRender() {
 }
 
 async function boot() {
-  const scene = canvas && canRender() ? import('./stage') : null;
+  const solo = canvas?.dataset['scene'] === 'solo';
+  const scene = !canvas || !canRender() ? null : solo ? import('./solo').then(({ startSolo }) => startSolo) : import('./stage').then(({ startStage }) => startStage);
   if (!scene) plain();
   // The card shows its back while the editor swaps in the old job title, so nobody sees the change.
   const intro = scene !== null && scrollY < innerHeight * 0.5 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,9 +37,9 @@ async function boot() {
   }
   if (!scene) return;
   try {
-    const { startStage } = await scene;
+    const start = await scene;
     await document.fonts.ready;
-    startStage(canvas!);
+    start(canvas!);
   } catch {
     plain();
   }

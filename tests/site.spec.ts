@@ -1055,12 +1055,12 @@ test('both RG: the pieces stay apart, however the letters are turned', async ({ 
   }
 });
 
-test('case glass: the kaleidoscope moves with the cursor and stops with it', async ({ page }, info) => {
+for (const path of ['/', '/work/carbonweb/']) test(`case glass: the kaleidoscope moves with the cursor and stops with it on ${path}`, async ({ page }, info) => {
   test.skip(info.project.name === 'phone', 'A finger does not hover');
-  await page.goto('/');
+  await page.goto(path);
   await page.waitForSelector('html.gl, html:not(.has-gl)');
   test.skip((await page.locator('html.gl').count()) === 0, 'Needs a GPU');
-  await page.locator('#carbonweb').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }));
+  await page.locator('#carbonweb [data-slot]').evaluate((slot) => slot.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await page.waitForTimeout(1500);
   const clip = (await page.locator('#carbonweb [data-slot]').boundingBox())!;
   const [x, y] = [clip.x + clip.width / 2, clip.y + clip.height / 2];
@@ -1074,6 +1074,24 @@ test('case glass: the kaleidoscope moves with the cursor and stops with it', asy
   const left = await look(-25);
   await page.waitForTimeout(1000);
   expect((await page.screenshot({ clip })).equals(left)).toBe(true);
+});
+
+test('case page: everything keeps its width on a phone', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'Only a phone has one column');
+  for (const item of cases) {
+    const { slug } = item;
+    await page.goto(localPath(pathOf(item), 'en'));
+    const { narrow, wraps } = await page.evaluate(() => {
+      const blocks = [...document.querySelectorAll('.case > :is(.case-copy, .chapter, .case-note, .decision, .quotes), .decision > :is(ul, dl)')];
+      const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      return {
+        narrow: blocks.filter((block) => block.getClientRects().length && block.getBoundingClientRect().width < innerWidth * 0.8).map((block) => block.className || block.tagName),
+        wraps: top('.hero-bar nav').top < top('.brand').bottom || top('.hero-bar > .button').top >= top('.brand').bottom,
+      };
+    });
+    expect(narrow, slug).toEqual([]);
+    expect(wraps, slug).toBe(false);
+  }
 });
 
 test('large RG: a piece brings the paper of its case, and the words stay readable', async ({ page }, info) => {
@@ -1219,6 +1237,9 @@ for (const [index, item] of cases.entries()) {
       await island.scrollIntoViewIfNeeded();
       await expect(island).not.toHaveAttribute('ssr', /.*/);
     }
+    // The canvas paints the ground, which axe can't see. Without it, the CSS paints the same colors.
+    await page.waitForSelector('html.gl, html:not(.has-gl)');
+    await page.evaluate(() => document.documentElement.classList.remove('gl'));
     expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });

@@ -19,8 +19,9 @@ const group = groupOf(item);
 const image = `/share/${item.slug}-${lang}.jpg`;
 const letter = cases.filter((other) => groupOf(other) === group).map((other) => ({ other, ...PARTS.find((part) => part.id === other.part)! }));
 ---
-<Base lang={lang} path={path} title={`${name[lang]} | Ricardo Guillen`} description={descriptionOf(answer[lang])} image={image} graph={caseGraph(item, lang, image)} ownType>
+<Base lang={lang} path={path} title={`${name[lang]} | Ricardo Guillen`} description={descriptionOf(answer[lang])} image={image} graph={caseGraph(item, lang, image)} ownType scene>
   <a class="skip" href={`#${item.slug}`}>{words.skipCase[lang]}</a>
+  <canvas data-scene="solo" aria-hidden="true"></canvas>
   <header class={`page-top ${item.slug}`} data-section={item.slug} style={worldVars(item.slug)}>
     <Bar lang={lang} otherUrl={localPath(path, lang === 'en' ? 'es' : 'en')} home={home} />
   </header>
@@ -50,3 +51,7 @@ const letter = cases.filter((other) => groupOf(other) === group).map((other) => 
   </nav>
   <Foot lang={lang} />
 </Base>
+
+<script>
+  import '../scene/boot';
+</script>
