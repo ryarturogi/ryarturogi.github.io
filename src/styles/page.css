@@ -36,5 +36,6 @@
   .page-more, .about { display: block; } .page-more ul { margin-top: 1rem; }
   .about-lead { display: block; } .about-lead img { width: 8rem; margin-bottom: 1.4rem; } .about-lead p { font-size: 1.12rem; }
   .about section { display: block; margin-top: 2.6rem; } .about section div { margin-top: .9rem; font-size: 1.05rem; }
+  .decision ul { grid-column: 1 / -1; margin-top: 1.6rem; }
   .page-foot p { margin-left: 0; flex-basis: 100%; }
 }

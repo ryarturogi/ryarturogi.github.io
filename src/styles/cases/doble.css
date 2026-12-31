@@ -34,7 +34,7 @@
 @media (max-width: 1180px) { .doble .postmark { width: 15rem; margin: 11rem 2rem 0 0; } .mail-landing { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
   .doble { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .doble :is(.envelope, .case-copy, .stamp, .postmark, .chapter, .case-note) { grid-column: 1; }
+  .case.doble > * { grid-column: 1; }
   .doble .envelope { grid-row: 1 / 3; margin-inline: -.6rem; padding: .6rem; } .doble .stamp { grid-row: 1; width: 12.5rem; margin: 2rem 1rem 0 0; } .doble .case-copy { grid-row: 2; padding: 1.5rem 1rem 2.4rem; }
   .doble .case-slot { height: 100%; margin: 0; } .doble .postmark { grid-row: 1; width: 15rem; margin: 6.5rem 6.5rem 0 0; }
   .doble .chapter-head, .mail { grid-template-columns: minmax(0, 1fr); } .mail-landing { grid-template-columns: 1fr; }
