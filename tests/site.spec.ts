@@ -286,10 +286,10 @@ test('links: arriving from another page lands on the section', async ({ page }) 
     await page.goto('/about/');
     await page.evaluate((hash) => { location.href = `/#${hash}`; }, id);
     await page.waitForURL(`**/#${id}`);
-    await expect(page.locator('html')).toHaveClass(/arrived/);
-    await page.waitForTimeout(800);
-    // Without a GPU the room saved for the glass goes after arriving, and the browser makes up for all but some 60 px of it.
-    expect(Math.abs(await page.locator(`#${id}`).evaluate((section) => section.getBoundingClientRect().top)), id).toBeLessThan(100);
+    await page.waitForSelector('html.arrived.gl, html.arrived:not(.has-gl)');
+    await page.waitForTimeout(300);
+    // Without a GPU the room saved for the glass goes after arriving.
+    expect(Math.abs(await page.locator(`#${id}`).evaluate((section) => section.getBoundingClientRect().top)), id).toBeLessThan(3);
   }
 });
 
