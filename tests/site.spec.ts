@@ -281,6 +281,18 @@ test('articles: old ones say what has changed, and lead back to the list', async
   await expect(page.locator('#writing')).toBeInViewport();
 });
 
+test('links: arriving from another page lands on the section', async ({ page }) => {
+  for (const id of ['writing', 'career', 'doble']) {
+    await page.goto('/about/');
+    await page.evaluate((hash) => { location.href = `/#${hash}`; }, id);
+    await page.waitForURL(`**/#${id}`);
+    await expect(page.locator('html')).toHaveClass(/arrived/);
+    await page.waitForTimeout(800);
+    // Without a GPU the room saved for the glass goes after arriving, and the browser makes up for all but some 60 px of it.
+    expect(Math.abs(await page.locator(`#${id}`).evaluate((section) => section.getBoundingClientRect().top)), id).toBeLessThan(100);
+  }
+});
+
 test('articles: the certificate article says the certificate is already earned', async ({ page }) => {
   await page.goto('/writing/claude-cert/');
   const note = page.getByRole('complementary', { name: 'Author’s note, December 2026' });

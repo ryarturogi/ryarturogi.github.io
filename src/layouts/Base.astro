@@ -47,6 +47,7 @@ const image = new URL(Astro.props.image ?? '/og.png', site).href;
     <meta name="theme-color" content={palette.sections[opens].ground} />
     {/* Picks the layout before first paint, so nothing moves when the scene arrives. */}
     {scene && <script is:inline>if (window.WebGL2RenderingContext) document.documentElement.classList.add('has-gl');</script>}
+    <script is:inline>addEventListener('load', () => setTimeout(() => document.documentElement.classList.add('arrived')));</script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={ui.writingTitle.en} href="/rss.xml" />
     {(ownType ? [bodyFont] : [displayFont, bodyFont]).map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}

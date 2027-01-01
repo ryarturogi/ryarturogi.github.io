@@ -50,7 +50,8 @@ canvas[data-scene] { position: fixed; inset: 0; width: 100%; height: 100vh; z-in
 .is-grabbing, .is-grabbing * { cursor: grabbing !important; user-select: none; }
 
 /* The RG in the corner: one place per case study, filled as the reader passes it. It is also the menu. */
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+/* Only links inside a page glide. Arriving from another one jumps: on a long glide the demos load on the way and the page misses its section. */
+@media (prefers-reduced-motion: no-preference) { html.arrived { scroll-behavior: smooth; } }
 canvas[data-still] { position: fixed; inset: 0; width: 100%; height: 100vh; z-index: -1; display: none; pointer-events: none; }
 .map-open canvas[data-still] { display: block; }
 /* Safari on iPhone shows the page behind its floating bar too, a little below 100vh. */
