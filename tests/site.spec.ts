@@ -192,6 +192,10 @@ test('cases: the three made at the agency say so', async ({ page }) => {
       await expect(page.locator(`#${id} .case-role`)).toContainText('Elaniin');
     }
     await expect(page.locator('#career li', { hasText: 'Elaniin' }).locator('.career-cases a')).toHaveCount(3);
+    for (const id of ['credicomer', 'alayacare', 'mercandu']) {
+      await page.goto(`${path}work/${id}/`);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Elaniin/);
+    }
   }
 });
 
@@ -1317,6 +1321,9 @@ for (const [index, item] of cases.entries()) {
     // The canvas paints the ground, which axe can't see. Without it, the CSS paints the same colors.
     await page.waitForSelector('html.gl, html:not(.has-gl)');
     await page.evaluate(() => document.documentElement.classList.remove('gl'));
+    // A button that turns on fades from one readable pair of colors to another, and axe could measure it halfway.
+    await expect(page.locator('.cabin[data-state="wait"]')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter((one) => one instanceof CSSTransition).length)).toBe(0);
     expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
