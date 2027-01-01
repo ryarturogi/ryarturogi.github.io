@@ -67,7 +67,7 @@ export const casePages: Record<CaseId, CasePage> = {
     },
     answer: {
       en: 'AlayaCare’s platform needed a chat inside the product. At the agency Elaniin we used SendBird’s SDK for the messages and our own components for the interface, so the SDK could change later.',
-      es: 'La plataforma de AlayaCare necesitaba un chat dentro del producto. En la agencia Elaniin usamos el SDK de SendBird para los mensajes y componentes propios para la interfaz, así se podía cambiar el SDK más adelante sin rehacerla.',
+      es: 'La plataforma de AlayaCare necesitaba un chat dentro del producto. En la agencia Elaniin usamos el SDK de SendBird para los mensajes y componentes propios en la interfaz. Así se podía cambiar el SDK más adelante sin rehacerla.',
     },
   },
   mercandu: {
@@ -77,8 +77,8 @@ export const casePages: Record<CaseId, CasePage> = {
       es: 'Mercandú: panel de vendedores y pagos de un marketplace, con Vue y Nuxt',
     },
     answer: {
-      en: 'Mercandú was an online marketplace for Central America with more than 500,000 products. At the agency Elaniin I built the admin modules for its local sellers and integrated the Mercandú Pay gateway into the checkout.',
-      es: 'Mercandú fue un marketplace para Centroamérica con más de 500,000 productos. En la agencia Elaniin construí los módulos de administración de sus vendedores locales e integré la pasarela Mercandú Pay en el checkout.',
+      en: 'Mercandú was an online marketplace for Central America with more than 500,000 products. At the agency Elaniin I built the admin modules for its local sellers. I also integrated the Mercandú Pay gateway into the checkout.',
+      es: 'Mercandú fue un marketplace para Centroamérica con más de 500,000 productos. En la agencia Elaniin construí los módulos de administración de sus vendedores locales. También integré la pasarela Mercandú Pay en el checkout.',
     },
   },
   contrata: {
