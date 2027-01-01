@@ -157,7 +157,7 @@ test('CV: both sheets hold their text, and every job leads to its case', async (
     }));
     expect(spills).toEqual([false, false]);
     const jobs = await page.locator('article h3 a').evaluateAll((all) => all.map((link) => link.getAttribute('href')!));
-    expect(jobs).toHaveLength(7);
+    expect(jobs).toHaveLength(6);
     await page.goto(lang === 'en' ? '/' : '/es/');
     for (const job of jobs) await expect(page.locator(new URL(job).hash)).toHaveCount(1);
   }
@@ -182,6 +182,17 @@ test('career: every job leads to its cases, and own projects are not jobs', asyn
   await page.goto('/');
   const targets = await page.locator('.career-cases a').evaluateAll((links) => links.map((link) => link.getAttribute('href')!));
   expect([...targets].sort()).toEqual(cases.filter((item) => !item.own).map((item) => `#${item.slug}`).sort());
+});
+
+test('cases: the three made at the agency say so', async ({ page }) => {
+  for (const [path, words] of [['/', 'at the agency Elaniin|The agency Elaniin'], ['/es/', '[Ll]a agencia Elaniin']] as const) {
+    await page.goto(path);
+    for (const id of ['credicomer', 'alayacare', 'mercandu']) {
+      await expect(page.locator(`#${id} .case-copy`)).toContainText(new RegExp(words));
+      await expect(page.locator(`#${id} .case-role`)).toContainText('Elaniin');
+    }
+    await expect(page.locator('#career li', { hasText: 'Elaniin' }).locator('.career-cases a')).toHaveCount(3);
+  }
 });
 
 test('work and projects are two groups, on the page and in the menu', async ({ page }) => {
