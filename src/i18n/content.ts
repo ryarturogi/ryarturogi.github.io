@@ -265,12 +265,12 @@ export const cases: Case[] = [
     role: { en: 'Senior Frontend Developer at Elaniin, 2021 to 2022', es: 'Senior Frontend Developer en Elaniin, 2021 a 2022' },
     title: { en: 'Online banking, from the first code to the last cent', es: 'Banca en línea, del primer código al último centavo' },
     context: {
-      en: 'Credicomer is a savings and credit institution in El Salvador. Elaniin rebuilt its online banking in 16 months, replacing one large application with a new architecture.',
-      es: 'Credicomer es una sociedad de ahorro y crédito de El Salvador. Elaniin reconstruyó su banca en línea en 16 meses y cambió una sola aplicación enorme por una arquitectura nueva.',
+      en: 'Credicomer is a savings and credit institution in El Salvador. The agency Elaniin rebuilt its online banking in 16 months, replacing one large application with a new architecture.',
+      es: 'Credicomer es una sociedad de ahorro y crédito de El Salvador. La agencia Elaniin reconstruyó su banca en línea en 16 meses y cambió una sola aplicación enorme por una arquitectura nueva.',
     },
     body: {
-      en: 'I led the frontend with a team of three junior developers: access and verification, accounts and movements, transfers and payments. I set up the project, its component structure and its tests, documented it in Storybook, and presented it to the client.',
-      es: 'Lideré el frontend con un equipo de tres developers junior: acceso y verificación, cuentas y movimientos, transferencias y pagos. Preparé el proyecto, la estructura de componentes y las pruebas, lo documenté en Storybook y lo presenté al cliente.',
+      en: 'As part of the agency, I led the frontend with a team of three junior developers: access and verification, accounts and movements, transfers and payments. I set up the project, its component structure and its tests, documented it in Storybook, and presented it to the client.',
+      es: 'Desde la agencia lideré el frontend con un equipo de tres developers junior: acceso y verificación, cuentas y movimientos, transferencias y pagos. Preparé el proyecto, la estructura de componentes y las pruebas, lo documenté en Storybook y lo presenté al cliente.',
     },
     tools: 'Vue, Nuxt, Vuex, TypeScript, Tailwind CSS, Storybook, Jest',
     chapters: [
@@ -296,8 +296,8 @@ export const cases: Case[] = [
       es: 'AlayaCare hace software para organizaciones que cuidan a personas en su casa.',
     },
     body: {
-      en: 'On its conversational platform I defined the architecture of the chat’s components, integrated the SendBird SDK, and built the member sidebar and the actions menu. I also worked on the tool for designing conversation flows and on the component library behind its visual style.',
-      es: 'En su plataforma conversacional definí la arquitectura de los componentes del chat, integré el SDK de SendBird y construí la barra de miembros y el menú de acciones. También trabajé en la herramienta para diseñar los flujos y en la librería de componentes detrás de su estilo visual.',
+      en: 'I worked on its conversational platform at the agency Elaniin. I defined the architecture of the chat’s components, integrated the SendBird SDK, and built the member sidebar and the actions menu. I also worked on the tool for designing conversation flows and on the component library behind its visual style.',
+      es: 'Trabajé en su plataforma conversacional desde la agencia Elaniin. Definí la arquitectura de los componentes del chat, integré el SDK de SendBird y construí la barra de miembros y el menú de acciones. También trabajé en la herramienta para diseñar los flujos y en la librería de componentes detrás de su estilo visual.',
     },
     tools: 'Vue 3, Nuxt, React, Next.js, TypeScript, Tailwind CSS, SendBird, Jest',
     chapters: [
@@ -341,15 +341,15 @@ export const cases: Case[] = [
     company: 'Mercandú',
     site: 'https://mercandu.com',
     sources: [{ label: { en: 'Elaniin’s case study', es: 'El caso contado por Elaniin' }, url: 'https://www.elaniin.com/work/mercandu' }],
-    role: { en: 'Senior Frontend Developer, September to November 2022', es: 'Senior Frontend Developer, septiembre a noviembre de 2022' },
+    role: { en: 'Senior Frontend Developer at Elaniin, September to November 2022', es: 'Senior Frontend Developer en Elaniin, septiembre a noviembre de 2022' },
     title: { en: 'Local shops inside a regional store', es: 'Tiendas locales dentro de una tienda regional' },
     context: {
       en: 'Mercandú was an online marketplace for Central America with more than 500,000 products. Its site now says it is in transition.',
       es: 'Mercandú fue un marketplace para Centroamérica con más de 500,000 productos. Hoy su sitio dice que está en transición.',
     },
     body: {
-      en: 'I built the modules of the admin dashboard that manage local sellers, integrated the Mercandú Pay gateway into the checkout and the account pages, and trained sellers to use the platform.',
-      es: 'Construí los módulos del panel de administración para gestionar a los vendedores locales, integré la pasarela Mercandú Pay en el checkout y en las páginas de la cuenta, y capacité a los vendedores en el uso de la plataforma.',
+      en: 'I worked on it at the agency Elaniin. I built the modules of the admin dashboard that manage local sellers, integrated the Mercandú Pay gateway into the checkout and the account pages, and trained sellers to use the platform.',
+      es: 'Trabajé en él desde la agencia Elaniin. Construí los módulos del panel de administración para gestionar a los vendedores locales, integré la pasarela Mercandú Pay en el checkout y en las páginas de la cuenta, y capacité a los vendedores en el uso de la plataforma.',
     },
     tools: 'Vue, Nuxt, Tailwind CSS, Axios, Jest',
     chapters: [
@@ -810,23 +810,12 @@ export const jobs: Job[] = [
     company: 'Elaniin',
     role: 'Senior Frontend Developer',
     when: { en: 'Jan 2021 to Dec 2022', es: 'Ene 2021 a dic 2022' },
-    text: { en: 'Credicomer, AlayaCare, a financial reporting app, an e-commerce module, and a team of 4 to 6 junior developers.', es: 'Credicomer, AlayaCare, una app de reportes financieros, un módulo de e-commerce y un equipo de entre 4 y 6 developers junior.' },
+    text: { en: 'At this agency I worked on Credicomer, AlayaCare and Mercandú, a financial reporting app and an e-commerce module, and led 4 to 6 junior developers.', es: 'En esta agencia trabajé en Credicomer, AlayaCare y Mercandú, una app de reportes financieros y un módulo de e-commerce, y lideré entre 4 y 6 developers junior.' },
     points: {
-      en: ['Led the frontend of Credicomer’s digital banking with three junior developers: access and verification, accounts, transfers and payments.', 'Defined the component architecture of AlayaCare’s chat, integrated the SendBird SDK, and built the tool that designs conversation flows.', 'Improved the data visualization and usability of a financial reporting app, and built part of a new module for an e-commerce site.', 'Set frontend standards for Vue, Nuxt and React based on Airbnb’s style guide, and led a team of 4 to 6 junior developers.'],
-      es: ['Lideré el frontend de la banca digital de Credicomer con tres developers junior: acceso y verificación, cuentas, transferencias y pagos.', 'Definí la arquitectura de componentes del chat de AlayaCare, integré el SDK de SendBird y construí la herramienta que diseña los flujos de conversación.', 'Mejoré la visualización de datos y la usabilidad de una app de reportes financieros, y construí parte de un módulo nuevo para un e-commerce.', 'Definí estándares de frontend para Vue, Nuxt y React a partir de la guía de estilo de Airbnb, y lideré un equipo de entre 4 y 6 developers junior.'],
+      en: ['Led the frontend of Credicomer’s digital banking with three junior developers: access and verification, accounts, transfers and payments.', 'Defined the component architecture of AlayaCare’s chat, integrated the SendBird SDK, and built the tool that designs conversation flows.', 'Built the local seller modules of Mercandú’s admin dashboard, integrated the Mercandú Pay gateway into its checkout and account pages, and worked on a simpler deployment process.', 'Improved the data visualization and usability of a financial reporting app, and built part of a new module for an e-commerce site.', 'Set frontend standards for Vue, Nuxt and React based on Airbnb’s style guide, and led a team of 4 to 6 junior developers.'],
+      es: ['Lideré el frontend de la banca digital de Credicomer con tres developers junior: acceso y verificación, cuentas, transferencias y pagos.', 'Definí la arquitectura de componentes del chat de AlayaCare, integré el SDK de SendBird y construí la herramienta que diseña los flujos de conversación.', 'Construí los módulos de vendedores locales del panel de Mercandú, integré la pasarela Mercandú Pay en su checkout y en las páginas de la cuenta, y trabajé en simplificar los despliegues.', 'Mejoré la visualización de datos y la usabilidad de una app de reportes financieros, y construí parte de un módulo nuevo para un e-commerce.', 'Definí estándares de frontend para Vue, Nuxt y React a partir de la guía de estilo de Airbnb, y lideré un equipo de entre 4 y 6 developers junior.'],
     },
-    cases: ['credicomer', 'alayacare'],
-  },
-  {
-    company: 'Mercandú',
-    role: 'Senior Frontend Developer',
-    when: { en: 'Sep to Nov 2022', es: 'Sep a nov 2022' },
-    text: { en: 'Local seller management and the Mercandú Pay gateway.', es: 'Gestión de vendedores locales y la pasarela Mercandú Pay.' },
-    points: {
-      en: ['Built the local seller modules of the e-commerce admin dashboard.', 'Integrated the Mercandú Pay gateway into the checkout and the account pages.', 'Worked on delivering new seller features sooner and on a simpler deployment process.'],
-      es: ['Construí los módulos de vendedores locales del panel de administración.', 'Integré la pasarela Mercandú Pay en el checkout y en las páginas de la cuenta.', 'Trabajé en entregar antes las funciones para vendedores y en simplificar los despliegues.'],
-    },
-    cases: ['mercandu'],
+    cases: ['credicomer', 'alayacare', 'mercandu'],
   },
   {
     company: 'Contrata.com',

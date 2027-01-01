@@ -55,8 +55,8 @@ export const casePages: Record<CaseId, CasePage> = {
       es: 'Credicomer: banca en línea en El Salvador, con Vue y Nuxt',
     },
     answer: {
-      en: 'Elaniin rebuilt Credicomer’s online banking in 16 months. I led the frontend with three junior developers: access and verification, accounts and movements, transfers and payments.',
-      es: 'Elaniin reconstruyó la banca en línea de Credicomer en 16 meses. Lideré el frontend con tres developers junior: acceso y verificación, cuentas y movimientos, transferencias y pagos.',
+      en: 'The agency Elaniin rebuilt Credicomer’s online banking in 16 months. I led the frontend with three junior developers: access and verification, accounts and movements, transfers and payments.',
+      es: 'La agencia Elaniin reconstruyó la banca en línea de Credicomer en 16 meses. Lideré el frontend con tres developers junior: acceso y verificación, cuentas y movimientos, transferencias y pagos.',
     },
   },
   alayacare: {
@@ -66,8 +66,8 @@ export const casePages: Record<CaseId, CasePage> = {
       es: 'AlayaCare: un chat para software de cuidado en casa, con Vue y SendBird',
     },
     answer: {
-      en: 'AlayaCare’s platform needed a chat inside the product. SendBird’s SDK carried the messages and our own components drew the interface, so the SDK could change later.',
-      es: 'La plataforma de AlayaCare necesitaba un chat dentro del producto. El SDK de SendBird llevaba los mensajes y componentes propios dibujaban la interfaz, así se podía cambiar el SDK más adelante sin rehacerla.',
+      en: 'AlayaCare’s platform needed a chat inside the product. At the agency Elaniin we used SendBird’s SDK for the messages and our own components for the interface, so the SDK could change later.',
+      es: 'La plataforma de AlayaCare necesitaba un chat dentro del producto. En la agencia Elaniin usamos el SDK de SendBird para los mensajes y componentes propios para la interfaz, así se podía cambiar el SDK más adelante sin rehacerla.',
     },
   },
   mercandu: {
@@ -77,8 +77,8 @@ export const casePages: Record<CaseId, CasePage> = {
       es: 'Mercandú: panel de vendedores y pagos de un marketplace, con Vue y Nuxt',
     },
     answer: {
-      en: 'Mercandú was an online marketplace for Central America with more than 500,000 products. I built the admin modules for its local sellers and integrated the Mercandú Pay gateway into the checkout.',
-      es: 'Mercandú fue un marketplace para Centroamérica con más de 500,000 productos. Construí los módulos de administración de sus vendedores locales e integré la pasarela Mercandú Pay en el checkout.',
+      en: 'Mercandú was an online marketplace for Central America with more than 500,000 products. At the agency Elaniin I built the admin modules for its local sellers and integrated the Mercandú Pay gateway into the checkout.',
+      es: 'Mercandú fue un marketplace para Centroamérica con más de 500,000 productos. En la agencia Elaniin construí los módulos de administración de sus vendedores locales e integré la pasarela Mercandú Pay en el checkout.',
     },
   },
   contrata: {
