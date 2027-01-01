@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { cases } from '../src/i18n/content';
 import { casePages, localPath, pathOf } from '../src/i18n/pages';
+import { flight } from '../src/cases/pico/terrain/explore';
 import { contrast, DEFAULT_FROM, makePalette } from '../src/live/palette';
 
 /** Demos hydrate when they scroll into view; act only once React is attached. */
@@ -760,6 +761,18 @@ test('mountain: nothing arrives until it is asked for, and then every stop can b
   await expect(peak.getByRole('button', { name: 'Fly the route' })).toBeVisible();
 });
 
+test('mountain: a long flight leaves at once, and lands softly', () => {
+  const from = { x: 0, z: 0, distance: 15, heading: 0, tilt: 44 };
+  const to = { x: 10, z: 0, distance: 15, heading: 0, tilt: 44 };
+  const gone = (share: number) => flight(from, to, share).x / 10;
+  expect(gone(0)).toBe(0);
+  expect(gone(1)).toBe(1);
+  // A long flight takes up to 4.6 seconds, so 5% of it is under a quarter of a second.
+  expect(gone(0.05)).toBeGreaterThan(0.015);
+  expect(1 - gone(0.95)).toBeLessThan(0.002);
+  for (let i = 1; i <= 100; i++) expect(gone(i / 100)).toBeGreaterThanOrEqual(gone((i - 1) / 100));
+});
+
 test('mountain: without WebGL the picture stays, and says why', async ({ page }) => {
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext;
@@ -1074,6 +1087,47 @@ for (const path of ['/', '/work/carbonweb/']) test(`case glass: the kaleidoscope
   const left = await look(-25);
   await page.waitForTimeout(1000);
   expect((await page.screenshot({ clip })).equals(left)).toBe(true);
+});
+
+test('home: nothing is wider than the narrowest phone', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'Only a phone is this narrow');
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ['/', '/es/']) {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(320);
+  }
+});
+
+test('phone bars: the page behind them takes the paper on show', async ({ page }, info) => {
+  const behind = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  const paper = (selector: string) => page.evaluate((found) => {
+    const probe = document.createElement('i');
+    probe.style.color = getComputedStyle(document.querySelector(found)!).getPropertyValue('--ground');
+    document.body.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  }, selector);
+  await page.goto('/work/doble/');
+  expect(await behind()).toBe(await paper('#doble'));
+  await page.goto('/');
+  await page.waitForSelector('html.gl, html:not(.has-gl)');
+  test.skip((await page.locator('html.gl').count()) === 0, 'Needs a GPU');
+  // What the canvas covers and what the scene draws are the same size, or every piece would be stretched.
+  const [covered, drawn] = await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-scene]')!;
+    return [canvas.clientWidth / canvas.clientHeight, canvas.width / canvas.height];
+  });
+  expect(drawn).toBeCloseTo(covered!, 2);
+  // One pixel short, as a link can leave it.
+  await page.evaluate(() => scrollTo({ top: Math.round(scrollY + document.querySelector('#credicomer')!.getBoundingClientRect().top) - 1, behavior: 'instant' }));
+  await expect.poll(behind).toBe(await paper('#credicomer'));
+  // Past the last of the sections too.
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  const last = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-section]')].findLast((section) => section.getBoundingClientRect().top < 2)!.dataset['section']!);
+  await expect.poll(behind).toBe(await paper(`[data-section="${last}"]`));
+  if (info.project.name === 'phone') await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
 test('case page: everything keeps its width on a phone', async ({ page }, info) => {

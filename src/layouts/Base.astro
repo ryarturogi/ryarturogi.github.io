@@ -6,7 +6,7 @@ import '@fontsource-variable/jetbrains-mono/wght.css';
 import '../styles/global.css';
 import bodyFont from '@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2?url';
 import displayFont from '@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2?url';
-import { DEFAULT_FROM, DEFAULT_TO, makePalette, paletteVars } from '../live/palette';
+import { DEFAULT_FROM, DEFAULT_TO, makePalette, paletteVars, type SectionId } from '../live/palette';
 import { ui, type Lang } from '../i18n/content';
 import { localPath } from '../i18n/pages';
 
@@ -27,8 +27,10 @@ interface Props {
   scene?: boolean;
   /** The cases bring their own typeface for headings. */
   ownType?: boolean;
+  /** The section the page opens with. Phones paint their own bars with its color. */
+  opens?: SectionId;
 }
-const { lang, path = '/', title = ui.title[lang], description = ui.description[lang], index = true, published, graph, scene = false, ownType = false } = Astro.props;
+const { lang, path = '/', title = ui.title[lang], description = ui.description[lang], index = true, published, graph, scene = false, ownType = false, opens = 'hero' } = Astro.props;
 const site = Astro.site!;
 const palette = makePalette(DEFAULT_FROM, DEFAULT_TO);
 const paint = Object.entries(paletteVars(palette)).map(([name, value]) => `${name}:${value}`).join(';');
@@ -36,13 +38,13 @@ const urls = { en: new URL(path, site).href, es: new URL(localPath(path, 'es'), 
 const image = new URL(Astro.props.image ?? '/og.png', site).href;
 ---
 <!doctype html>
-<html lang={lang} style={paint}>
+<html lang={lang} style={opens === 'hero' ? paint : `${paint};background-color:${palette.sections[opens].ground}`}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content={palette.sections.hero.ground} />
+    <meta name="theme-color" content={palette.sections[opens].ground} />
     {/* Picks the layout before first paint, so nothing moves when the scene arrives. */}
     {scene && <script is:inline>if (window.WebGL2RenderingContext) document.documentElement.classList.add('has-gl');</script>}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

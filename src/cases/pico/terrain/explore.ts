@@ -25,12 +25,14 @@ const RAD = Math.PI / 180;
 export const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const ease = (k: number) => k * k * k * (k * (k * 6 - 15) + 10);
+/** Gathers speed sooner than it loses it. With an even curve, a long flight seems to ignore the button for over half a second. */
+const depart = (k: number) => ease(clamp(k, 0, 1) ** 0.65);
 /** The short way round from one compass direction to another. */
 export const turnTo = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) - 180;
 
 /** A flight that climbs when the trip is long, so you see where you are going. `k` runs 0 to 1. */
 export function flight(from: Pose, to: Pose, k: number): Pose {
-  const e = ease(clamp(k, 0, 1));
+  const e = depart(k);
   const travel = Math.hypot(to.x - from.x, to.z - from.z);
   const climb = Math.max(0, Math.log((travel * 0.8) / Math.max(from.distance, to.distance)));
   return {

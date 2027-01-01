@@ -18,6 +18,7 @@ export function createEye(canvas: HTMLCanvasElement, backdrop: Backdrop) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 9000);
   const view = { width: 0, height: 0, distance: 1 };
   let ratio = 1;
+  let behind = '';
   let slow = 0;
 
   return {
@@ -32,7 +33,8 @@ export function createEye(canvas: HTMLCanvasElement, backdrop: Backdrop) {
     },
     resize() {
       const width = (view.width = document.documentElement.clientWidth);
-      const height = (view.height = window.innerHeight);
+      // What the canvas covers, which on a phone is more than `innerHeight` while the browser shows its bar.
+      const height = (view.height = canvas.clientHeight);
       ratio = Math.min(window.devicePixelRatio || 1, width < 760 ? 1.5 : 1.75);
       looks.value = ratio < 1.25 ? 4 : 3;
       renderer.setPixelRatio(ratio);
@@ -45,6 +47,14 @@ export function createEye(canvas: HTMLCanvasElement, backdrop: Backdrop) {
       camera.updateProjectionMatrix();
       backdrop.uPaperZ.value = -PAPER_GAP * Math.min(1, Math.max(0.6, width / 1240));
       backdrop.uSize.value.set(width, height);
+    },
+    /** Safari on iPhone shows the page behind the clock, where no canvas reaches: it takes the paper at the top of the screen, or the one given. */
+    continuePaper(given?: string) {
+      const { uTops, uColors } = backdrop;
+      // A link to a section can stop a fraction of a pixel short of it.
+      const first = Math.max(0, uTops.value.findLastIndex((top) => top < 2));
+      const paper = given ?? `#${uColors.value[first]!.getHexString()}`;
+      if (paper !== behind) document.documentElement.style.backgroundColor = behind = paper;
     },
     /** Drops rays, then resolution, before dropping frames. */
     pace(elapsed: number) {
