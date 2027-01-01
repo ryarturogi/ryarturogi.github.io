@@ -220,6 +220,10 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
     get busy() {
       return goal > 0 || open > 0;
     },
+    /** The color it stands on, unless it is on its way back to the corner. */
+    get paper() {
+      return goal ? wash.table.ground : undefined;
+    },
     /** `table` is what the corner stands on now. */
     open(table: Table) {
       wash.lay(table);

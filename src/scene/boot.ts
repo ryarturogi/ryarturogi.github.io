@@ -5,9 +5,17 @@ const html = document.documentElement;
 const canvas = document.querySelector<HTMLCanvasElement>('[data-scene]');
 const panel = document.querySelector<HTMLElement>('[data-editor]');
 
-/** Falls back to the layout that needs no scene. */
+/**
+ * Falls back to the layout that needs no scene. The room saved for each piece of glass goes, thousands of pixels in all, so the
+ * section being read is held in place. The browser would hold the one before it when its last pixel is still on screen.
+ */
 const plain = () => {
+  const read = [...document.querySelectorAll('[data-section]')].findLast((section) => section.getBoundingClientRect().top < 2);
+  const before = read?.getBoundingClientRect().top ?? 0;
+  html.style.overflowAnchor = 'none';
   html.classList.remove('gl', 'has-gl');
+  if (read && scrollY > 0) scrollBy({ top: read.getBoundingClientRect().top - before, behavior: 'instant' });
+  requestAnimationFrame(() => html.style.removeProperty('overflow-anchor'));
   document.querySelector<HTMLElement>('[data-card-face]')?.removeAttribute('style');
 };
 

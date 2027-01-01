@@ -51,6 +51,7 @@ export function startSolo(canvas: HTMLCanvasElement) {
     chapters.forEach((chapter, i) => {
       backdrop.uTops.value[i] = chapter.getBoundingClientRect().top;
     });
+    eye.continuePaper();
     const box = slot.getBoundingClientRect();
     if (world.lamp) backdrop.uSpots.value[0]!.set(box.left + box.width / 2, box.top + box.height / 2, Math.min(view.height, Math.max(box.width, box.height)) * 0.5);
 

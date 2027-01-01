@@ -155,6 +155,7 @@ export function startStage(canvas: HTMLCanvasElement) {
     chapters.forEach((chapter, i) => {
       backdrop.uTops.value[i] = chapter.getBoundingClientRect().top;
     });
+    eye.continuePaper();
     // Dark paper gets a lamp behind its piece, the way dark-field photographs light glass.
     lit.forEach((slot, i) => {
       const box = slot.getBoundingClientRect();
@@ -301,6 +302,7 @@ export function startStage(canvas: HTMLCanvasElement) {
       const { button, element, unit } = dock;
       const open = map.update(delta, view, lean, { tile: button.getBoundingClientRect(), box: element.getBoundingClientRect(), unit, landed, table: dock.wash.table }, tables, canvas, reduced.matches);
       if (open) {
+        eye.continuePaper(map.paper);
         renderer.render(map.scene, camera);
         requestAnimationFrame(frame);
         return;
@@ -432,6 +434,8 @@ export function startStage(canvas: HTMLCanvasElement) {
       photograph();
       html.classList.add('map-open');
       map.open(dock.wash.table);
+      // Now and not in the next frame: Safari reads the color once, when the menu covers the page.
+      eye.continuePaper(map.paper);
       wake();
     },
     shut(done) {
