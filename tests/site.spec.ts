@@ -46,7 +46,7 @@ test('the page is complete without JavaScript', async ({ browser }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('[data-card] .name')).toHaveText('Ricardo Guillen I.');
   await expect(page.locator('.editor pre')).toContainText('contact-card');
-  await expect(page.locator('.case')).toHaveCount(14);
+  await expect(page.locator('.case')).toHaveCount(17);
   await expect(page.locator('.channel-main a')).toHaveAttribute('href', /^mailto:/);
   await context.close();
 });
@@ -170,7 +170,7 @@ test('each case has its own typeface, its logo and a link to the company', async
     const { fontFamily, fontStretch } = getComputedStyle(title);
     return `${fontFamily.split(',')[0]} ${fontStretch}`;
   }));
-  expect(new Set(faces).size).toBe(14);
+  expect(new Set(faces).size).toBe(17);
   for (const host of ['carbonweb.co', 'moonrate.ai', 'pcrecruiter.com', 'credicomer.com.sv', 'alayacare.com', 'mercandu.com', 'contrata.com', 'doblegroup.com']) {
     const logo = page.locator(`.case-logo[href*="${host}"] img`);
     await logo.scrollIntoViewIfNeeded();
@@ -201,7 +201,7 @@ test('cases: the three made at the agency say so', async ({ page }) => {
 
 test('work and projects are two groups, on the page and in the menu', async ({ page }) => {
   const groups = { work: cases.filter((item) => !item.own), projects: cases.filter((item) => item.own) };
-  expect([groups.work.length, groups.projects.length]).toEqual([8, 6]);
+  expect([groups.work.length, groups.projects.length]).toEqual([8, 9]);
   for (const [path, work, projects] of [['/', 'Work', 'Projects'], ['/es/', 'Trabajos', 'Proyectos']] as const) {
     await page.goto(path);
     const sections = await page.locator('main > section').evaluateAll((all) => all.map((section) => section.id));
@@ -610,7 +610,7 @@ test('day: the hour moves the photograph, with and without WebGL', async ({ page
   await expect(day.getByRole('button', { name: 'Play the day' })).toBeVisible();
 });
 
-test('tula: one sentence books, and a night only takes the people who fit', async ({ page }) => {
+test('tula: one sentence fills in the sheet, and a night only takes the people who fit', async ({ page }) => {
   await page.goto('/');
   const tula = await demo(page, 'oconuco', '.tula');
   const total = tula.locator('[data-total] dd');
@@ -625,8 +625,11 @@ test('tula: one sentence books, and a night only takes the people who fit', asyn
   await say('from the 18th to the 20th');
   await expect(last).toContainText('January 18 to 20, 8 people');
   await tula.getByRole('button', { name: 'All the meals' }).click();
-  // Eight people, two nights: 12,000 for the tents and 22,400 for the meals, and 18% of taxes.
-  await expect(total).toHaveText('RD$40,592');
+  await expect(tula.locator('.tula-sheet')).toContainText('How you arriveNot yet');
+  await tula.getByRole('button', { name: 'In our own 4x4' }).click();
+  await expect(last).toContainText('Your sheet is complete');
+  // Eight people, two nights: 12,000 for the tents and 22,400 for the meals. The taxes are in the prices.
+  await expect(total).toHaveText('RD$34,400');
   const { violations } = await new AxeBuilder({ page }).include('.tula').analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
 
@@ -636,7 +639,31 @@ test('tula: one sentence books, and a night only takes the people who fit', asyn
   await tula.getByRole('button', { name: /^January 19,/ }).click();
   await tula.getByRole('button', { name: 'Use these dates' }).click();
   await expect(last).toContainText('January 18 to 19, 2 people');
-  await expect(total).toHaveText('RD$1,770');
+  await expect(total).toHaveText('RD$1,500');
+  // A guided hike needs three.
+  await tula.getByRole('button', { name: 'Only breakfast' }).click();
+  await expect(tula.getByRole('button', { name: 'Guided hike' })).toHaveCount(0);
+  await say('now we are 3');
+  await tula.getByRole('button', { name: 'Guided hike' }).click();
+  await expect(total).toHaveText('RD$6,300');
+  await say('we are 2');
+  await expect(last).toContainText('goes from 3 people on');
+});
+
+test('road: every place has its own time, and the climb says where you are', async ({ page }) => {
+  await page.goto('/');
+  const road = await demo(page, 'oconuco', '.road');
+  await expect(road.locator('.road-time')).toHaveText('2 h 30 min on the road');
+  // From the south there is one leg less.
+  await road.getByRole('radio', { name: 'Baní' }).check();
+  await expect(road.locator('.road-time')).toHaveText('2 h 30 min on the road');
+  await expect(road.locator('ol li')).toHaveCount(2);
+  await road.getByRole('radio', { name: 'Punta Cana' }).check();
+  await expect(road.locator('.road-time')).toHaveText('5 h 15 min on the road');
+  await road.getByRole('slider', { name: 'Drive the climb' }).fill('9.6');
+  await expect(road.locator('.road-place')).toHaveText('The top9.6 km, 1,135 m high');
+  const { violations } = await new AxeBuilder({ page }).include('.road').analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
 });
 
 test('carta: marked dishes are spread over the days, and a special needs a table', async ({ page }) => {
@@ -744,6 +771,21 @@ test('hour: the mood picks the songs, and the service what can be done with them
   await first.click();
   await expect(hour.locator('.hour-says')).toContainText(`open “${heat[0]}” in Amazon Music`);
   await expect(hour.locator('[data-playing="true"]')).toHaveCount(0);
+
+  // The name is a switch: it starts the hour and stops it.
+  const name = hour.getByRole('switch', { name: 'The next hour' });
+  await expect(name).toBeDisabled();
+  await hour.getByRole('radio', { name: 'YouTube Music' }).check();
+  await name.click();
+  await expect(name).toBeChecked();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  // Without searches, the songs it had found stay and the rest comes from its own list.
+  await hour.getByRole('checkbox', { name: 'No searches left today' }).check();
+  await expect(name).not.toBeChecked();
+  expect((await titles()).slice(0, 3)).toEqual(heat.slice(0, 3));
+  await expect(hour.locator('[data-kept]').first()).toContainText('from its own list');
+  const { violations } = await new AxeBuilder({ page }).include('.hour').analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
 });
 
 test('kaleidoscope: more energy is a star with more points, and one song plays at a time', async ({ page }) => {
@@ -754,6 +796,7 @@ test('kaleidoscope: more energy is a star with more points, and one song plays a
   await expect(star).toContainText('a star with 12 points');
   await star.getByRole('slider', { name: 'Energy' }).fill('10');
   await expect(star).toContainText('a star with 6 points');
+  await star.getByRole('radio', { name: 'Mandala' }).check();
   await star.getByRole('button', { name: 'Play the song' }).click();
   await expect(star.locator('.star-song')).toHaveText('AsfaltoLas Nueve');
   await expect(star.getByRole('button', { name: 'Stop' })).toBeVisible();
@@ -762,6 +805,93 @@ test('kaleidoscope: more energy is a star with more points, and one song plays a
   await expect(star.getByRole('button', { name: 'Play the song' })).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).include('.star').analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+});
+
+const clean = async (page: Page, selector: string) => {
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((one) => one instanceof CSSTransition).length)).toBe(0);
+  const { violations } = await new AxeBuilder({ page }).include(selector).analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+};
+
+test('garage: the key starts the engine, and leaving stops it', async ({ page }) => {
+  await page.goto('/');
+  const garage = await demo(page, 'amazonas', '.garage');
+  await expect(garage).toHaveAttribute('data-state', /ready|failed/, { timeout: 20_000 });
+  const key = garage.locator('.garage-key');
+  await expect(key).toHaveAttribute('aria-pressed', 'false');
+  await key.click();
+  await expect(key).toHaveAttribute('aria-pressed', 'true');
+  await expect(garage.locator('.garage-rpm b')).not.toHaveText('0');
+  await clean(page, '.garage');
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(key).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('roll call: without signal the board keeps what it knew, and the ride does not close', async ({ page }) => {
+  await page.goto('/');
+  const roll = await demo(page, 'amazonas', '.roll');
+  const lack = roll.locator('.roll-lack');
+  const rows = roll.locator('.roll-board tr[data-lack]');
+  await expect(rows).toHaveCount(2);
+  const before = await lack.textContent();
+  await roll.locator('.roll-next').click();
+  await expect(roll.locator('.roll-refused')).toBeVisible();
+  const signal = roll.locator('.switch input');
+  await signal.click();
+  // Marea and Canela are still on the road.
+  for (const row of [2, 4]) await roll.locator('.roll-screen li').nth(row).getByRole('button').nth(1).click();
+  await expect(lack).toHaveText(before!);
+  await clean(page, '.roll');
+  await signal.click();
+  await expect(rows).toHaveCount(0);
+  await roll.locator('.roll-next').click();
+  await expect(roll.locator('.roll-refused')).toBeEmpty();
+});
+
+test('climb: night falls on the way up, and it depends on how you go', async ({ page }) => {
+  await page.goto('/');
+  const climb = await demo(page, 'sierrecity', '.climb');
+  await expect(climb).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
+  const plate = climb.locator('.climb-plate');
+  await expect(plate).toContainText('Mata Grande');
+  await climb.locator('.climb-slide li button').last().click();
+  await expect(plate).toContainText('Sierrecity');
+  await expect(climb.locator('.climb-read')).toContainText('1,268 m');
+  const onFoot = await climb.locator('.climb-note').textContent();
+  await climb.locator('input[value="moto"]').check();
+  await expect(climb.locator('.climb-note')).not.toHaveText(onFoot!);
+  await clean(page, '.climb');
+});
+
+test('deck: a date of birth chooses the card, and never leaves the page', async ({ page }) => {
+  const sent: string[] = [];
+  page.on('request', (request) => sent.push(`${request.url()} ${request.postData() ?? ''}`));
+  await page.goto('/');
+  const deck = await demo(page, 'sierrecity', '.deck');
+  await deck.locator('.deck-draw').click();
+  await expect(deck.locator('.deck-says h4, .deck-says b').first()).toBeVisible();
+  for (const [date, card] of [['1969-07-20', 'The Magician'], ['2000-01-01', 'The Hermit'], ['1990-07-14', 'The Chariot']] as const) {
+    await deck.locator('#deck-date').fill(date);
+    await deck.locator('.deck-born button').click();
+    await expect(deck.locator('.deck-says')).toContainText(card);
+  }
+  expect(sent.filter((line) => /1969|1990-07/.test(line))).toEqual([]);
+  await clean(page, '.deck');
+});
+
+test('urgency: an AI can raise the answer, and never lower it', async ({ page }) => {
+  await page.goto('/');
+  const urgency = await demo(page, 'vitalcheck', '.urgency');
+  const answer = urgency.locator('.urgency-answer b[data-level]');
+  const says = urgency.locator('[name="urgency-ai"]');
+  await expect(says).toHaveCount(5);
+  // Rosa's rules say 'soon': three choices leave it there or raise it, and a lower one or silence changes nothing.
+  const seen = new Set<string | null>();
+  for (let i = 0; i < 5; i++) { await says.nth(i).check(); seen.add(await answer.getAttribute('data-level')); }
+  expect([...seen].sort()).toEqual(['emergency', 'soon', 'urgent']);
+  await urgency.locator('[name="urgency-danger"]').last().check();
+  await expect(answer).toHaveAttribute('data-level', 'emergency');
+  await clean(page, '.urgency');
 });
 
 test('mountain: nothing arrives until it is asked for, and then every stop can be reached', async ({ page }) => {
@@ -926,7 +1056,7 @@ test('corner RG: it fills as cases go by, and says where the reader is', async (
   await expect(dock).toHaveAccessibleName('Open the menu: Menu');
   await expect(dock.locator('[data-collected]')).toHaveCount(0);
   const colors = await dock.locator('.dock-piece').evaluateAll((pieces) => pieces.map((piece) => getComputedStyle(piece).getPropertyValue('--piece')));
-  expect(new Set(colors).size).toBe(14);
+  expect(new Set(colors).size).toBe(17);
 
   await page.locator('#alayacare').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }));
   await expect(dock).toHaveAccessibleName('Open the menu: AlayaCare');
@@ -942,7 +1072,7 @@ test('corner RG: it fills as cases go by, and says where the reader is', async (
 test('menu: a name leads to its case, and the page is free again', async ({ page }) => {
   await ready(page);
   await corner(page).click();
-  await expect(menu(page).getByRole('listitem').getByRole('link')).toHaveCount(18);
+  await expect(menu(page).getByRole('listitem').getByRole('link')).toHaveCount(21);
   for (const link of await menu(page).getByRole('listitem').getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
   await menu(page).getByRole('link', { name: 'AlayaCare' }).click();
   await expect(menu(page)).toBeHidden();
@@ -970,7 +1100,7 @@ test('menu: a piece of the RG leads to its case', async ({ page }) => {
   // The stem is the lower left of the R, with a GPU and without one.
   const box = (await stage.boundingBox())!;
   const unit = Math.min(box.width / (RG_SIZE[0] * 1.13 + 170), box.height / (RG_SIZE[1] * 1.13 + 130));
-  await page.mouse.click(box.x + box.width / 2 - 425 * unit, box.y + box.height / 2 + 200 * unit);
+  await page.mouse.click(box.x + box.width / 2 - 434 * unit, box.y + box.height / 2 + 200 * unit);
   await expect(menu(page)).toBeHidden();
   await expect(page).toHaveURL(/#alayacare$/);
   await expect(headingOf(page, 'alayacare')).toBeInViewport({ ratio: 1 });
@@ -994,7 +1124,7 @@ test('menu: it works from the keyboard, and Escape gives the page back', async (
   await corner(page).focus();
   await page.keyboard.press('Enter');
   const links = menu(page).getByRole('link');
-  await expect(links.filter({ hasText: 'Start' })).toBeFocused();
+  await expect(menu(page).locator('a[href="#top"]')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(links.filter({ hasText: 'Writing' })).toBeFocused();
   await page.keyboard.press('Escape');
@@ -1246,8 +1376,8 @@ async function published(request: APIRequestContext) {
 
 test('search: every page says what it is, once, and points at its translation', async ({ page, request }) => {
   const paths = await published(request);
-  // The home page, the page about Ricardo and the fourteen cases in two languages, and the ten editions in one.
-  expect(paths).toHaveLength((1 + 1 + 14) * 2 + 10);
+  // The home page, the page about Ricardo and the seventeen cases in two languages, and the ten editions in one.
+  expect(paths).toHaveLength((1 + 1 + 17) * 2 + 10);
   const seen = { title: new Set<string>(), description: new Set<string>() };
   await page.goto('/about/');
   const pages = await page.evaluate((all) => Promise.all(all.map(async (path) => {

@@ -1,0 +1,25 @@
+---
+import '@fontsource-variable/grenze-gotisch';
+import '@fontsource/grenze/400.css';
+import '@fontsource/grenze/600.css';
+import '../styles/cases/sierrecity.css';
+import logo from '../assets/logos/sierrecity.svg';
+import type { Case, Lang } from '../i18n/content';
+import Climb from './Climb';
+import Deck from './Deck';
+import Head from './Head.astro';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [climb, deck] = item.chapters;
+---
+<Head item={item} lang={lang} logo={logo} height={72} />
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{climb!.title[lang]}</h3><p>{climb!.text[lang]}</p></div>
+  <Climb client:visible lang={lang} />
+</div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{deck!.title[lang]}</h3><p>{deck!.text[lang]}</p></div>
+  <Deck client:visible lang={lang} />
+</div>

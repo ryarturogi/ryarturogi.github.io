@@ -1,0 +1,82 @@
+/* VitalCheck: a printed health booklet. Few inks in whole fields, large letters, straight corners and no shadow. Red, orange, amber and green are only for the four levels. */
+.vitalcheck { --display: 'Alegreya Sans', 'Trebuchet MS', sans-serif; --cobalt: #2438d6; --night: #150e45; --control: .375rem; font-family: 'Atkinson Hyperlegible Next Variable', 'Verdana', sans-serif; }
+.vitalcheck .case-copy { grid-column: 1 / 13; grid-row: 1; display: grid; grid-template-columns: subgrid; }
+.vitalcheck .case-logo, .vitalcheck h2 { grid-column: 1 / 13; } .vitalcheck .case-text { grid-column: 1 / 7; font-size: 1.1rem; }
+.vitalcheck .case-slot { grid-column: 7 / 13; grid-row: 1; align-self: end; min-height: 32rem; }
+.vitalcheck p.case-logo { font-weight: 900; font-size: 2.2rem; }
+.vitalcheck :is(h2, h3) { font-family: var(--display); font-weight: 900; letter-spacing: -.02em; }
+.vitalcheck h2 { max-width: 11.5em; font-size: clamp(3.2rem, 11.4vw, 15rem); line-height: .84; }
+.vitalcheck h3 { font-size: clamp(2.2rem, 4.8vw, 5.4rem); line-height: .92; }
+.vitalcheck .chapter-head h3 { max-width: 13em; }
+
+.urgency { --emergency: #b0121c; --urgent: #a14204; --soon: #735600; --routine: #1c6642; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 4.4fr) minmax(0, 6fr); margin-inline: calc(var(--gutter) * -1); border-block: 2px solid var(--night); background: #fff; color: var(--night); font-size: 1.06rem; }
+.urgency-note { grid-column: 1 / -1; padding: .8rem var(--gutter); max-width: none; background: var(--night); color: #fff; font-weight: 560; }
+.urgency fieldset { min-width: 0; margin: 0; padding: 0; border: 0; } .urgency legend { padding: 0; }
+.urgency label { position: relative; cursor: pointer; } .urgency label input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .urgency :disabled, .urgency fieldset:disabled label { cursor: not-allowed; }
+
+.urgency-person { display: grid; grid-template-rows: auto auto minmax(0, 1fr); padding: 2rem clamp(1.2rem, 2vw, 2.5rem) 0 var(--gutter); background: var(--cobalt); color: #fff; overflow: hidden; }
+.urgency-person legend { margin-bottom: .6rem; font-weight: 600; }
+.urgency-person label { display: block; width: fit-content; }
+.urgency-person label span { display: block; padding: .1rem 0; font: 900 clamp(2.5rem, 4vw, 4.6rem)/1 var(--display); letter-spacing: -.02em; color: #b9c2ff; }
+.urgency-person label:hover span, .urgency-person input:checked + span { color: #fff; } .urgency-person input:checked + span { text-decoration: underline; text-decoration-color: #ffb597; text-decoration-thickness: .1em; text-underline-offset: .12em; }
+.urgency-person input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
+.urgency-person > p { margin-top: 1.1rem; min-height: 3.2em; font-size: 1.2rem; line-height: 1.4; }
+.urgency-person svg { display: block; align-self: end; width: 100%; height: 100%; min-height: 18rem; max-height: 30rem; margin-top: 1rem; animation: urgency-in .32s ease-out; }
+@keyframes urgency-in { from { transform: translateX(-1.5rem); } }
+
+.urgency-facts { display: grid; align-content: start; gap: 1.35rem; padding: 2rem clamp(1.2rem, 2.4vw, 3rem); }
+.urgency-facts legend { margin-bottom: .5rem; font: 900 1.55rem/1.1 var(--display); }
+.urgency-facts fieldset > div { display: flex; flex-wrap: wrap; gap: .45rem; }
+.urgency-facts label span { display: grid; place-items: center; min-height: 2.75rem; padding: .3rem .85rem; border: 2px solid var(--night); border-radius: var(--control); font-weight: 560; line-height: 1.2; }
+.urgency-facts label:hover span { background: #e4e8ff; } .urgency-facts input:checked + span { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+.urgency-facts [data-danger] label:last-child input:checked + span { background: var(--emergency); border-color: var(--emergency); }
+.urgency-facts input:focus-visible + span { outline: 3px solid var(--night); outline-offset: 2px; }
+.urgency-facts fieldset:disabled :is(legend, span) { color: #5b5785; } .urgency-facts fieldset:disabled label span { background: #fff; border-color: #cdd2f5; }
+.urgency h4 { margin: 0; font: 900 1.55rem/1.1 var(--display); }
+/* Room for six reasons, so that the page does not move with each answer. */
+.urgency-why { min-height: 15.2rem; margin-top: .4rem; padding-top: 1.2rem; border-top: 2px solid var(--night); } .urgency-why ul { margin-top: .5rem; } .urgency-why li { position: relative; padding: .22rem 0 .22rem 1.5rem; line-height: 1.3; } .urgency-why li::before { content: ''; position: absolute; left: 0; top: .5rem; width: .8rem; height: .8rem; background: var(--cobalt); } .urgency-why p { margin-top: .5rem; }
+
+/* The scale. On its left the marker of the rules, on its right the one of the AI, and the answer is the step that is printed solid. */
+.urgency-result { display: grid; align-content: start; padding: 2rem var(--gutter) 2.2rem clamp(1.2rem, 2vw, 2.5rem); border-left: 2px solid var(--night); }
+.urgency-heads, .urgency-scale { --side: 5.4rem; display: grid; grid-template-columns: var(--side) minmax(0, 1fr) var(--side); }
+.urgency-how { margin-top: .3rem; } .urgency-heads { margin: 1.1rem 0 .5rem; font: 900 1.4rem/1.1 var(--display); text-align: center; } .urgency-heads span:first-child { color: var(--cobalt); } .urgency-heads span:last-child { grid-column: 3; }
+.urgency-scale { --step: 6.6rem; position: relative; }
+.urgency-scale ol { grid-column: 2; grid-row: 1; display: grid; grid-auto-rows: var(--step); border: 2px solid var(--night); border-radius: var(--control); overflow: hidden; }
+.urgency-scale li { display: flex; align-items: center; gap: 1.1rem; padding: 0 1.2rem; color: var(--its); background: #fff; transition: background-color .25s, color .25s; } .urgency-scale li + li { box-shadow: inset 0 2px var(--night); }
+.urgency [data-level='emergency'] { --its: var(--emergency); } .urgency [data-level='urgent'] { --its: var(--urgent); } .urgency [data-level='soon'] { --its: var(--soon); } .urgency [data-level='routine'] { --its: var(--routine); }
+.urgency-scale li[aria-current] { background: var(--its); color: #fff; }
+.urgency-scale li svg { flex: none; width: 3.6rem; } .urgency-scale circle { fill: var(--night); } .urgency-scale [aria-current] circle { fill: #ffb597; }
+.urgency-scale li b { display: block; font: 900 clamp(1.7rem, 2.3vw, 2.7rem)/1 var(--display); } .urgency-scale li small { display: block; margin-top: .25rem; font-size: 1.06rem; line-height: 1.25; }
+
+.urgency-rules { position: absolute; left: 0; top: 0; width: calc(var(--side) - .5rem); height: var(--step); transform: translateY(calc(var(--rules) * var(--step))); transition: transform .3s ease-out; }
+.urgency-rules::before { content: ''; position: absolute; inset: 1.35rem 0; background: var(--cobalt); clip-path: polygon(0 0, 68% 0, 100% 50%, 68% 100%, 0 100%); }
+.urgency-rules::after { content: ''; position: absolute; left: 24%; top: 50%; width: 1.5rem; height: 1.5rem; margin-top: -.75rem; background: repeating-linear-gradient(#fff 0 .3rem, transparent .3rem .6rem); }
+.urgency-scale fieldset { display: block; grid-column: 3; grid-row: 1; }
+.urgency-scale fieldset > label { display: grid; place-items: center; height: var(--step); }
+.urgency-scale label:not(.urgency-failed)::before { content: ''; width: 1.7rem; height: 1.7rem; border: 2px solid var(--night); border-radius: 50%; background: #fff; } .urgency-scale label:hover::before { background: #ffb597; }
+.urgency-scale label:not(.urgency-failed):has(input:checked)::before { width: calc(var(--side) - .5rem); height: 3.9rem; margin-left: .5rem; border: 0; border-radius: 0; background: #ffb597; clip-path: polygon(100% 0, 32% 0, 0 50%, 32% 100%, 100% 100%); }
+/* Its eye: the same dot that stands for the person in the logo. */
+.urgency-scale label:not(.urgency-failed):has(input:checked)::after { content: ''; position: absolute; left: 58%; top: 50%; width: 1.1rem; height: 1.1rem; margin-top: -.55rem; border-radius: 50%; background: var(--night); }
+.urgency-scale label:has(input:focus-visible) { outline: 3px solid var(--night); outline-offset: -3px; }
+.urgency-scale fieldset:disabled { opacity: .35; }
+.urgency-scale .urgency-failed { position: absolute; right: 0; top: calc(var(--step) * 4 + .6rem); height: auto; } .urgency-failed span { display: grid; place-items: center; min-height: 2.75rem; padding: .3rem .85rem; border: 2px solid var(--night); border-radius: var(--control); font-weight: 560; } .urgency-failed:hover span, .urgency-failed input:checked + span { background: #ffb597; }
+/* What the AI does to the answer: a band that climbs from the step of the rules to the final one. */
+.urgency-pull { position: absolute; right: calc(var(--side) + .9rem); top: calc((var(--final) + .5) * var(--step)); width: .55rem; max-width: none; height: calc((var(--rules) - var(--final)) * var(--step)); background: #ffb597; outline: 2px solid var(--night); opacity: 0; transform-origin: bottom; transform: scaleY(0); transition: transform .35s ease-out; }
+.urgency-pull::before { content: ''; position: absolute; left: 50%; top: -.3rem; width: 1.2rem; height: 1.2rem; margin-left: -.6rem; background: #ffb597; border: solid var(--night); border-width: 2px 0 0 2px; clip-path: polygon(0 0, 100% 0, 0 100%); transform: rotate(45deg); }
+[data-pull='up'] .urgency-pull { opacity: 1; transform: none; }
+
+.urgency-answer { min-height: 11.5rem; margin-top: 2.2rem; max-width: none; } .urgency-answer span { display: block; } .urgency-answer b { display: block; margin: .1rem 0 .5rem; font: 900 clamp(3.4rem, 6vw, 7.4rem)/.88 var(--display); letter-spacing: -.02em; color: var(--its); } .urgency-answer span:last-child { max-width: 34em; }
+
+@media (max-width: 1180px) { .urgency { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } .urgency-facts { padding-right: var(--gutter); } .urgency-result { grid-column: 1 / -1; padding-left: var(--gutter); border-left: 0; border-top: 2px solid var(--night); } }
+@media (max-width: 760px) {
+  .vitalcheck .case-copy { display: block; grid-column: 1 / -1; grid-row: auto; } .vitalcheck .case-slot { grid-column: 1 / -1; grid-row: auto; align-self: auto; min-height: 0; } .vitalcheck h2 { font-size: clamp(2.8rem, 15vw, 4.4rem); }
+  .urgency { grid-template-columns: minmax(0, 1fr); } .urgency-facts { padding-left: var(--gutter); }
+  .urgency-person fieldset { display: flex; flex-wrap: wrap; gap: 0 1.1rem; } .urgency-person label span { padding: .4rem 0; font-size: 2.1rem; } .urgency-person > p { min-height: 0; } .urgency-person svg { min-height: 0; height: 15rem; }
+  .urgency-heads, .urgency-scale { --side: 3.6rem; } .urgency-heads { font-size: 1.15rem; } .urgency-scale { --step: 5.6rem; } .urgency-scale li { gap: .8rem; padding: 0 .8rem; } .urgency-scale li svg { width: 2.7rem; } .urgency-scale li small { font-size: 1rem; }
+  .urgency-why { min-height: 0; } .urgency-rules::before { inset-block: 1.2rem; } .urgency-rules::after { width: 1rem; } .urgency-scale label:not(.urgency-failed):has(input:checked)::before { height: 3.2rem; }
+}
+@media (max-width: 370px) {
+  .urgency-heads, .urgency-scale { --side: 2.9rem; } .urgency-scale li { gap: .5rem; padding: 0 .5rem; } .urgency-scale li svg { width: 1.9rem; } .urgency-scale li b { font-size: 1.4rem; } .urgency-scale li small { padding-right: 1rem; font-size: .92rem; }
+  .urgency-answer { margin-top: 4rem; }
+}
+@media (prefers-reduced-motion: reduce) { .urgency-person svg { animation: none; } .urgency :is(.urgency-rules, .urgency-pull, li) { transition: none; } }

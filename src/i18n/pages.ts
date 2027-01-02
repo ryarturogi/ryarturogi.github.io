@@ -132,8 +132,8 @@ export const casePages: Record<CaseId, CasePage> = {
       es: 'Oconuco: una finca de ecoturismo con reservas y un asistente de IA, en Next.js',
     },
     answer: {
-      en: 'Oconuco is an ecotourism farm in San José de Ocoa, Dominican Republic. I built its site in two languages, its booking engine, its store, and Tula, an AI assistant that can take a whole booking inside the chat.',
-      es: 'Oconuco es una finca de ecoturismo en San José de Ocoa, República Dominicana. Construí su sitio en dos idiomas, su motor de reservas, su tienda y a Tula, una asistente de IA que puede tomar una reserva completa dentro del chat.',
+      en: 'Oconuco is an ecotourism farm in San José de Ocoa, Dominican Republic. I built its site in two languages, its booking engine, its store, and Tula, an AI assistant that fills in your visit while you talk.',
+      es: 'Oconuco es una finca de ecoturismo en San José de Ocoa, República Dominicana. Construí su sitio en dos idiomas, su motor de reservas, su tienda y a Tula, una asistente de IA que llena la hoja de tu visita mientras hablas.',
     },
   },
   moodoo: {
@@ -145,6 +145,39 @@ export const casePages: Record<CaseId, CasePage> = {
     answer: {
       en: 'Moodoo makes playlists from a mood, an activity or a chat with AI, and plays them in the browser. One interface talks to five music services, so the app does not depend on Spotify alone.',
       es: 'Moodoo crea playlists a partir de un ánimo, una actividad o una conversación con IA, y las toca en el navegador. Una sola interfaz habla con cinco servicios de música, así la app no depende solo de Spotify.',
+    },
+  },
+  amazonas: {
+    published: '2027-01-02',
+    name: {
+      en: 'Amazonas RC: a motorcycle club’s site and app, with Next.js and Three.js',
+      es: 'Amazonas RC: la web y la app de un club de motos, con Next.js y Three.js',
+    },
+    answer: {
+      en: 'Amazonas RC is a women’s motorcycle club in the Dominican Republic. I built its site, with a 3D motorcycle, and the app that runs its rides, dues and emergencies. The roll call of each ride works without signal.',
+      es: 'Amazonas RC es un club femenino de motos de República Dominicana. Construí su web, con una moto en 3D, y la app que maneja sus rodadas, cuotas y emergencias. La lista de cada rodada funciona sin señal.',
+    },
+  },
+  sierrecity: {
+    published: '2027-01-02',
+    name: {
+      en: 'Sierrecity: a mountain farm told as a night climb, with Next.js and Canvas',
+      es: 'Sierrecity: una finca de montaña contada como una subida de noche, con Next.js',
+    },
+    answer: {
+      en: 'Sierrecity is a mountain farm in San José de las Matas, Dominican Republic. I made a proposal for its website: a trail over the real relief, a tarot deck drawn with code, and the sky of each night.',
+      es: 'Sierrecity es una finca de montaña en San José de las Matas, República Dominicana. Hice una propuesta para su web: un camino sobre el relieve real, una baraja de tarot dibujada con código y el cielo de cada noche.',
+    },
+  },
+  vitalcheck: {
+    published: '2027-01-02',
+    name: {
+      en: 'VitalCheck: how soon to see a doctor, with fixed rules in the browser',
+      es: 'VitalCheck: con qué urgencia ir al médico, con reglas fijas en el navegador',
+    },
+    answer: {
+      en: 'VitalCheck says how soon to see a doctor, and never what you have. Fixed rules decide, and an AI can only raise the urgency. It is a pilot that no doctor has approved yet, so it is not open to the public.',
+      es: 'VitalCheck dice con qué urgencia ir al médico, y nunca qué tienes. Deciden reglas fijas, y una IA solo puede subir la urgencia. Es un piloto que ningún médico ha aprobado todavía, así que no está abierto al público.',
     },
   },
   libraries: {
@@ -208,7 +241,7 @@ export const words = {
   home: { en: 'Home', es: 'Inicio' },
   did: { en: 'What I did', es: 'Qué hice' },
   more: { en: 'More cases', es: 'Más casos' },
-  all: { en: 'See the fourteen on the home page', es: 'Ver los catorce en la página de inicio' },
+  all: { en: 'See the seventeen on the home page', es: 'Ver los diecisiete en la página de inicio' },
   skipCase: { en: 'Skip to the case', es: 'Saltar al caso' },
   skipAbout: { en: 'Skip to the answers', es: 'Saltar a las respuestas' },
   about: { en: 'About me', es: 'Sobre mí' },

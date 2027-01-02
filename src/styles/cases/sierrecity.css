@@ -1,0 +1,76 @@
+/* Sierrecity: a night climb told like a deck of cards. Blackletter titles, indigo, gold and the coral of the last sun. */
+.sierrecity { --display: 'Grenze Gotisch Variable', 'Grenze', serif; --book: 'Grenze', 'Georgia', serif; --night: #0b1030; --panel: #14173f; --bone: #f5e6cd; --quiet: #cdc3dc; --gold: #ffc42e; --coral: #ef8468;}
+/* Only the case: the header of the page keeps the letters of the site. */
+.case.sierrecity { font-family: var(--book); font-size: 1.2rem; }
+.sierrecity .case-copy { grid-column: 1 / 8; grid-row: 1; }
+.sierrecity .case-slot { grid-column: 8 / 13; grid-row: 1; min-height: 36rem; }
+.sierrecity :is(h2, h3, h4) { font-family: var(--display); letter-spacing: 0; text-wrap: balance; }
+.sierrecity h2 { font-size: clamp(3.2rem, 7.2vw, 8rem); font-weight: 560; line-height: .88; color: var(--gold); }
+.sierrecity h3 { font-size: clamp(2.5rem, 4.6vw, 4.8rem); font-weight: 560; line-height: .95; }
+.sierrecity .case-text, .sierrecity .chapter-head p { font-size: 1.3rem; line-height: 1.42; }
+.sierrecity .case-text { max-width: 38rem; }
+.sierrecity .button { font: 600 1.25rem/1.2 var(--book); }
+
+.climb, .deck { margin-inline: calc(var(--gutter) * -1); color: var(--bone); background: var(--panel); }
+.climb-view { position: relative; height: clamp(30rem, calc(100vh - 21rem), 62rem); overflow: hidden; background: linear-gradient(#161b56, #4a3278 30%, #be5870 62%, #f39e6c); }
+.climb-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; } .climb[data-state='ready'] canvas { opacity: 1; }
+.climb-things { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .7s; } .climb[data-state='ready'] .climb-things { opacity: 1; }
+.climb-things > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.climb-things svg { display: block; overflow: visible; max-width: none; }
+.climb-house { position: absolute; transform: translate(-50%, -103%); }
+.climb-scene { transition: opacity .5s; } .climb-scene > div { position: absolute; width: max-content; transform: translate(-50%, -100%); } .climb[data-all='true'] .climb-scene { opacity: 0; }
+.climb-tag { opacity: 0; transition: opacity .3s; } .climb-tag[data-shown='true'] { opacity: 1; }
+.climb-tag i { position: absolute; left: -.55rem; top: -.55rem; width: 1.1rem; height: 1.1rem; background: #fff8ea; border: .2rem solid var(--night); transform: rotate(45deg); }
+.climb-tag b { position: absolute; left: .2rem; top: .9rem; padding: .05rem .55rem .2rem; background: var(--night); color: var(--bone); font: 600 1.15rem/1.25 var(--book); white-space: nowrap; }
+.climb-tag[data-here='true'] b { top: 2rem; } .climb-tag:nth-of-type(1)[data-here='true'] b { left: auto; right: 2.2rem; top: -.9rem; }
+.climb-tag[data-end='true'] i { display: none; } .climb-tag[data-end='true'] b { left: 0; transform: translateX(-50%); }
+.climb-you { position: absolute; left: -1.75rem; top: -1.75rem; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; border: .25rem solid var(--night); background: var(--gold); color: var(--night); } .climb-you svg { width: 2.1rem; height: 2.1rem; }
+.climb-plate { position: absolute; left: var(--gutter); bottom: 2rem; width: min(23rem, 38%); min-height: 10.5rem; padding: 1.3rem 1.6rem 1.5rem; background: var(--night); }
+.climb-plate h4 { margin: 0; font-size: clamp(2.5rem, 3.6vw, 3.8rem); font-weight: 560; line-height: .95; } .climb-plate p { margin: .45rem 0 0; line-height: 1.3; } .climb-plate .climb-at { color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; } .climb-at span { margin-left: 1rem; }
+.climb-failed { position: absolute; top: 1.5rem; right: var(--gutter); max-width: 24rem; padding: .7rem 1rem; background: var(--night); }
+
+.climb-desk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.6rem clamp(1.6rem, 4vw, 4.5rem); align-items: end; padding: 1.2rem var(--gutter) 2.4rem; }
+.climb-slide { grid-column: 1 / -1; }
+.climb-slide input { display: block; width: 100%; height: 2.75rem; margin: 0; appearance: none; background: none; cursor: ew-resize; }
+.climb-slide input::-webkit-slider-runnable-track { height: .55rem; background: linear-gradient(90deg, var(--gold) var(--done), #4c4a86 var(--done)); } .climb-slide input::-moz-range-track { height: .55rem; background: linear-gradient(90deg, var(--gold) var(--done), #4c4a86 var(--done)); }
+.climb-slide input::-webkit-slider-thumb { appearance: none; width: 1.7rem; height: 1.7rem; margin-top: -.58rem; border: .25rem solid var(--night); border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 .15rem var(--gold); } .climb-slide input::-moz-range-thumb { box-sizing: border-box; width: 1.7rem; height: 1.7rem; border: .25rem solid var(--night); border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 .15rem var(--gold); }
+.climb-slide input:focus-visible { outline: 3px solid var(--bone); outline-offset: 2px; }
+.climb-slide ol { position: relative; height: 3.6rem; margin: 0; padding: 0; list-style: none; }
+.climb-slide li { position: absolute; left: calc(.85rem + var(--at) * (100% - 1.7rem)); transform: translateX(calc(var(--at) * -100%)); }
+.climb-slide button { min-height: 2.9rem; padding: .1rem 0; border: 0; background: none; color: var(--bone); font: 600 1.2rem/1.2 var(--book); text-align: inherit; cursor: pointer; } .climb-slide button span { display: block; color: var(--quiet); font-weight: 400; font-variant-numeric: tabular-nums; } .climb-slide button:hover, .climb-slide [aria-current] { color: var(--gold); }
+.climb-hands { display: flex; flex-wrap: wrap; gap: .8rem; } .climb .climb-play, .deck .deck-draw { background: var(--gold); color: var(--night); } .climb .quiet:disabled { background: none; border-color: #6f6ca8; color: var(--quiet); } .climb .climb-play { min-width: 10.5rem; } .climb .climb-play:hover, .deck .deck-draw:hover { background: var(--bone); }
+.climb-ways { display: flex; flex-wrap: wrap; gap: .3rem; justify-self: end; margin: 0; padding: 0; border: 0; } .climb-ways legend { padding: 0 0 .3rem; color: var(--quiet); font-weight: 600; }
+.climb-ways label { position: relative; cursor: pointer; } .climb-ways input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.climb-ways label span { display: flex; align-items: center; gap: .5rem; min-height: 2.9rem; padding: .2rem .85rem .2rem .6rem; font-weight: 600; white-space: nowrap; } .climb-ways svg { width: 2rem; height: 2rem; } .climb-ways label:hover span { background: #2a2a66; } .climb-ways input:checked + span { background: var(--gold); color: var(--night); } .climb-ways input:focus-visible + span { outline: 3px solid var(--bone); outline-offset: 2px; }
+.climb-read { display: flex; flex-wrap: wrap; gap: .6rem clamp(1.4rem, 2.6vw, 3rem); margin: 0; } .climb-read dt { color: var(--quiet); font-weight: 600; } .climb-read dd { margin: 0; min-width: 4.6ch; font: 560 clamp(1.9rem, 2.3vw, 2.6rem)/1.1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; } .climb-read .climb-moon { color: var(--gold); }
+.climb-desk .climb-note { max-width: 34rem; margin: 0; justify-self: end; line-height: 1.3; }
+
+.deck { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: 2rem clamp(1.5rem, 3vw, 4rem); min-height: 44rem; padding: 3rem var(--gutter) 3rem 0; background: var(--night); overflow: hidden; }
+.deck-fan { --card: clamp(9rem, 13vw, 22rem); --gap: calc(var(--card) * .385); position: relative; align-self: stretch; min-height: calc(var(--card) * 2.7); margin: 0; padding: 0; list-style: none; perspective: 90rem; }
+.deck-fan li { position: absolute; left: 50%; top: 50%; width: var(--card); margin: calc(var(--card) * -.86) 0 0 calc(var(--card) * -.5); transform: translate(calc(var(--i) * var(--gap)), calc(var(--i) * var(--i) * var(--card) * .035)) rotate(calc(var(--i) * 6deg)); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.deck-fan li:has(button:hover):not([data-chosen='true']) { transform: translate(calc(var(--i) * var(--gap)), calc(var(--i) * var(--i) * var(--card) * .035 - 1.4rem)) rotate(calc(var(--i) * 6deg)); }
+.deck[data-turning='true'] .deck-fan li { transform: translate(calc(var(--i) * var(--gap) * .22), 0) rotate(calc(var(--i) * 2deg)); }
+.deck-fan li[data-chosen='true'] { z-index: 2; transform: translateY(calc(var(--card) * -.02)) scale(1.5); }
+.deck-fan button { position: relative; display: block; width: 100%; aspect-ratio: 3 / 5; padding: 0; border: 0; border-radius: 6% / 3.6%; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform .55s; transform: rotateY(180deg); } .deck-fan [data-up='true'] button { transform: none; }
+.deck-fan button:focus-visible { outline: 4px solid var(--gold); outline-offset: 4px; }
+.deck-fan button span { position: absolute; inset: 0; backface-visibility: hidden; filter: drop-shadow(0 .5rem .8rem rgb(3 5 20 / .55)); } .deck-back { transform: rotateY(180deg); } .deck-fan svg { display: block; width: 100%; height: 100%; } .deck-fan text { font-family: var(--display); }
+.deck-hands { display: grid; gap: 1.5rem; justify-items: start; } .deck-says { min-height: 12rem; margin-top: 2rem; }
+.deck-born { display: grid; grid-template-columns: auto auto; gap: .4rem .7rem; justify-content: start; } .deck-born label, .deck-born p { grid-column: 1 / -1; } .deck-born label { font-weight: 600; } .deck-born p { margin: 0; min-height: 1.5rem; color: #ffb39d; }
+.deck-born input { min-height: 3rem; padding: .3rem .8rem; border: 2px solid var(--quiet); border-radius: 0; background: var(--panel); color: var(--bone); color-scheme: dark; font: 400 1.2rem/1.2 var(--book); } .deck-born input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; } .deck-born input[aria-invalid='true'] { border-color: #ffb39d; }
+.deck-says h4 { margin: 0; font-size: clamp(2.6rem, 4.2vw, 5rem); font-weight: 560; line-height: .95; color: var(--gold); } .deck-says p { margin: .7rem 0 0; max-width: 40rem; line-height: 1.35; } .deck-page b { color: var(--gold); font-weight: 600; }
+.deck-elements { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem 2rem; max-width: 34rem; margin: 1rem 0 0; } .deck-elements > div { display: grid; grid-template-columns: 4.2rem 1fr; align-items: center; } .deck-elements [data-top='true'] { color: var(--gold); font-weight: 600; } .deck-elements dd { display: flex; align-items: center; gap: .5rem; margin: 0; font-variant-numeric: tabular-nums; } .deck-elements dd span { display: flex; } .deck-elements dd span:empty { display: none; }
+.deck-elements i { width: .8rem; height: .8rem; margin-right: .12rem; border: 1.5px solid var(--bone); transform: rotate(45deg) scale(.82); background: #c23a28; } .deck-elements [data-element='1'] { background: #2f7d63; } .deck-elements [data-element='2'] { background: var(--gold); } .deck-elements [data-element='3'] { background: #3b4cc0; }
+.deck-signs { display: grid; grid-template-columns: 1fr 1fr; gap: .1rem 2rem; max-width: 34rem; margin: 1rem 0 0; } .deck-signs > div { display: grid; grid-template-columns: 5.2rem 1fr; } .deck-signs dt { color: var(--quiet); } .deck-signs dd { margin: 0; font-weight: 600; }
+.deck .text-button { min-height: 2.75rem; color: var(--bone); font: 600 1.2rem/1.2 var(--book); }
+
+@media (max-width: 1180px) { .climb-desk { grid-template-columns: minmax(0, 1fr); } .climb-plate { width: min(23rem, 48%); } .climb-ways, .climb-desk .climb-note { justify-self: start; } }
+@media (max-width: 900px) { .deck { grid-template-columns: minmax(0, 1fr); padding: 2rem var(--gutter) 2.4rem; } .deck-fan { --card: clamp(7.6rem, 25vw, 14rem); min-height: calc(var(--card) * 2.55); } .deck-says { min-height: 15rem; } }
+@media (max-width: 760px) {
+  .sierrecity .case-slot { min-height: 0; }
+  .climb-view { display: flex; flex-direction: column; height: auto; overflow: visible; background: none; } .climb-view canvas, .climb-things { bottom: auto; height: 27rem; } .climb-things { overflow: hidden; } .climb-view::before { content: ''; height: 27rem; }
+  .climb-plate { position: static; width: auto; min-height: 11.5rem; padding: 1.1rem var(--gutter) 1.2rem; } .climb-tag b { font-size: 1.05rem; } .climb[data-all='true'] .climb-tag:not(:nth-of-type(1)):not([data-end='true']) b { display: none; }
+  .climb-slide ol { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem 1rem; height: auto; } .climb-slide li { position: static; transform: none; } .climb-slide button { width: 100%; text-align: left; }
+  .climb-ways { display: grid; grid-template-columns: 1fr 1fr; } .climb-read { display: grid; grid-template-columns: 1fr 1fr; }
+  .deck-fan { --gap: calc(var(--card) * .33); margin-inline: calc(var(--gutter) * -1); } .deck-born { grid-template-columns: minmax(0, 1fr); } .deck-hands { justify-items: stretch; } .deck-signs, .deck-elements { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .climb-view canvas, .climb-things, .climb-scene, .climb-tag, .deck-fan li, .deck-fan button { transition: none; } }

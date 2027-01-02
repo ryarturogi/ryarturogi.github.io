@@ -12,7 +12,7 @@ import { DEPTH } from './parts';
 /** The pieces are cut like crystal: a flat facet along every edge this wide, in logo units, and its ridges polished to this radius. */
 export const CUT = 9;
 export const RIDGE = 3;
-export const MAX_STOPS = 20;
+export const MAX_STOPS = 28;
 export const MAX_SPOTS = 6;
 /** How many colors can be on their way over the table of the RG at once. */
 export const WAVES = 4;
@@ -485,7 +485,7 @@ export interface Shadow {
   follow(paperZ: number, reach: number): void;
   /** Alone beside its case, traced with care. */
   alone(): void;
-  /** Among the fourteen of the RG, where each one takes a shorter way to nearly the same picture. On dark paper (1) it is no shadow but a pool of colored light. */
+  /** Among the seventeen of the RG, where each one takes a shorter way to nearly the same picture. On dark paper (1) it is no shadow but a pool of colored light. */
   among(dark: number, share: number): void;
 }
 

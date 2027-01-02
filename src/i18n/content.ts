@@ -16,8 +16,8 @@ export const links = {
 export const ui = {
   title: { en: 'Ricardo Guillen, Web Platform Engineer in Santo Domingo', es: 'Ricardo Guillen, Web Platform Engineer en Santo Domingo' },
   description: {
-    en: 'Web Platform Engineer in Santo Domingo. Fourteen case studies with demos you can operate: eight from companies in banking, healthcare, travel and commerce, and six that I built alone.',
-    es: 'Web Platform Engineer en Santo Domingo. Catorce casos con demos que puedes usar: ocho de empresas de banca, salud, viajes y comercio, y seis que construí por mi cuenta.',
+    en: 'Web Platform Engineer in Santo Domingo. Seventeen case studies with demos you can operate: eight from companies in banking, healthcare, travel and commerce, and nine that I built alone.',
+    es: 'Web Platform Engineer en Santo Domingo. Diecisiete casos con demos que puedes usar: ocho de empresas de banca, salud, viajes y comercio, y nueve que construí por mi cuenta.',
   },
   skip: { en: 'Skip to the work', es: 'Saltar al trabajo' },
   nav: { en: 'Main', es: 'Principal' },
@@ -528,6 +528,45 @@ export const cases: Case[] = [
   },
   {
     part: 'crest',
+    slug: 'amazonas',
+    company: 'Amazonas RC',
+    site: 'https://v0-motorcycle-club-os.vercel.app',
+    sources: [],
+    role: { en: 'Built for the club without charge, since April 2026, alone with AI agents', es: 'Hecho para el club sin cobrar, desde abril de 2026, por mí solo con agentes de IA' },
+    current: true,
+    title: { en: 'Everyone who left has to arrive', es: 'Todas las que salieron tienen que llegar' },
+    context: {
+      en: 'Amazonas RC is a women’s motorcycle club in the Dominican Republic, riding since 2007.',
+      es: 'Amazonas RC es un club femenino de motos de República Dominicana, que rueda desde 2007.',
+    },
+    body: {
+      en: 'I built its public site and the app that runs the club. The site opens in a dark garage, and its motorcycle is 3D that your browser draws. Inside, the app keeps the rides, the dues and the treasury, the new members, the votes, the workshop and the emergencies. The riders use it on a phone and the board on a computer, so each one has its own screens.',
+      es: 'Construí su web pública y la app con la que se maneja el club. La web abre en un garaje a oscuras, y su moto es 3D que dibuja tu navegador. Por dentro, la app lleva las rodadas, las cuotas y la tesorería, los ingresos, las votaciones, el taller y las emergencias. Las socias la usan en el teléfono y la directiva en la computadora, así que cada una tiene sus propias pantallas.',
+    },
+    tools: 'Next.js, React, TypeScript, Three.js, PostgreSQL, Auth.js, Web Push, Leaflet',
+    own: {
+      en: 'The motorcycle is the one from the real site, lighter. The riders, the ride and the medical card are invented. The name and the crest belong to the club.',
+      es: 'La moto es la del sitio real, más ligera. Las socias, la rodada y la ficha médica son inventadas. El nombre y el escudo son del club.',
+    },
+    chapters: [
+      {
+        title: { en: 'Turn the key', es: 'Dale a la llave' },
+        text: {
+          en: 'The sign, the chrome and the wet floor are drawn by your graphics card. The engine is not a recording either: the code places each explosion where a V-twin has it, and that is why it limps. Start it, give it gas and walk around it.',
+          es: 'El letrero, el cromo y el piso mojado los dibuja tu tarjeta gráfica. El motor tampoco es una grabación: el código pone cada explosión donde la tiene un motor en V, y por eso cojea. Enciéndelo, dale gas y camina a su alrededor.',
+        },
+      },
+      {
+        title: { en: 'The roll call works without signal', es: 'La lista funciona sin señal' },
+        text: {
+          en: 'On the road, the ride captain marks who left and who arrived. Turn off the signal and keep marking: the phone keeps each mark and sends it later. A rider’s medical card opens for her companions only while that ride is on the road. For the board, it is always open.',
+          es: 'En la carretera, la capitana de ruta marca quién salió y quién llegó. Quita la señal y sigue marcando: el teléfono guarda cada marca y la envía después. La ficha médica de una socia se abre para sus compañeras solo mientras esa rodada está en camino. Para la directiva, siempre.',
+        },
+      },
+    ],
+  },
+  {
+    part: 'brow',
     slug: 'picoduarte',
     company: 'Pico Duarte Trek',
     site: 'https://pico-duarte-trek.vercel.app',
@@ -579,8 +618,8 @@ export const cases: Case[] = [
       es: 'Oconuco es una finca de ecoturismo en las montañas de San José de Ocoa, en República Dominicana.',
     },
     body: {
-      en: 'I built its platform for people close to me: the site in two languages, the booking engine, the store, the blog, the community forum and the dashboard that runs them. Its home page is a day at the farm that plays as you scroll. Its menu is a paper card that you mark with a pencil. Tula, its AI assistant, listens or reads, and can take a whole booking inside the chat. And if you want a house of earth, you shape it in 3D and send it with your request.',
-      es: 'Construí su plataforma para gente cercana: el sitio en dos idiomas, el motor de reservas, la tienda, el blog, el foro de la comunidad y el panel que lo administra todo. Su página de inicio es un día en la finca que avanza cuando bajas. Su menú es una carta de papel que marcas con lápiz. Tula, su asistente de IA, escucha o lee, y puede tomar una reserva completa dentro del chat. Y si quieres una casa de tierra, la armas en 3D y la envías con tu solicitud.',
+      en: 'I built its platform for people close to me: the site in two languages, the booking engine, the store, the blog, the community forum and the dashboard that runs them. Its home page is a day at the farm that plays as you scroll. Its menu is a paper card that you mark with a pencil. Tula, its AI assistant, listens or reads while it fills in the sheet of your visit, and the price on that sheet comes from code. And if you want a house of earth, you shape it in 3D and send it with your request.',
+      es: 'Construí su plataforma para gente cercana: el sitio en dos idiomas, el motor de reservas, la tienda, el blog, el foro de la comunidad y el panel que lo administra todo. Su página de inicio es un día en la finca que avanza cuando bajas. Su menú es una carta de papel que marcas con lápiz. Tula, su asistente de IA, escucha o lee mientras llena la hoja de tu visita, y el precio de esa hoja lo pone el código. Y si quieres una casa de tierra, la armas en 3D y la envías con tu solicitud.',
     },
     tools: 'Next.js, TypeScript, Three.js, PostgreSQL, Prisma, Gemini, Tailwind CSS, Vitest, Playwright',
     own: {
@@ -603,10 +642,17 @@ export const cases: Case[] = [
         },
       },
       {
-        title: { en: 'Book it in one sentence', es: 'Resérvalo en una frase' },
+        title: { en: 'Your visit, on one sheet of paper', es: 'Tu visita, en una hoja de papel' },
         text: {
-          en: 'Tell Tula the days and the people in your own words. Fixed rules read the sentence and set the price, never the AI. A night has room for 30 people, so the calendar closes days as your group grows, and a retreat takes the whole farm.',
-          es: 'Dile a Tula los días y las personas con tus palabras. Reglas fijas leen la frase y ponen el precio, nunca la IA. En una noche caben 30 personas, así que el calendario cierra días cuando tu grupo crece, y un retiro ocupa toda la finca.',
+          en: 'Tell Tula the days and the people in your own words, or fill in the sheet by hand. Fixed rules read the sentence and set the price, never the AI. A night has room for 30 people, so the calendar closes days as your group grows. And the guided hike waits for a group of three.',
+          es: 'Dile a Tula los días y las personas con tus palabras, o llena la hoja a mano. Reglas fijas leen la frase y ponen el precio, nunca la IA. En una noche caben 30 personas, así que el calendario cierra días cuando tu grupo crece. Y la caminata guiada espera un grupo de tres.',
+        },
+      },
+      {
+        title: { en: 'The last 14 kilometres', es: 'Los últimos 14 kilómetros' },
+        text: {
+          en: 'Visitors asked the same thing: how long does it take, and can my car do it? Choose where you leave from, then drive the climb from Rancho Arriba. The asphalt ends at kilometre 3.5, and from there it takes a 4x4. On the real site the same road is a 3D map.',
+          es: 'Los visitantes preguntan lo mismo: cuánto se tarda y si su carro llega. Elige de dónde sales y luego recorre la subida desde Rancho Arriba. El asfalto termina en el kilómetro 3.5, y desde ahí hace falta un 4x4. En el sitio real, ese mismo camino es un mapa en 3D.',
         },
       },
       {
@@ -632,8 +678,8 @@ export const cases: Case[] = [
       es: 'Moodoo crea playlists a partir de un ánimo, una actividad o una conversación, y las toca en el navegador.',
     },
     body: {
-      en: 'I designed and built all of it: the sign-in, the chat assistant, the player, and the layer that talks to five music services. Its queue is not a list. It is the next hour, with the time at which each song starts. Its assistant finds songs and changes a playlist only when you ask, and you can undo what it changed.',
-      es: 'Lo diseñé y construí completo: el acceso, el asistente de chat, el reproductor y la capa que habla con cinco servicios de música. Su cola no es una lista. Es la próxima hora, con el momento en que empieza cada canción. Su asistente busca canciones y solo cambia una playlist si se lo pides, y puedes deshacer lo que cambió.',
+      en: 'I designed and built all of it: the sign-in, the chat assistant, the player, and the layer that talks to five music services. Its name is its logo, and the last two letters are a switch: turn it on and a real hour begins, with the time at which each song starts. Its assistant finds songs and changes a playlist only when you ask, and you can undo what it changed.',
+      es: 'Lo diseñé y construí completo: el acceso, el asistente de chat, el reproductor y la capa que habla con cinco servicios de música. Su nombre es su logo, y las dos últimas letras son un interruptor: enciéndelo y empieza una hora real, con el momento en que entra cada canción. Su asistente busca canciones y solo cambia una playlist si se lo pides, y puedes deshacer lo que cambió.',
     },
     tools: 'Next.js, React, TypeScript, Gemini, Vercel AI SDK, PostgreSQL, Prisma, Vitest',
     own: {
@@ -642,17 +688,17 @@ export const cases: Case[] = [
     },
     chapters: [
       {
-        title: { en: 'The same hour, in any service', es: 'La misma hora, en cualquier servicio' },
+        title: { en: 'Turn the name on', es: 'Enciende el nombre' },
         text: {
-          en: 'Pick a mood and the room takes its light. Then change the music service: the songs stay, and only what that service allows is different.',
-          es: 'Elige un ánimo y la sala toma su luz. Luego cambia el servicio de música: las canciones se quedan y solo cambia lo que ese servicio permite.',
+          en: 'Pick a mood, turn on the switch and the hour starts. Then change the music service: the songs stay, and only what that service allows is different. YouTube also limits how many searches an app can make in a day. When there are none left, the hour fills up from a list of about 13,700 songs that Moodoo keeps.',
+          es: 'Elige un ánimo, enciende el interruptor y empieza la hora. Luego cambia el servicio de música: las canciones se quedan y solo cambia lo que ese servicio permite. YouTube también limita cuántas búsquedas puede hacer una app al día. Cuando no queda ninguna, la hora se completa con una lista de unas 13,700 canciones que Moodoo guarda.',
         },
       },
       {
-        title: { en: 'A song between three mirrors', es: 'Una canción entre tres espejos' },
+        title: { en: 'A song inside a place without an end', es: 'Una canción en un lugar sin fin' },
         text: {
-          en: 'While a song plays, the app can put its video inside a kaleidoscope. The kind of music decides what lies between the mirrors, the video gives the colors, and the energy decides the points of the star. Here each mood has its own picture. Play the song and move the energy.',
-          es: 'Mientras suena una canción, la app puede poner su video dentro de un caleidoscopio. El tipo de música decide qué hay entre los espejos, el video da los colores y la energía decide las puntas de la estrella. Aquí cada ánimo tiene su imagen. Toca la canción y mueve la energía.',
+          en: 'While a song plays, the app can put its video inside a kaleidoscope. The kind of music decides what lies between the mirrors, the video gives the colors, and the energy decides the points of the star. Eight more places have no mirrors: their drawing repeats inside itself and you never stop falling into it. Four of them are here. Play the song and move the energy.',
+          es: 'Mientras suena una canción, la app puede poner su video dentro de un caleidoscopio. El tipo de música decide qué hay entre los espejos, el video da los colores y la energía decide las puntas de la estrella. Otros ocho lugares no tienen espejos: su dibujo se repite dentro de sí mismo y nunca terminas de caer en él. Aquí hay cuatro. Toca la canción y mueve la energía.',
         },
       },
     ],
@@ -678,6 +724,76 @@ export const cases: Case[] = [
   },
   {
     part: 'bowl',
+    slug: 'sierrecity',
+    company: 'Sierrecity',
+    site: 'https://sierrecity.vercel.app',
+    sources: [],
+    role: { en: 'My own proposal, from December 2026, built alone with AI agents', es: 'Propuesta propia, de diciembre de 2026, hecha por mí solo con agentes de IA' },
+    current: true,
+    title: { en: 'A climb that starts at sunset and ends under the stars', es: 'Una subida que empieza al atardecer y termina bajo las estrellas' },
+    context: {
+      en: 'Sierrecity is a mountain farm in San José de las Matas, in the Dominican Republic. You get there on foot, by mule, by motorcycle or in a 4x4.',
+      es: 'Sierrecity es una finca de montaña en San José de las Matas, en República Dominicana. Se llega a pie, en mulo, en moto o en 4x4.',
+    },
+    body: {
+      en: 'This is a proposal: a website that you can walk through, with example prices and dates. Its home page is the trail itself, over the real shape of the mountain, and night falls as you climb. Each part of the farm is a tarot card that I drew with code. The moon on the page is the one over the farm tonight, and the page knows which nights of 2027 are dark enough for the meteor showers.',
+      es: 'Es una propuesta: una web que se puede recorrer, con precios y fechas de ejemplo. Su portada es el camino mismo, sobre la forma real de la montaña, y anochece mientras subes. Cada parte de la finca es una carta de tarot que dibujé con código. La luna de la página es la que hay esta noche sobre la finca, y la web sabe qué noches de 2027 estarán lo bastante oscuras para las lluvias de estrellas.',
+    },
+    tools: 'Next.js, React, TypeScript, Canvas, WebGL 2, Leaflet, Tailwind CSS, Vitest',
+    own: {
+      en: 'Recreated for this site with fewer cards and an approximate trail: its line, and the distance of two of its stops, are mine. The proposal is mine too, and the name belongs to the farm. Relief: Terrain Tiles (Mapzen, SRTM). Forest: Sentinel-2 cloudless by EOX, with modified Copernicus data from 2016.',
+      es: 'Recreado para este sitio con menos cartas y un camino aproximado: su trazo y la distancia de dos paradas son míos. La propuesta también es mía y el nombre es de la finca. Relieve: Terrain Tiles (Mapzen, SRTM). Bosque: Sentinel-2 cloudless, de EOX, con datos Copernicus modificados de 2016.',
+    },
+    chapters: [
+      {
+        title: { en: 'Night falls on the way up', es: 'Anochece por el camino' },
+        text: {
+          en: 'Move the climber along the trail. The sun leaves the valley first, the lamp comes on, and the moon that rises has the shape it has tonight.',
+          es: 'Mueve al caminante por el trillo. El sol deja primero el valle, se enciende la lámpara y la luna que sale tiene la forma que tiene esta noche.',
+        },
+      },
+      {
+        title: { en: 'The mountain picks your card', es: 'El monte escoge tu carta' },
+        text: {
+          en: 'Each card is a page of the site. Draw one, or give your date of birth and let the sky of that day choose: the code works out where the Sun, the Moon and the planets were, and the element that weighs the most decides. Your date never leaves this page.',
+          es: 'Cada carta es una página de la web. Saca una, o pon tu fecha de nacimiento y deja que escoja el cielo de ese día: el código calcula dónde estaban el Sol, la Luna y los planetas, y decide el elemento que más pesa. Tu fecha no sale de esta página.',
+        },
+      },
+    ],
+  },
+  {
+    part: 'keel',
+    slug: 'vitalcheck',
+    company: 'VitalCheck',
+    sources: [{ label: { en: 'The code on GitHub', es: 'El código en GitHub' }, url: 'https://github.com/ryarturogi/verificador-sintomas-ai' }],
+    role: { en: 'My own project since October 2025, rebuilt in January 2027 with AI agents', es: 'Proyecto propio desde octubre de 2025, rehecho en enero de 2027 con agentes de IA' },
+    current: true,
+    title: { en: 'It says how soon, never what you have', es: 'Te dice cuándo ir, nunca qué tienes' },
+    context: {
+      en: 'VitalCheck tells someone in the Dominican Republic or Colombia how soon to see a doctor. It is a pilot: no doctor has approved its content yet, so it is not open to the public.',
+      es: 'VitalCheck orienta a una persona en República Dominicana o Colombia sobre con qué urgencia ir al médico. Es un piloto: ningún médico ha aprobado todavía su contenido, así que no está abierto al público.',
+    },
+    body: {
+      en: 'The first version was a chat in which an AI answered. I rebuilt it around fixed rules that run in the browser, without an account and without keeping what anyone writes. The answer is one of four: an emergency, today, in two or three days, or at home. It looks like the printed health booklets of the countryside: few inks, large letters and one question at a time.',
+      es: 'La primera versión era un chat en el que respondía una IA. La rehíce alrededor de reglas fijas que corren en el navegador, sin cuenta y sin guardar lo que nadie escribe. La respuesta es una de cuatro: emergencia, hoy, en dos o tres días, o en casa. Se ve como las cartillas de salud que se imprimían para el campo: pocas tintas, letras grandes y una pregunta a la vez.',
+    },
+    tools: 'Next.js, React, TypeScript, Tailwind CSS, Zod, Vitest, Playwright',
+    own: {
+      en: 'A demonstration with three invented people and a few of the rules. It is not medical advice and must not be used to decide about your health. If it is an emergency, call 911 or your local number.',
+      es: 'Una demostración con tres personas inventadas y algunas de las reglas. No es consejo médico y no sirve para decidir sobre tu salud. Si es una emergencia, llama al 911 o al número de tu país.',
+    },
+    chapters: [
+      {
+        title: { en: 'The AI can raise the alarm, never lower it', es: 'La IA puede subir la alarma, nunca bajarla' },
+        text: {
+          en: 'Choose a person and change what they feel. The rules decide first. Then choose what an AI would say: if it sees more urgency, the answer goes up. If it sees less, nothing changes. And if it does not reply, nobody is told to stay at home.',
+          es: 'Elige a una persona y cambia lo que siente. Las reglas deciden primero. Después elige qué diría una IA: si ve más urgencia, la respuesta sube. Si ve menos, no cambia nada. Y si no contesta, a nadie se le dice que se quede en casa.',
+        },
+      },
+    ],
+  },
+  {
+    part: 'bar',
     slug: 'libraries',
     company: 'ts-utilities',
     site: 'https://www.npmjs.com/package/ts-string-utilities',
@@ -714,7 +830,7 @@ export const cases: Case[] = [
     ],
   },
   {
-    part: 'bar',
+    part: 'tongue',
     slug: 'stockpulse',
     company: 'StockPulse',
     site: 'https://stock-pulse-theta.vercel.app',
@@ -756,7 +872,7 @@ export const groups = {
   },
   projects: {
     name: ui.projects,
-    text: { en: 'What I’ve built alone: five projects of my own and one for a client. Together they make the G.', es: 'Lo que he construido yo solo: cinco proyectos propios y uno para un cliente. Juntos forman la G.' },
+    text: { en: 'What I’ve built alone: seven projects of my own, one for a client and one for a club. Together they make the G.', es: 'Lo que he construido yo solo: siete proyectos propios, uno para un cliente y uno para un club. Juntos forman la G.' },
     cases: cases.filter((item) => item.own),
   },
 };

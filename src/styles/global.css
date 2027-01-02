@@ -87,11 +87,10 @@ canvas[data-still] { position: fixed; inset: 0; width: 100%; height: 100vh; z-in
 .map-stage path { fill: var(--piece); cursor: pointer; transition: opacity .3s; }
 .map[data-choosing] .map-stage path:not([data-active]) { opacity: .28; }
 .map nav { display: flex; flex-direction: column; justify-content: center; padding: clamp(1.2rem, 4vh, 3rem) var(--gutter) clamp(1.2rem, 4vh, 3rem) 0; }
-.map-cases { position: relative; padding-bottom: 5.4rem; }
-.map-group + .map-group { margin-top: 1.1rem; }
+.map-cases { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.5vw; padding-bottom: 6.6rem; }
 .map-title { display: block; width: fit-content; padding: .2rem 0; font-weight: 650; text-decoration: none; }
 .map-title:is(:hover, [aria-current]) { text-decoration: underline; text-decoration-thickness: 2px; }
-.map-cases li a { display: block; width: fit-content; padding: .04em 0; font-family: var(--display); font-weight: 640; font-size: clamp(1.15rem, min(2.4vw, 3.1vh), 2.6rem); line-height: 1.22; letter-spacing: -.04em; text-decoration: none; transition: color .15s; }
+.map-cases li a { display: block; width: fit-content; padding: .2em 0; font-family: var(--display); font-weight: 640; font-size: clamp(1.05rem, min(1.9vw, 4vh), 3rem); line-height: 1.22; letter-spacing: -.04em; text-decoration: none; transition: color .15s; }
 .map-name { display: inline-block; transition: translate .45s var(--out); }
 .map-cases li a[data-active] { color: color-mix(in oklab, var(--piece) 30%, var(--ink-contact)); }
 .map-cases li a[data-active] .map-name { translate: .6rem 0; }
@@ -109,7 +108,7 @@ a[data-active] .map-about { opacity: 1; }
 .map-close:hover { background: var(--from); color: var(--on-from); }
 .map-line { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
 .gl .map[data-choosing] .map-line { display: block; }
-.map-line path { fill: none; stroke: var(--ink-contact); stroke-width: 1.5; stroke-dasharray: 1; }
+.map-line path { fill: none; stroke: var(--ink-contact); stroke-width: 1.5; stroke-linejoin: round; stroke-dasharray: 1; }
 .map-line circle { fill: var(--ink-contact); }
 /* The words come in once the RG has left its corner, and go before it does. */
 .map nav, .map-close { transition: opacity .3s; }
@@ -123,7 +122,7 @@ a[data-active] .map-about { opacity: 1; }
   .map[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(15rem, 1fr) auto; }
   .map-stage { position: static; min-height: 0; height: 100%; padding: 1.2rem 0 0; }
   .map nav { padding: .5rem var(--gutter) 5rem; }
-  .map-cases { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; padding: 0; } .map-group + .map-group { margin: 0; }
+  .map-cases { gap: 0 1rem; padding: 0; }
   .map-cases li a { padding: .5rem 0; font-size: clamp(.95rem, 4.4vw, 2rem); }
   .map-about, .map-hint, .gl .map[data-choosing] .map-line { display: none; }
   .map-more { gap: 0 .8rem; margin-top: .5rem; justify-content: space-between; font-size: .97rem; } .map-more a { padding: .7rem 0; }
@@ -135,7 +134,7 @@ a[data-active] .map-about { opacity: 1; }
 }
 /* A phone on its side. */
 @media (max-height: 30rem) and (min-aspect-ratio: 1) {
-  .map nav { padding-block: .5rem; } .map-cases { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; padding: 0; } .map-group + .map-group { margin: 0; } .map-more { margin-top: .2rem; } .map-about, .map-hint { display: none; }
+  .map nav { padding-block: .5rem; } .map-cases { padding: 0; } .map-more { margin-top: .2rem; } .map-about, .map-hint { display: none; }
 }
 @keyframes map-in { from { opacity: 0; transform: translateY(1.2rem); } }
 @keyframes map-grow { from { clip-path: inset(calc(100% - 11rem) 1.6vw 1.6vw calc(100% - 11rem) round 1.5rem); } to { clip-path: inset(0 round 0); } }

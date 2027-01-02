@@ -1,0 +1,30 @@
+---
+import '@fontsource/saira-extra-condensed/latin-600.css';
+import '@fontsource/saira-extra-condensed/latin-800.css';
+import '@fontsource-variable/saira';
+import '../styles/cases/amazonas.css';
+import { getImage } from 'astro:assets';
+import garage from '../assets/amazonas/garage.webp';
+import crest from '../assets/logos/amazonas.webp';
+import type { Case, Lang } from '../i18n/content';
+import Garage from './Garage';
+import Head from './Head.astro';
+import Rollcall from './Rollcall';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [key, roll] = item.chapters;
+const still = await getImage({ src: garage, widths: [640, 1080, 1920], format: 'webp' });
+---
+<Head item={item} lang={lang} logo={crest} height={190} />
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+
+<div class="chapter">
+  <div class="chapter-head"><h3>{key!.title[lang]}</h3><p>{key!.text[lang]}</p></div>
+  <Garage client:visible lang={lang} crest={crest.src} still={{ src: still.src, srcSet: still.srcSet.attribute }} />
+</div>
+
+<div class="chapter">
+  <div class="chapter-head"><h3>{roll!.title[lang]}</h3><p>{roll!.text[lang]}</p></div>
+  <Rollcall client:visible lang={lang} />
+</div>

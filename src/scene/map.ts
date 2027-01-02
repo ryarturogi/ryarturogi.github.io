@@ -20,12 +20,15 @@ const HOLD: Record<PartId, [number, number, number, number]> = {
   base: [70, 0.12, 0.04, -0.03],
   leg: [-20, -0.08, -0.16, 0.05],
   foot: [60, -0.14, -0.1, -0.05],
-  hook: [-20, 0.09, -0.1, 0.04],
-  crest: [50, -0.09, 0.1, -0.02],
+  hook: [40, 0.09, -0.1, 0.04],
+  crest: [-10, -0.09, 0.1, -0.02],
+  brow: [-50, 0.06, -0.08, 0.04],
   side: [-45, -0.06, 0.09, -0.03],
   back: [-25, 0.1, 0.05, 0.03],
   bowl: [-35, -0.12, -0.05, 0.03],
+  keel: [45, 0.09, -0.07, -0.04],
   bar: [65, 0.07, -0.13, -0.04],
+  tongue: [-15, -0.08, 0.1, 0.03],
 };
 /** Tilted less than the large RG of the last section, so the studio lamps don't wash the color off its faces. */
 const TURN = [-0.1, 0.27, 0.04] as const;
@@ -50,7 +53,7 @@ export interface Corner {
 interface View { width: number; height: number; distance: number }
 
 /**
- * The RG as a menu: the same fourteen pieces, grown out of the corner until they
+ * The RG as a menu: the same seventeen pieces, grown out of the corner until they
  * fill the screen, on a sheet of their own. Choosing one flies the camera
  * through it, and the glass turns into a window onto its case.
  */
@@ -60,6 +63,8 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
   const line = dialog.querySelector<SVGElement>('[data-map-line]')!;
   const path = line.querySelector('path')!;
   const dot = line.querySelector('circle')!;
+  const firstTitle = dialog.querySelector('.map-title')!;
+  const firstList = dialog.querySelector('ol')!;
 
   const scene = new THREE.Scene();
   const paper: Backdrop = { ...createBackdrop(), uSize: page.uSize };
@@ -173,13 +178,21 @@ export function createMap(studio: THREE.CubeTexture, page: Backdrop, sources: Do
     return [view.width / 2 + x * near, view.height / 2 - y * near] as const;
   };
 
-  /** A thin line from the name to its piece, wherever the piece is now. */
+  /** A thin line from the name to its piece, wherever the piece is now. From the second list it goes around the first one, by the side nearer to the piece. */
   function drawLine(view: View, body: THREE.Mesh, reveal: number) {
     const [x, y] = onScreen(view, body.position);
-    const name = map.linkOf(map.active!).firstElementChild!.getBoundingClientRect();
-    const startX = name.left - 16;
+    const link = map.linkOf(map.active!);
+    const name = link.firstElementChild!.getBoundingClientRect();
     const startY = name.top + name.height / 2;
-    path.setAttribute('d', `M${startX} ${startY}L${x} ${y}`);
+    const around: [number, number][] = [];
+    const list = link.closest('ol')!.getBoundingClientRect();
+    const first = firstList.getBoundingClientRect();
+    if (list.left > first.left) {
+      // A name already below the first list needs no step.
+      const edge = y < first.top + first.height / 2 ? firstTitle.getBoundingClientRect().top - 10 : Math.max(first.bottom + 14, startY > first.bottom ? startY : 0);
+      around.push([list.left - 14, startY], [list.left - 14, edge], [first.left - 16, edge]);
+    }
+    path.setAttribute('d', `M${[[name.left - 8, startY], ...around, [x, y]].map((point) => point.join(' ')).join('L')}`);
     path.style.strokeDashoffset = String(1 - reveal);
     dot.setAttribute('cx', String(x));
     dot.setAttribute('cy', String(y));

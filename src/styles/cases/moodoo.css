@@ -5,8 +5,13 @@
 .moodoo h2 { font-size: clamp(2.7rem, 6.6vw, 7.2rem); font-weight: 860; line-height: .9; letter-spacing: -.055em; word-spacing: .02em; }
 .moodoo h3 { font-size: clamp(2rem, 4vw, 4rem); font-weight: 820; line-height: .98; letter-spacing: -.045em; }
 
-.hour { --room: color-mix(in oklab, var(--light) 26%, #161310); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.5rem, 4vw, 4.5rem); margin-inline: calc(var(--gutter) * -1); padding: clamp(2rem, 5vw, 4.5rem) var(--gutter); background: radial-gradient(60rem 46rem at 12% 22%, color-mix(in oklab, var(--light) 46%, #161310), transparent 72%), var(--room); transition: --light .8s; }
+.hour { position: relative; isolation: isolate; --room: color-mix(in oklab, var(--light) 26%, #161310); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.5rem, 4vw, 4.5rem); margin-inline: calc(var(--gutter) * -1); padding: clamp(2rem, 5vw, 4.5rem) var(--gutter); background: radial-gradient(60rem 46rem at 12% 22%, color-mix(in oklab, var(--light) 46%, #161310), transparent 72%), var(--room); transition: --light .8s; }
 @property --light { syntax: '<color>'; inherits: true; initial-value: #a874ff; }
+.wordmark { display: block; width: min(100%, 27rem); padding: 0; border: 0; border-radius: .8rem; background: none; color: #fff; cursor: pointer; } .wordmark:disabled { cursor: not-allowed; } .wordmark:focus-visible { outline: 3px solid #fff; outline-offset: 8px; } .wordmark svg { display: block; width: 100%; height: auto; fill: currentColor; }
+.wordmark-track { fill: #0d0b09; transition: fill .25s; } .wordmark-knob { fill: #d9cfc4; transition: transform .38s cubic-bezier(.3, 1.5, .5, 1), fill .25s; } .wordmark:hover:not(:disabled, [aria-checked='true']) .wordmark-knob { transform: translateX(14px); }
+.wordmark :is(.wordmark-asleep, .wordmark-awake) { fill: none; stroke: #1d1712; stroke-width: 7; stroke-linecap: round; } .wordmark-awake { opacity: 0; }
+.wordmark[aria-checked='true'] .wordmark-track { fill: #ffc21a; } .wordmark[aria-checked='true'] .wordmark-knob { fill: #fff; transform: translateX(110px); } .wordmark[aria-checked='true'] .wordmark-awake { opacity: 1; transition: opacity .12s .3s; } .wordmark[aria-checked='true'] .wordmark-asleep { opacity: 0; }
+.hour::before { content: ''; position: absolute; z-index: -1; inset: 0; background: rgb(12 10 9 / .5); transition: opacity .8s; } .hour[data-on='true']::before { opacity: 0; } .hour-list i { font-style: normal; opacity: .85; }
 .hour-side { display: grid; gap: 2rem; align-content: start; align-self: start; position: sticky; top: 2rem; }
 .hour legend { font: 720 1.25rem/1.3 var(--display); margin-bottom: .8rem; padding: 0; }
 .hour-moods label { position: relative; display: block; width: fit-content; cursor: pointer; }
@@ -28,7 +33,7 @@
 .hour-list b { font: 740 1.15rem/1.4 var(--display); letter-spacing: -.015em; } .hour-list button span:not(.sr-only) { line-height: 1.6; } .hour-list small { margin-left: auto; font-size: .95rem; line-height: 1.7; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 980px) { .hour { grid-template-columns: minmax(0, 1fr); } .hour-side { position: static; } .hour-moods { display: grid; grid-template-columns: 1fr 1fr; } .hour-moods legend { grid-column: 1 / 3; } }
-@media (max-width: 760px) { .moodoo .case-slot { min-height: 0; } .moodoo h2 { font-size: clamp(2.6rem, 13vw, 4rem); } .hour-list li { grid-template-columns: 3.6rem minmax(0, 1fr); } .hour-moods { column-gap: 1rem; } .hour-moods span { font-size: clamp(1.6rem, 8vw, 2.2rem); line-height: 1.25; } .hour-list button { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 0 .8rem; } .hour-list small { grid-area: 1 / 2; } }
+@media (max-width: 760px) { .moodoo .case-slot { min-height: 0; } .moodoo h2 { font-size: clamp(2.6rem, 13vw, 4rem); } .hour-list li { grid-template-columns: 3.6rem minmax(0, 1fr); } .hour-moods { column-gap: 1rem; } .hour-moods span { font-size: clamp(1.6rem, 8vw, 2.2rem); line-height: 1.25; } .hour-list button { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 0 .8rem; } .hour-list button > span:not(.sr-only) { grid-column: 1 / -1; grid-row: 2; } .hour-list small { grid-area: 1 / 2; } }
 
 /* The kaleidoscope takes the whole width. Until it is drawn, or without a graphics card, the two colors of the mood stand in for it. */
 @property --other { syntax: '<color>'; inherits: true; initial-value: #ff6a4d; }
@@ -43,7 +48,8 @@
 .star-moods label { position: relative; cursor: pointer; } .star-moods input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .star-moods span { display: block; padding: .2rem 0; font: 800 1.5rem/1.35 var(--display); letter-spacing: -.03em; } .star-moods label:hover span { color: #fff; } .star-moods input:checked + span { color: color-mix(in oklab, var(--its) 62%, #fff); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .28em; } .star-moods input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 .star-energy input { display: block; width: 100%; min-height: 2.4rem; margin: 0; accent-color: color-mix(in oklab, var(--light) 70%, #fff); cursor: ew-resize; }
-.star-desk p { grid-column: 3; }
-@media (max-width: 1080px) { .star-desk { grid-template-columns: auto minmax(0, 1fr); } .star-energy, .star-desk p { grid-column: 1 / -1; } }
+.star-places { grid-column: 1 / 3; margin: 0; padding: 0; border: 0; } .star-places .segments { border-radius: 1.5rem; background: rgb(0 0 0 / .38); } .star-places .segments input:checked + span { background: var(--ink); color: #161310; }
+.star-desk .star-energy { grid-column: 3; grid-row: 1; } .star-desk p { grid-column: 3; align-self: start; }
+@media (max-width: 1080px) { .star-desk { grid-template-columns: auto minmax(0, 1fr); } .star-desk :is(.star-energy, .star-places, p) { grid-column: 1 / -1; grid-row: auto; } }
 @media (max-width: 760px) { .star-view { aspect-ratio: 4 / 5; } .star-desk { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .star-song { transition: none; } }

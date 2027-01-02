@@ -1,3 +1,4 @@
+import { endlessLook, PLACES, type Place } from './endless';
 import { PATTERNS, TOOLS, type Pattern } from './patterns';
 
 /** A drawn pattern costs much, and it is soft between its edges, so it needs fewer points than a screen has. */
@@ -9,15 +10,7 @@ const FEW_PIXELS = 420 * 260;
  * Three mirrors whose corners are 180° divided by `uMirrors`, a right angle, and the rest. With 3, 4 or 6 of them
  * their pictures fill the plane without a gap.
  */
-const picture = (chamber: string) => /* glsl */ `#version 300 es
-precision highp float;
-in vec2 vUv;
-out vec4 color;
-uniform float uAspect, uMirrors, uCell, uTurn, uLean, uPower, uHit, uSaid;
-uniform vec2 uDrift;
-vec2 turned(vec2 p, float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c) * p; }
-${TOOLS}
-${chamber}
+const between = (chamber: string) => /* glsl */ `${chamber}
 // Answers the point between the mirrors, and how close the nearest one is.
 vec3 mirrored(vec2 p) {
   float corner = 3.14159265 / uMirrors;
@@ -30,12 +23,24 @@ vec3 mirrored(vec2 p) {
   float side = p.x * sin(corner) - p.y * cos(corner);
   return vec3(p, min(min(p.y, side), 1.0 - p.x));
 }
-void main() {
-  vec2 p = turned((vUv - 0.5) * vec2(uAspect, 1.0) / uCell, uLean);
+vec3 look(vec2 p) {
   vec3 at = mirrored(p);
   vec3 c = chamber(turned(at.xy - vec2(0.6, 0.25), uTurn) + uDrift);
   // Every reflection loses light, and a mirror's edge is never perfect.
-  c *= (0.3 + 0.85 * exp(-length(p) * 0.42)) * (0.8 + 0.2 * smoothstep(0.0, 0.007, at.z));
+  return c * (0.3 + 0.85 * exp(-length(p) * 0.42)) * (0.8 + 0.2 * smoothstep(0.0, 0.007, at.z));
+}`;
+const lookOf = (pattern: Pattern | Place) => (pattern in PLACES ? endlessLook(pattern as Place) : between(PATTERNS[pattern as Pattern]));
+const picture = (look: string) => /* glsl */ `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 color;
+uniform float uAspect, uMirrors, uCell, uTurn, uLean, uPower, uHit, uSaid;
+uniform vec2 uDrift;
+vec2 turned(vec2 p, float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c) * p; }
+${TOOLS}
+${look}
+void main() {
+  vec3 c = look(turned((vUv - 0.5) * vec2(uAspect, 1.0) / uCell, uLean));
   c = pow(min(max(c, 0.0), vec3(24.0)), vec3(1.2)) * 0.8 * (1.0 + uHit * 0.45);
   // Room for the name of the song.
   c *= 1.0 - 0.86 * uSaid * smoothstep(1.3, 0.35, length((vUv - 0.5) * vec2(uAspect, 1.0) / vec2(0.62, 0.2)));
@@ -51,7 +56,7 @@ const linear = (hex: string) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 
 /** More energy, more mirrors: a star of 6, 8 or 12 points. */
 export const mirrorsFor = (energy: number) => (energy < 0.45 ? 3 : energy < 0.72 ? 4 : 6);
 
-export interface Look { pattern: Pattern; colors: [string, string]; energy: number }
+export interface Look { pattern: Pattern | Place; colors: [string, string]; energy: number }
 
 export function createStar(canvas: HTMLCanvasElement, calm: boolean) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
@@ -59,12 +64,12 @@ export function createStar(canvas: HTMLCanvasElement, calm: boolean) {
   const about = gl.getExtension('WEBGL_debug_renderer_info');
   const slow = /swiftshader|llvmpipe|software/i.test(about ? String(gl.getParameter(about.UNMASKED_RENDERER_WEBGL)) : '');
 
-  const programs = new Map<Pattern, { program: WebGLProgram; at: (name: string) => WebGLUniformLocation | null }>();
-  const programFor = (pattern: Pattern) => {
+  const programs = new Map<Pattern | Place, { program: WebGLProgram; at: (name: string) => WebGLUniformLocation | null }>();
+  const programFor = (pattern: Pattern | Place) => {
     const made = programs.get(pattern);
     if (made) return made;
     const program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, corners], [gl.FRAGMENT_SHADER, picture(PATTERNS[pattern])]] as const) {
+    for (const [type, source] of [[gl.VERTEX_SHADER, corners], [gl.FRAGMENT_SHADER, picture(lookOf(pattern))]] as const) {
       const shader = gl.createShader(type)!;
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
