@@ -1,5 +1,6 @@
 ---
 import Alayacare from '../cases/Alayacare.astro';
+import Amazonas from '../cases/Amazonas.astro';
 import Carbonweb from '../cases/Carbonweb.astro';
 import Contrata from '../cases/Contrata.astro';
 import Credicomer from '../cases/Credicomer.astro';
@@ -12,6 +13,8 @@ import Oconuco from '../cases/Oconuco.astro';
 import Picoduarte from '../cases/Picoduarte.astro';
 import Pcrecruiter from '../cases/Pcrecruiter.astro';
 import Flightlog from '../cases/Flightlog.astro';
+import Sierrecity from '../cases/Sierrecity.astro';
+import Vitalcheck from '../cases/Vitalcheck.astro';
 import Stockpulse from '../cases/Stockpulse.astro';
 import { ui, type Case, type Lang } from '../i18n/content';
 import { localPath, ownPage, pathOf, pointsOf, words } from '../i18n/pages';
@@ -37,6 +40,9 @@ const points = pointsOf(item, lang);
   {item.slug === 'picoduarte' && <Picoduarte item={item} lang={lang} />}
   {item.slug === 'oconuco' && <Oconuco item={item} lang={lang} />}
   {item.slug === 'moodoo' && <Moodoo item={item} lang={lang} />}
+  {item.slug === 'amazonas' && <Amazonas item={item} lang={lang} />}
+  {item.slug === 'sierrecity' && <Sierrecity item={item} lang={lang} />}
+  {item.slug === 'vitalcheck' && <Vitalcheck item={item} lang={lang} />}
   {item.slug === 'libraries' && <Libraries item={item} lang={lang} />}
   {item.slug === 'stockpulse' && <Stockpulse item={item} lang={lang} />}
   {/* The note is about the demos above it. The decision is not a recreation, so it comes after. */}

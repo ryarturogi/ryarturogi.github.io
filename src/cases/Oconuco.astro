@@ -1,6 +1,8 @@
 ---
-import '@fontsource-variable/cormorant-garamond/wght.css';
-import '@fontsource-variable/cormorant-garamond/wght-italic.css';
+import '@fontsource/amarante/400.css';
+import '@fontsource/alegreya-sans/400.css';
+import '@fontsource/alegreya-sans/500.css';
+import '@fontsource/alegreya-sans/700.css';
 import '@fontsource-variable/caveat/wght.css';
 import '../styles/cases/oconuco.css';
 import type { ImageMetadata } from 'astro';
@@ -20,11 +22,12 @@ import Head from './Head.astro';
 import { DISHES } from './menu';
 import { DECORS, FIRST_DESIGN, KIND_OPTIONS, KINDS, WALLS } from './obra/design';
 import { PLACES } from './obra/places';
+import Road from './Road';
 import Tula from './Tula';
 
 interface Props { item: Case; lang: Lang }
 const { item, lang } = Astro.props;
-const [day, menu, talk, house] = item.chapters;
+const [day, menu, talk, road, house] = item.chapters;
 const files = { valley, river, bench, tents, stars };
 const masks = import.meta.glob<{ default: ImageMetadata }>('../assets/oconuco/masks/*.webp', { eager: true });
 const small = async (src: ImageMetadata) => {
@@ -73,6 +76,10 @@ const pictures = {
 <div class="chapter">
   <div class="chapter-head"><h3>{talk!.title[lang]}</h3><p>{talk!.text[lang]}</p></div>
   <Tula client:visible lang={lang} photos={light} />
+</div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{road!.title[lang]}</h3><p>{road!.text[lang]}</p></div>
+  <Road client:visible lang={lang} />
 </div>
 <div class="chapter">
   <div class="chapter-head"><h3>{house!.title[lang]}</h3><p>{house!.text[lang]}</p></div>

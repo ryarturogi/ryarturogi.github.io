@@ -10,7 +10,7 @@ await Promise.all(['en', 'es'].map(async (lang) => {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 });
   await page.goto(base + (lang === 'en' ? '/' : '/es/'));
   await page.waitForSelector('html.gl', { timeout: 15_000 });
-  await page.addStyleTag({ content: '.dock { display: none } .case { padding-top: 2.5rem !important } .case-text { visibility: hidden } .moonrate .case-slot { min-height: 17rem !important; height: 17rem }' });
+  await page.addStyleTag({ content: '.dock { display: none } .case { padding-top: 2.5rem !important } .case-text { visibility: hidden } .moonrate .case-slot { min-height: 17rem !important; height: 17rem } .vitalcheck h2 { font-size: 6.6rem } .vitalcheck .case-slot { grid-column: 9 / 13; min-height: 22rem !important; height: 22rem; align-self: start; margin-top: 10rem }' });
   for (const id of await page.locator('.case').evaluateAll((all) => all.map((section) => section.id))) {
     await page.evaluate((slug) => document.getElementById(slug).scrollIntoView({ block: 'start', behavior: 'instant' }), id);
     await page.evaluate((slug) => Promise.all([...document.querySelectorAll(`#${slug} .case-logo img`)].map((image) => image.decode())), id);

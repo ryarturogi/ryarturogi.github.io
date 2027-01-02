@@ -1,0 +1,20 @@
+---
+import '@fontsource/alegreya-sans/latin-800.css';
+import '@fontsource/alegreya-sans/latin-900.css';
+import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+import '../styles/cases/vitalcheck.css';
+import logo from '../assets/logos/vitalcheck.svg';
+import type { Case, Lang } from '../i18n/content';
+import Head from './Head.astro';
+import Urgency from './Urgency';
+
+interface Props { item: Case; lang: Lang }
+const { item, lang } = Astro.props;
+const [rules] = item.chapters;
+---
+<Head item={item} lang={lang} logo={logo} height={60} />
+<div class="case-slot" data-slot={item.part} aria-hidden="true"></div>
+<div class="chapter">
+  <div class="chapter-head"><h3>{rules!.title[lang]}</h3><p>{rules!.text[lang]}</p></div>
+  <Urgency client:visible lang={lang} />
+</div>

@@ -15,7 +15,13 @@ const RETREAT = [22, 23];
 /** Invented prices, in Dominican pesos: a place for your own tent and a meal plan, per person and night. */
 const TENT = 750;
 const FOOD = [0, 450, 1400];
-const TAX = 0.18;
+/** Ways to arrive: the smallest group, and the invented price of the whole trip for a group of that size. */
+const ARRIVALS = [
+  { least: 1, price: () => 0 },
+  { least: 2, price: () => 3600 },
+  { least: 2, price: (people: number) => people * 1200 },
+  { least: 3, price: (people: number) => people * 900 },
+];
 const NOBODY: Stay = { adults: 2, children: 0, told: false };
 
 const text = {
@@ -24,28 +30,30 @@ const text = {
     ask: 'What days would you like to come, and how many are you? Say it your way, or pick the days on the calendar.',
     until: (from: number) => `You arrive on January ${from}. Until what day will you stay?`, who: 'How many of you are coming?',
     food: (days: string, people: string) => `January ${days}, ${people}. You bring your own tent. Shall we cook for you?`,
-    done: 'Your booking is ready, with its price. On the real site, the payment comes next. You can still change anything: just say it.',
+    arrive: 'Written down. How will you get up here?', few: (way: string, least: number) => `“${way}” goes from ${least} people on. Choose another way.`,
+    done: 'Your sheet is complete, with its price. On the real site you book from it, send it by WhatsApp or keep it as a PDF. You can still change anything.',
     lost: 'I did not find the days or the people in that. Say it like “January 18 to 20, 4 of us”.', bad: `Those days do not work. Choose nights between January ${TODAY + 1} and ${DAYS}.`, many: `The farm takes ${ROOM} people a night. How many of you are coming?`,
     left: (night: number, left: number, people: number) => `On the night of January ${night} there is only room for ${left}, and you are ${people}. Choose other days.`,
     retreat: (night: number) => `On the night of January ${night} a retreat has the whole farm. Choose other days.`,
     first: ['Next weekend, 4 of us', 'January 15 to 17, 8 people', 'January 22 to 24, two adults and a child'], days: ['January 18 to 20', 'Next weekend'], nights: ['1 night', '2 nights'], people: ['2 of us', '6 of us'], after: ['Now we are 8', 'Better January 15 to 17'],
-    meals: ['No, we bring our food', 'Only breakfast', 'All the meals'], adults: 'Adults', children: 'Children', fewer: 'One less', more: 'One more', use: 'Use these dates',
+    meals: ['No, we bring our food', 'Only breakfast', 'All the meals'], ways: ['In our own 4x4', 'Shared transfer', 'By motorbike', 'Guided hike'], adults: 'Adults', children: 'Children', fewer: 'One less', more: 'One more', use: 'Use these dates',
     day: (day: number, left: number) => `January ${day}, ${left ? `room for ${left}` : 'full'}`, wrote: (s: Required<Stay>) => `January ${s.from} to ${s.to}, ${s.adults} adult${s.adults === 1 ? '' : 's'} and ${s.children || 'no'} child${s.children === 1 ? '' : 'ren'}`,
-    group: (n: number) => (n === 1 ? '1 person' : `${n} people`), span: (n: number) => (n === 1 ? '1 night' : `${n} nights`), bill: 'Your stay', rows: { tent: 'Camping', food: 'Food', tax: 'Taxes, 18%' }, total: 'Total', none: 'Choose your nights', again: 'Start again',
+    group: (n: number) => (n === 1 ? '1 person' : `${n} people`), span: (n: number) => (n === 1 ? '1 night' : `${n} nights`), bill: 'Your visit', rows: { days: 'Days', people: 'People', food: 'Meals', way: 'How you arrive' }, blank: 'Not yet', dates: (from: number, to: number) => `January ${from} to ${to}`, total: 'Total', taxed: 'Taxes included', none: 'It needs your days', again: 'Start again',
   },
   es: {
     farm: 'en la finca', hello: { morning: 'Buenos días', afternoon: 'Buenas tardes', night: 'Buenas noches' }, talk: 'Conversación con Tula', write: 'Escríbele a Tula', send: 'Enviar', month: 'Enero', week: ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'],
     ask: '¿Qué días quieren venir y cuántas personas son? Dímelo como te salga, o elige los días en el calendario.',
     until: (from: number) => `Llegan el ${from} de enero. ¿Hasta qué día se quedan?`, who: '¿Cuántas personas vienen?',
     food: (days: string, people: string) => `Del ${days} de enero, ${people}. Ustedes traen su tienda. ¿Les cocinamos?`,
-    done: 'Tu reserva está lista, con su precio. En el sitio real, lo que sigue es el pago. Todavía puedes cambiar lo que quieras: solo dilo.',
+    arrive: 'Anotado. ¿Cómo suben hasta acá?', few: (way: string, least: number) => `«${way}» es para ${least} personas o más. Elige otra forma.`,
+    done: 'Tu hoja está completa, con su precio. En el sitio real reservas desde ella, la envías por WhatsApp o la guardas en PDF. Todavía puedes cambiar lo que quieras.',
     lost: 'No encontré ahí los días ni las personas. Dímelo como «del 18 al 20 de enero, somos 4».', bad: `Esos días no sirven. Elige noches entre el ${TODAY + 1} y el ${DAYS} de enero.`, many: `En la finca caben ${ROOM} personas por noche. ¿Cuántas vienen?`,
     left: (night: number, left: number, people: number) => `La noche del ${night} de enero solo queda lugar para ${left} y ustedes son ${people}. Elige otros días.`,
     retreat: (night: number) => `La noche del ${night} de enero un retiro tiene toda la finca. Elige otros días.`,
     first: ['El próximo fin de semana, somos 4', 'Del 15 al 17 de enero, 8 personas', 'Del 22 al 24 de enero, dos adultos y un niño'], days: ['Del 18 al 20 de enero', 'El próximo fin de semana'], nights: ['1 noche', '2 noches'], people: ['Somos 2', 'Somos 6'], after: ['Ahora somos 8', 'Mejor del 15 al 17 de enero'],
-    meals: ['No, llevamos comida', 'Solo el desayuno', 'Todas las comidas'], adults: 'Adultos', children: 'Niños', fewer: 'Uno menos', more: 'Uno más', use: 'Usar estas fechas',
+    meals: ['No, llevamos comida', 'Solo el desayuno', 'Todas las comidas'], ways: ['En nuestro 4x4', 'Transporte compartido', 'En moto', 'Caminata guiada'], adults: 'Adultos', children: 'Niños', fewer: 'Uno menos', more: 'Uno más', use: 'Usar estas fechas',
     day: (day: number, left: number) => `${day} de enero, ${left ? `caben ${left}` : 'sin lugar'}`, wrote: (s: Required<Stay>) => `Del ${s.from} al ${s.to} de enero, ${s.adults} ${s.adults === 1 ? 'adulto' : 'adultos'} y ${s.children ? `${s.children} ${s.children === 1 ? 'niño' : 'niños'}` : 'sin niños'}`,
-    group: (n: number) => (n === 1 ? '1 persona' : `${n} personas`), span: (n: number) => (n === 1 ? '1 noche' : `${n} noches`), bill: 'Tu estadía', rows: { tent: 'Acampar', food: 'Comida', tax: 'Impuestos, 18%' }, total: 'Total', none: 'Elige tus noches', again: 'Empezar de nuevo',
+    group: (n: number) => (n === 1 ? '1 persona' : `${n} personas`), span: (n: number) => (n === 1 ? '1 noche' : `${n} noches`), bill: 'Tu visita', rows: { days: 'Días', people: 'Personas', food: 'Comidas', way: 'Cómo llegan' }, blank: 'Falta', dates: (from: number, to: number) => `Del ${from} al ${to} de enero`, total: 'Total', taxed: 'Impuestos incluidos', none: 'Le faltan los días', again: 'Empezar de nuevo',
   },
 };
 const money = (amount: number) => `RD$${amount.toLocaleString('en-US')}`;
@@ -67,12 +75,11 @@ function add(stay: Stay, said: Said): Stay {
   return next;
 }
 
-/** The one place where a price is made. The conversation only fills in the answers. */
-function priceOf(stay: Stay, food = 0) {
+/** The one place where a price is made. The conversation only fills in the sheet. */
+function priceOf(stay: Stay, food = 0, way = 0) {
   const nights = stay.from && stay.to ? stay.to - stay.from : 0;
-  const rows = { tent: sizeOf(stay) * nights * TENT, food: sizeOf(stay) * nights * FOOD[food]! };
-  const tax = Math.round((rows.tent + rows.food) * TAX);
-  return { nights, rows: { ...rows, tax }, total: rows.tent + rows.food + tax };
+  const people = sizeOf(stay);
+  return nights && people * nights * (TENT + FOOD[food]!) + ARRIVALS[way]!.price(people);
 }
 
 export default function Tula({ lang, photos }: Props) {
@@ -80,6 +87,7 @@ export default function Tula({ lang, photos }: Props) {
   const [lines, setLines] = useState<Line[]>([]);
   const [stay, setStay] = useState<Stay>(NOBODY);
   const [food, setFood] = useState<number>();
+  const [way, setWay] = useState<number>();
   /** What the calendar shows. It becomes a sentence when the visitor uses it. */
   const [pick, setPick] = useState<Stay>(NOBODY);
   const [draft, setDraft] = useState('');
@@ -100,7 +108,7 @@ export default function Tula({ lang, photos }: Props) {
   const hello = t.hello[hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 19 ? 'afternoon' : 'night'];
 
   /** What Tula says about a stay, and the stay without what cannot be. */
-  const answer = (next: Stay, meal: number | undefined): [string, Stay] => {
+  const answer = (next: Stay, meal: number | undefined, arrival: number | undefined): [string, Stay] => {
     const { from, to } = next;
     const people = sizeOf(next);
     const free = { ...next, from: undefined, to: undefined };
@@ -111,7 +119,8 @@ export default function Tula({ lang, photos }: Props) {
     if (from === undefined) return [t.ask, next];
     if (to === undefined) return [t.until(from), next];
     if (!next.told) return [t.who, next];
-    return [meal === undefined ? t.food(lang === 'en' ? `${from} to ${to}` : `${from} al ${to}`, t.group(people)) : t.done, next];
+    if (meal === undefined) return [t.food(lang === 'en' ? `${from} to ${to}` : `${from} al ${to}`, t.group(people)), next];
+    return [arrival === undefined ? t.arrive : t.done, next];
   };
 
   const say = (words: string) => {
@@ -119,18 +128,26 @@ export default function Tula({ lang, photos }: Props) {
     const said = readStay(words);
     const alone = readNumber(words);
     if (!Object.keys(said).length && alone !== undefined) said[stay.from && !stay.to ? 'from' : 'people'] = alone;
-    let meal = food;
-    if (!Object.keys(said).length && stay.to && stay.told) {
+    let [meal, arrival] = [food, way];
+    const named = t.ways.indexOf(words);
+    if (named >= 0) arrival = named;
+    else if (!Object.keys(said).length && stay.to && stay.told) {
       const chosen = t.meals.indexOf(words);
       if (chosen >= 0) meal = chosen;
       else if (/desayuno|breakfast/i.test(words)) meal = 1;
       else if (/toda|complet|\ball\b|full/i.test(words)) meal = 2;
       else if (/^no\b|comida|\bfood/i.test(words)) meal = 0;
     }
-    const heard = Object.keys(said).length > 0 || meal !== food;
-    const [reply, next] = heard ? answer(add(stay, said), meal) : [t.lost, stay];
+    const heard = Object.keys(said).length > 0 || meal !== food || arrival !== way;
+    let [reply, next] = heard ? answer(add(stay, said), meal, arrival) : [t.lost, stay];
+    // A smaller group can lose the way to arrive that it had.
+    if (arrival !== undefined && sizeOf(next) < ARRIVALS[arrival]!.least) {
+      reply = t.few(t.ways[arrival]!, ARRIVALS[arrival]!.least);
+      arrival = undefined;
+    }
     setLines([...lines, { you: true, words }, { words: reply }]);
     setFood(meal);
+    setWay(arrival);
     setStay(next);
     setPick(next);
     setDraft('');
@@ -142,10 +159,14 @@ export default function Tula({ lang, photos }: Props) {
   const leaves = (day: number) => pick.from !== undefined && pick.to === undefined && day > pick.from && fits(pick.from, day);
   const touch = (day: number) => setPick(leaves(day) ? { ...pick, to: day } : { ...pick, from: day, to: undefined });
   const ready = pick.from !== undefined && pick.to !== undefined && fits(pick.from, pick.to);
-  const price = priceOf(ready ? pick : NOBODY, food);
+  const price = priceOf(ready ? pick : NOBODY, food, way !== undefined && people >= ARRIVALS[way]!.least ? way : 0);
 
   const complete = Boolean(stay.to && stay.told);
-  const quick = complete ? (food === undefined ? t.meals : t.after) : !lines.length ? t.first : !stay.from ? t.days : !stay.to ? t.nights : t.people;
+  const quick = complete ? (food === undefined ? t.meals : way === undefined ? t.ways.filter((_, i) => sizeOf(stay) >= ARRIVALS[i]!.least) : t.after) : !lines.length ? t.first : !stay.from ? t.days : !stay.to ? t.nights : t.people;
+  const sheet = [
+    [t.rows.days, ready && t.dates(pick.from!, pick.to!)], [t.rows.people, (stay.told || ready) && t.group(people)],
+    [t.rows.food, food !== undefined && t.meals[food]], [t.rows.way, way !== undefined && t.ways[way]],
+  ] as const;
   const step = (who: 'adults' | 'children', by: number) => setPick({ ...pick, [who]: pick[who] + by });
 
   return (
@@ -153,12 +174,10 @@ export default function Tula({ lang, photos }: Props) {
       <div className="tula-farm">
         <img {...photos[moment]} sizes="(max-width: 980px) 100vw, 60vw" alt="" loading="lazy" />
         <p className="tula-name">Tula<span>{clock ? `${clock} ${t.farm}` : ' '}</span></p>
-        <dl className="tula-bill" aria-label={t.bill}>
-          <div><dt>{t.rows.tent}<small>{ready ? `${t.group(people)}, ${t.span(price.nights)}` : ' '}</small></dt><dd>{ready && money(price.rows.tent)}</dd></div>
-          <div><dt>{t.rows.food}</dt><dd>{ready && food !== undefined && money(price.rows.food)}</dd></div>
-          <div><dt>{t.rows.tax}</dt><dd>{ready && money(price.rows.tax)}</dd></div>
-          <div data-total><dt>{t.total}</dt><dd>{ready ? money(price.total) : t.none}</dd></div>
-        </dl>
+        <div className="tula-sheet"><p>{t.bill}</p><dl>
+          {sheet.map(([name, value]) => <div key={name}><dt>{name}</dt><dd key={String(value)} data-blank={!value || undefined}>{value || t.blank}</dd></div>)}
+          <div data-total><dt>{t.total}<small>{t.taxed}</small></dt><dd>{ready ? money(price) : t.none}</dd></div>
+        </dl></div>
       </div>
 
       <div className="tula-talk">
@@ -194,7 +213,7 @@ export default function Tula({ lang, photos }: Props) {
 
         <div className="tula-quick">
           {quick.map((words) => <button key={words} type="button" onClick={() => say(words)}>{words}</button>)}
-          {lines.length > 0 && <button type="button" onClick={() => { setLines([]); setStay(NOBODY); setPick(NOBODY); setFood(undefined); }}>{t.again}</button>}
+          {lines.length > 0 && <button type="button" onClick={() => { setLines([]); setStay(NOBODY); setPick(NOBODY); setFood(undefined); setWay(undefined); }}>{t.again}</button>}
         </div>
         <form onSubmit={submit}>
           <input value={draft} onChange={(event) => setDraft(event.target.value)} aria-label={t.write} placeholder={t.write} autoComplete="off" maxLength={120} />
